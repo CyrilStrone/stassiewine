@@ -182,6 +182,8 @@
   "wineDetail.deleteWine": "Delete wine",
   "wineDetail.confirmDeleteWine": "Delete this wine and all its vintages? Bottles will leave stock, history will be kept.",
   "wineDetail.confirmDeleteVintage": "Delete this vintage? Bottles will leave stock, history will be kept.",
+  "wineDetail.confirmConsumeBottle": "Mark this bottle as consumed? It will leave stock.",
+  "wineDetail.confirmDeleteBottle": "Delete this bottle? It will leave stock; history will be kept.",
   "wineDetail.vintage": "Vintage {year}",
   "wineDetail.noVintages": "This wine has no vintages yet.",
   "wineDetail.barcode": "Barcode",

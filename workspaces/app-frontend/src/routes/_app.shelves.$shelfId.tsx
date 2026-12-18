@@ -131,9 +131,14 @@ function ShelfDetailPage() {
     modals.openConfirmModal({
       title: t('wineDetail.consumeBottle'),
       children: (
-        <Text size='sm'>
-          {bottle.wineName} · {bottle.year}
-        </Text>
+        <Stack gap={4}>
+          <Text size='sm' fw={600}>
+            {bottle.wineName} · {bottle.year}
+          </Text>
+          <Text size='sm' c='dimmed'>
+            {t('wineDetail.confirmConsumeBottle')}
+          </Text>
+        </Stack>
       ),
       labels: { confirm: t('common.confirm'), cancel: t('common.cancel') },
       onConfirm: () => bottleAction.mutate({ action: 'consume', bottleId: bottle.id }),
@@ -144,9 +149,14 @@ function ShelfDetailPage() {
     modals.openConfirmModal({
       title: t('wineDetail.deleteBottle'),
       children: (
-        <Text size='sm'>
-          {bottle.wineName} · {bottle.year}
-        </Text>
+        <Stack gap={4}>
+          <Text size='sm' fw={600}>
+            {bottle.wineName} · {bottle.year}
+          </Text>
+          <Text size='sm' c='dimmed'>
+            {t('wineDetail.confirmDeleteBottle')}
+          </Text>
+        </Stack>
       ),
       labels: { confirm: t('common.delete'), cancel: t('common.cancel') },
       confirmProps: { color: 'red' },

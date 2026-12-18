@@ -219,13 +219,23 @@ function WineDetailPage() {
     });
   };
 
+  const bottleLabel = (bottle: Bottle) => {
+    const year = bottle.year ?? wine.vintages.find((vintage) => vintage.id === bottle.vintageId)?.year;
+    return year ? `${wine.name} · ${year}` : wine.name;
+  };
+
   const confirmConsume = (bottle: Bottle) => {
     modals.openConfirmModal({
       title: t('wineDetail.consumeBottle'),
       children: (
-        <Text size='sm'>
-          {bottle.wineName} · {bottle.year}
-        </Text>
+        <Stack gap={4}>
+          <Text size='sm' fw={600}>
+            {bottleLabel(bottle)}
+          </Text>
+          <Text size='sm' c='dimmed'>
+            {t('wineDetail.confirmConsumeBottle')}
+          </Text>
+        </Stack>
       ),
       labels: { confirm: t('common.confirm'), cancel: t('common.cancel') },
       onConfirm: () => bottleAction.mutate({ action: 'consume', bottleId: bottle.id }),
@@ -236,9 +246,14 @@ function WineDetailPage() {
     modals.openConfirmModal({
       title: t('wineDetail.deleteBottle'),
       children: (
-        <Text size='sm'>
-          {bottle.wineName} · {bottle.year}
-        </Text>
+        <Stack gap={4}>
+          <Text size='sm' fw={600}>
+            {bottleLabel(bottle)}
+          </Text>
+          <Text size='sm' c='dimmed'>
+            {t('wineDetail.confirmDeleteBottle')}
+          </Text>
+        </Stack>
       ),
       labels: { confirm: t('common.delete'), cancel: t('common.cancel') },
       confirmProps: { color: 'red' },
