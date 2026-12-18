@@ -440,10 +440,16 @@ export function WineForm({
             </Text>
           </Stack>
           {existingPhotos && existingPhotos.length > 0 && (
-            <SimpleGrid cols={{ base: 3, sm: 4 }} spacing='xs'>
+            <SimpleGrid
+              cols={{
+                base: existingPhotos.length === 1 ? 1 : 3,
+                sm: existingPhotos.length === 1 ? 1 : existingPhotos.length === 2 ? 2 : 4,
+              }}
+              spacing='xs'
+            >
               {existingPhotos.map((photo) => (
                 <Card key={photo.id} withBorder padding={4} radius='sm'>
-                  <AspectRatio ratio={1}>
+                  <AspectRatio ratio={existingPhotos.length === 1 ? 16 / 10 : 1}>
                     <Image src={photo.thumbUrl} alt={photo.kind} className='wine-photo' />
                   </AspectRatio>
                   <Group justify='space-between' mt={4} gap={2} wrap='nowrap'>
@@ -497,10 +503,16 @@ export function WineForm({
             </FileButton>
           </SimpleGrid>
           {photoFiles.length > 0 && (
-            <SimpleGrid cols={{ base: 2, sm: 4 }} spacing='xs'>
+            <SimpleGrid
+              cols={{
+                base: photoFiles.length === 1 ? 1 : 2,
+                sm: photoFiles.length === 1 ? 1 : photoFiles.length === 2 ? 2 : 4,
+              }}
+              spacing='xs'
+            >
               {photoFiles.map((file, index) => (
                 <Card key={`${file.name}-${file.size}-${index}`} withBorder padding={4} radius='sm' pos='relative'>
-                  <AspectRatio ratio={1}>
+                  <AspectRatio ratio={photoFiles.length === 1 ? 16 / 10 : 1}>
                     <Image src={photoPreviews[index]} alt={file.name} className='wine-photo' />
                   </AspectRatio>
                   <ActionIcon

@@ -335,6 +335,8 @@
   "import.title": "AI wine fill",
   "import.needInput": "Enter a wine name or add a photo",
   "import.upload": "Bottle or label photos",
+  "import.addMorePhotos": "Add more photos ({count}/{max})",
+  "import.photosLimitReached": "{max} of {max} photos added",
   "import.hint": "Up to 4 photos: front, back, labels. AI will suggest fields, and you can edit everything.",
   "import.analyze": "Recognize",
   "import.analyzing": "Analyzing photos…",

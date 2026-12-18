@@ -335,6 +335,8 @@
   "import.title": "AI-заполнение вина",
   "import.needInput": "Введите название вина или добавьте фото",
   "import.upload": "Фото бутылки или этикетки",
+  "import.addMorePhotos": "Добавить ещё фото ({count}/{max})",
+  "import.photosLimitReached": "Добавлено {max} из {max} фото",
   "import.hint": "До 4 фото: лицо, оборот, этикетки. AI предложит поля, вы сможете всё исправить.",
   "import.analyze": "Распознать",
   "import.analyzing": "Анализируем фото…",

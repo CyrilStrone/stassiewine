@@ -1,6 +1,8 @@
 import {
+  ActionIcon,
   Alert,
   Anchor,
+  AspectRatio,
   Badge,
   Button,
   Card,
@@ -21,9 +23,9 @@ import {
 import type { AiRecognizeDraft } from '@stassiewine/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { PageHeader } from '../components/PageHeader';
-import { ImageUp, Search, Sparkles } from '../components/ui/icon';
+import { ImageUp, Search, Sparkles, Trash2 } from '../components/ui/icon';
 import { draftToVintageInput, draftToWineInput, parseAiDraft } from '../lib/aiDraft';
 import { clearPendingAiPhotos, setPendingAiPhotos } from '../lib/aiDraftTransfer';
 import { ApiError, api, get, post, put } from '../lib/api';
@@ -50,6 +52,8 @@ function ImportPage() {
 
   const [queryText, setQueryText] = useState('');
   const [files, setFiles] = useState<File[]>([]);
+  const maxPhotos = 4;
+  const fileInputResetRef = useRef<() => void>(() => {});
   const [previews, setPreviews] = useState<string[]>([]);
   const [draft, setDraft] = useState<AiRecognizeDraft | null>(null);
   const [errorText, setErrorText] = useState<string | null>(null);
@@ -144,6 +148,12 @@ function ImportPage() {
     recognize.reset();
   };
 
+  const removeFile = (index: number) => {
+    setDraft(null);
+    setErrorText(null);
+    setFiles((current) => current.filter((_, i) => i !== index));
+  };
+
   const applyDraft = async () => {
     if (!draft) return;
     window.sessionStorage.setItem('sw_ai_draft', JSON.stringify(draft));
@@ -198,16 +208,23 @@ function ImportPage() {
             <Stack gap={2}>
               <Title order={5}>{t('import.upload')}</Title>
               <Text size='xs' c='dimmed'>
+                {t('import.hint')}
+              </Text>
+              <Text size='xs' c='dimmed'>
                 {t('import.aiNote')}
               </Text>
             </Stack>
             <FileButton
               multiple
               accept='image/*'
+              disabled={files.length >= maxPhotos}
+              resetRef={fileInputResetRef}
               onChange={(selected) => {
+                fileInputResetRef.current?.();
+                if (selected.length === 0) return;
                 setDraft(null);
                 setErrorText(null);
-                setFiles(selected.slice(0, 4));
+                setFiles((current) => [...current, ...selected].slice(0, maxPhotos));
               }}
             >
               {(props) => (
@@ -215,18 +232,40 @@ function ImportPage() {
                   {...props}
                   variant='light'
                   leftSection={<ImageUp size={16} />}
+                  disabled={files.length >= maxPhotos}
                   w={{ base: '100%', xs: 'fit-content' }}
                 >
-                  {t('import.upload')}
+                  {files.length === 0
+                    ? t('import.upload')
+                    : files.length >= maxPhotos
+                      ? t('import.photosLimitReached', { max: maxPhotos })
+                      : t('import.addMorePhotos', { count: files.length, max: maxPhotos })}
                 </Button>
               )}
             </FileButton>
           </Stack>
 
           {previews.length > 0 && (
-            <SimpleGrid cols={{ base: 2, sm: 4 }} spacing='xs'>
+            <SimpleGrid cols={{ base: previews.length === 1 ? 1 : 2, sm: previews.length === 1 ? 1 : 4 }} spacing='sm'>
               {previews.map((url, index) => (
-                <Image key={url} src={url} alt={`photo ${index + 1}`} h={120} radius='sm' className='wine-photo' />
+                <Card key={url} withBorder padding={4} radius='sm' pos='relative'>
+                  <AspectRatio ratio={previews.length === 1 ? 16 / 10 : 1}>
+                    <Image src={url} alt={`photo ${index + 1}`} className='wine-photo' />
+                  </AspectRatio>
+                  <ActionIcon
+                    size='md'
+                    color='red'
+                    variant='filled'
+                    pos='absolute'
+                    top={10}
+                    right={10}
+                    style={{ zIndex: 2 }}
+                    onClick={() => removeFile(index)}
+                    aria-label={t('common.delete')}
+                  >
+                    <Trash2 size={16} />
+                  </ActionIcon>
+                </Card>
               ))}
             </SimpleGrid>
           )}
