@@ -44,16 +44,12 @@ select,
 }
 
 .wine-map {
-  background: var(--mantine-color-gray-0);
-}
-
-[data-mantine-color-scheme="dark"] .wine-map {
-  background: var(--mantine-color-dark-8);
+  background: var(--mantine-color-surface-sunken);
 }
 
 .wine-map-land {
   fill: var(--mantine-color-gray-4);
-  stroke: var(--mantine-color-gray-0);
+  stroke: var(--mantine-color-surface-page);
   stroke-width: 0.6;
 }
 
@@ -68,5 +64,5 @@ select,
 
 [data-mantine-color-scheme="dark"] .wine-map-land {
   fill: var(--mantine-color-dark-3);
-  stroke: var(--mantine-color-dark-8);
+  stroke: var(--mantine-color-surface-sunken);
 }

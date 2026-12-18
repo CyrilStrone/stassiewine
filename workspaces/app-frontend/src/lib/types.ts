@@ -8,6 +8,7 @@ import type {
   PrimaryColor,
   Sweetness,
   ThemeMode,
+  ThemePreset,
   WineType,
 } from '@stassiewine/contracts';
 
@@ -22,6 +23,7 @@ export interface User {
   compactList: boolean;
   theme: ThemeMode;
   primaryColor: PrimaryColor;
+  themePreset: ThemePreset;
   remindersEnabled: boolean;
   notifyEmail: string | null;
   timezone: string;

@@ -299,6 +299,12 @@ CREATE TABLE IF NOT EXISTS app_settings (
 );
 `,
   },
+  {
+    id: '007_theme_preset',
+    sql: `
+ALTER TABLE users ADD COLUMN theme_preset TEXT NOT NULL DEFAULT 'classic';
+`,
+  },
 ];
 
 export function openDatabase(databasePath: string): Db {

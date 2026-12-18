@@ -30,6 +30,7 @@ export const HISTORY_EVENT_TYPES = [
 export const LOCALES = ['ru', 'en'] as const;
 export const CURRENCIES = ['RUB', 'USD', 'EUR'] as const;
 export const THEME_MODES = ['auto', 'light', 'dark'] as const;
+export const THEME_PRESETS = ['classic', 'warm', 'cool', 'tinted'] as const;
 export const MANTINE_PRIMARY_COLORS = [
   'red',
   'pink',
@@ -53,6 +54,7 @@ export const dictionaryKindSchema = z.enum(DICTIONARY_KINDS);
 export const localeSchema = z.enum(LOCALES);
 export const currencySchema = z.enum(CURRENCIES);
 export const themeModeSchema = z.enum(THEME_MODES);
+export const themePresetSchema = z.enum(THEME_PRESETS);
 export const primaryColorSchema = z.enum(MANTINE_PRIMARY_COLORS);
 
 export type WineType = z.infer<typeof wineTypeSchema>;
@@ -63,6 +65,7 @@ export type DictionaryKind = z.infer<typeof dictionaryKindSchema>;
 export type Locale = z.infer<typeof localeSchema>;
 export type Currency = z.infer<typeof currencySchema>;
 export type ThemeMode = z.infer<typeof themeModeSchema>;
+export type ThemePreset = z.infer<typeof themePresetSchema>;
 export type PrimaryColor = z.infer<typeof primaryColorSchema>;
 export type HistoryEventType = (typeof HISTORY_EVENT_TYPES)[number];
 
@@ -119,6 +122,7 @@ export const settingsSchema = z.object({
   compactList: z.boolean(),
   theme: themeModeSchema,
   primaryColor: primaryColorSchema,
+  themePreset: themePresetSchema.default('classic'),
   remindersEnabled: z.boolean(),
   notifyEmail: z
     .string()

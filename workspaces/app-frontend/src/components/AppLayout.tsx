@@ -82,6 +82,7 @@ export function AppLayout({ user, children }: { user: User; children: ReactNode 
         compactList: user.compactList,
         theme: nextTheme,
         primaryColor: user.primaryColor,
+        themePreset: user.themePreset,
         remindersEnabled: user.remindersEnabled,
         notifyEmail: user.notifyEmail,
         timezone: user.timezone,

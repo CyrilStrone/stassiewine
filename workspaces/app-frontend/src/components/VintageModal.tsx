@@ -31,6 +31,7 @@ interface VintageModalProps {
 export function VintageModal({ opened: modalOpened, wineId, vintage, onClose, onSaved }: VintageModalProps) {
   const { t } = useI18n();
   const form = useForm<VintageFormValues>({
+    mode: 'controlled',
     initialValues: {
       year: '',
       abv: '',
@@ -86,8 +87,8 @@ export function VintageModal({ opened: modalOpened, wineId, vintage, onClose, on
     onError: (error) => showError(error, t('errors.generic')),
   });
 
-  const submit = () => {
-    const validation = form.validate();
+  const submit = async () => {
+    const validation = await form.validate();
     if (validation.hasErrors) return;
     const values = form.values;
     save.mutate({
@@ -157,7 +158,7 @@ export function VintageModal({ opened: modalOpened, wineId, vintage, onClose, on
           <Button
             loading={save.isPending}
             disabled={!form.isDirty() || (!vintage && form.values.year === '')}
-            onClick={submit}
+            onClick={() => void submit()}
             fullWidth
           >
             {t('common.save')}

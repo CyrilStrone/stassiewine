@@ -347,7 +347,7 @@ function WinesPage() {
                         align='center'
                         justify='center'
                         gap={0}
-                        style={{ background: 'var(--mantine-color-gray-0)' }}
+                        style={{ background: 'var(--mantine-color-surface-sunken)' }}
                       >
                         <ThemeIcon variant='light' size={56} radius='xl'>
                           <Wine size={28} />

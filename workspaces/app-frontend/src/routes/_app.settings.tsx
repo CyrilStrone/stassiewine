@@ -25,7 +25,9 @@ import {
   type PrimaryColor,
   type SettingsInput,
   THEME_MODES,
+  THEME_PRESETS,
   type ThemeMode,
+  type ThemePreset,
 } from '@stassiewine/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
@@ -105,6 +107,7 @@ function settingsPayload(user: User, patch: Partial<SettingsInput> = {}): Settin
     compactList: patch.compactList ?? user.compactList,
     theme: (patch.theme ?? user.theme) as ThemeMode,
     primaryColor: (patch.primaryColor ?? user.primaryColor) as PrimaryColor,
+    themePreset: (patch.themePreset ?? user.themePreset) as ThemePreset,
     remindersEnabled: patch.remindersEnabled ?? user.remindersEnabled,
     notifyEmail: patch.notifyEmail !== undefined ? patch.notifyEmail : user.notifyEmail,
     timezone: patch.timezone ?? user.timezone,
@@ -406,19 +409,30 @@ function SettingsPage() {
               allowDeselect={false}
             />
             <Select
-              label={t('settings.primaryColor')}
-              data={colorOptions}
-              value={user.primaryColor}
-              onChange={(value) => value && apply({ primaryColor: value as PrimaryColor })}
+              label={t('settings.themePreset')}
+              description={t('settings.themePresetHint')}
+              data={THEME_PRESETS.map((preset) => ({
+                value: preset,
+                label: t(`settings.themePreset.${preset}` as any),
+              }))}
+              value={user.themePreset}
+              onChange={(value) => value && apply({ themePreset: value as ThemePreset })}
               allowDeselect={false}
-              renderOption={({ option }) => (
-                <Group gap='xs'>
-                  <ColorSwatch color={`var(--mantine-color-${option.value}-6)`} size={16} />
-                  <Text size='sm'>{option.label}</Text>
-                </Group>
-              )}
             />
           </SimpleGrid>
+          <Select
+            label={t('settings.primaryColor')}
+            data={colorOptions}
+            value={user.primaryColor}
+            onChange={(value) => value && apply({ primaryColor: value as PrimaryColor })}
+            allowDeselect={false}
+            renderOption={({ option }) => (
+              <Group gap='xs'>
+                <ColorSwatch color={`var(--mantine-color-${option.value}-6)`} size={16} />
+                <Text size='sm'>{option.label}</Text>
+              </Group>
+            )}
+          />
           <Text size='xs' c='dimmed'>
             {t('settings.currencyHint')}
           </Text>

@@ -16,6 +16,7 @@ export interface UserRow {
   compact_list: number;
   theme: string;
   primary_color: string;
+  theme_preset: string;
   reminders_enabled: number;
   notify_email: string | null;
   timezone: string;
@@ -35,6 +36,7 @@ export function publicUser(row: UserRow) {
     compactList: asBool(row.compact_list),
     theme: row.theme,
     primaryColor: row.primary_color,
+    themePreset: row.theme_preset,
     remindersEnabled: asBool(row.reminders_enabled),
     notifyEmail: row.notify_email,
     timezone: row.timezone,
@@ -106,7 +108,7 @@ export function updateSettings(db: Db, userId: string, input: SettingsInput): Pu
   getUserRow(db, userId);
   db.prepare(
     `UPDATE users SET locale = ?, currency = ?, grid_columns = ?, compact_list = ?, theme = ?, primary_color = ?,
-       reminders_enabled = ?, notify_email = ?, timezone = ?, updated_at = ? WHERE id = ?`,
+       theme_preset = ?, reminders_enabled = ?, notify_email = ?, timezone = ?, updated_at = ? WHERE id = ?`,
   ).run(
     input.locale,
     input.currency,
@@ -114,6 +116,7 @@ export function updateSettings(db: Db, userId: string, input: SettingsInput): Pu
     input.compactList ? 1 : 0,
     input.theme,
     input.primaryColor,
+    input.themePreset,
     input.remindersEnabled ? 1 : 0,
     input.notifyEmail,
     input.timezone,

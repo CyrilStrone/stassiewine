@@ -4,7 +4,7 @@
 
 Максимально быстрый и функциональный монолит без лишней инфраструктуры: **один Docker-образ, один процесс Node.js, один volume `/data`**.
 
-- Frontend: SPA на **TanStack Router** (file-based routes, Vite), компоненты/тема/токены — **Mantine 9**.
+- Frontend: SPA на **TanStack Router** (file-based routes, Vite), компоненты/тема/токены — **Mantine 10** (`10.0.0-alpha.1`, OKLCH-палитры и семантические токены).
 - Backend: **Fastify 5**, SQLite через `better-sqlite3` (WAL), SQL-миграции при старте, Zod-валидация, `sharp` для фото, `nodemailer` для писем.
 - Общие контракты: `@stassiewine/contracts` (Zod-схемы, enum-ы, константы).
 - В production Fastify отдаёт `/api/*`, приватные фото и статический SPA из `workspaces/app-frontend/dist` (в контейнере `/app/frontend`).
@@ -50,7 +50,7 @@ stassiewine/
 
 | Таблица                   | Назначение и ключевые ограничения                                                                                                                                                                                                                                                                  |
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `users`                   | Логин-email (unique), scrypt-хеш, роль `admin/user`, активность, настройки: `locale`, `currency`, `grid_columns`, `compact_list`, `theme`, `primary_color`, `reminders_enabled`, `notify_email`, `timezone`.                                                                                       |
+| `users`                   | Логин-email (unique), scrypt-хеш, роль `admin/user`, активность, настройки: `locale`, `currency`, `grid_columns`, `compact_list`, `theme`, `primary_color`, `theme_preset` (миграция `007_theme_preset`), `reminders_enabled`, `notify_email`, `timezone`.                                         |
 | `sessions`                | Хеш токена (sha256) → user, срок действия. Cookie `sw_session` HttpOnly/SameSite=Lax/Secure при HTTPS.                                                                                                                                                                                             |
 | `user_ai_settings`        | `base_url`, `model`, `api_key_enc` (AES-256-GCM).                                                                                                                                                                                                                                                  |
 | `dictionaries`            | Справочники пользователя: `grape, region, appellation, vineyard, food, attribute, source`; unique `(user_id, kind, name_norm)`; доп. поля `country_code`, `region`, `website`. Справочник объёмов удалён миграцией `004_remove_volume_dictionary` — объём бутылки задаётся числом в карточке вина. |
@@ -160,8 +160,10 @@ stassiewine/
 
 ### Тема и i18n
 
-- `MantineProvider` с `createTheme({ primaryColor, defaultRadius: 'md' })`; `defaultColorScheme="auto"`, `localStorageColorSchemeManager` (ключ `sw-color-scheme`). `ThemeSync` вызывает `setColorScheme(user.theme)`.
+- `MantineProvider` с темой из `src/lib/theme.ts` (`createTheme` + токены Mantine 10); `defaultColorScheme="auto"`, `localStorageColorSchemeManager` (ключ `sw-color-scheme`). `ThemeSync` вызывает `setColorScheme(user.theme)`.
 - Основной цвет — одна из 12 встроенных палитр Mantine (`MANTINE_PRIMARY_COLORS`), меняется в настройках и сразу обновляет `primaryColor` темы; выбор сохраняется на сервере и дублируется в `localStorage` (`sw_appearance`) для мгновенного применения при загрузке/логине.
+- Стиль темы — `themePreset` (`classic`, `warm`, `cool`, `tinted`): набор нейтральных оттенков, поверхностей и скруглений на токенах Mantine 10 (`grayWarmColors`/`grayColdColors`, `darkWarmColors`/`darkColdColors`, `tintColors`, `surfaces`, `defaultRadius`). Основной цвет выбирается отдельно и пресетом не перезаписывается; хранится в профиле и кэше `sw_appearance`.
+- Формы `useForm` явно работают в `mode: 'controlled'`, потому что в Mantine 10 режим по умолчанию стал uncontrolled (нужны `useWatchValue`/`useDirty` при чтении значений во время рендера); контролируемый режим сохраняет текущую логику форм и кнопок сохранения.
 - Все элементы интерфейса — компоненты Mantine (`AppShell`, `Card`, `Paper`, `Table`, `Select`, `TagsInput`, `DateInput`, `Modal`, `Stepper`, `Timeline`, `ColorSwatch`, …); глобальный CSS минимален (фон/цвет из CSS-переменных Mantine).
 - i18n: собственный контекст `I18nProvider` (`ru`/`en`); выбор языка сохраняется в профиле и `localStorage` (`sw_locale`), применяется мгновенно. Валюта — `Intl.NumberFormat` по выбранному коду, без конвертации.
 
@@ -194,6 +196,6 @@ stassiewine/
 
 ## 9. Проверка
 
-- `workspaces/app-backend/tests/domain.test.ts` — 28 тестов: наличие/статусы бутылок, цены и агрегаты, уникальность ячейки и перемещение, массовое добавление, эффективная дата «выпить до» на полке, полки и удаление последней полки, мягкое удаление и история, штрихкоды, уникальность года, фильтры, справочники, изоляция пользователей, напоминания (email и push, очистка протухших подписок, HTTP-подписки), AI-конфигурация/шифрование, mock AI-вызовы, отсутствие регистрации, HTTP-поток полки.
+- `workspaces/app-backend/tests/domain.test.ts` — 29 тестов: наличие/статусы бутылок, цены и агрегаты, уникальность ячейки и перемещение, массовое добавление, эффективная дата «выпить до» на полке, полки и удаление последней полки, мягкое удаление и история, штрихкоды, уникальность года, фильтры, справочники, изоляция пользователей, настройки темы, напоминания (email и push, очистка протухших подписок, HTTP-подписки), AI-конфигурация/шифрование, mock AI-вызовы, отсутствие регистрации, HTTP-поток полки.
 - `corepack pnpm check` — Biome, TypeScript во всех пакетах, Vitest.
 - `corepack pnpm build` — tsup backend + Vite frontend (генерирует `routeTree.gen.ts`).

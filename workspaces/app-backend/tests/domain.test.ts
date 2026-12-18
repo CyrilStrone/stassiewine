@@ -781,6 +781,34 @@ describe('reminders', () => {
   });
 });
 
+describe('settings', () => {
+  it('persists the selected theme preset in user settings', async () => {
+    const response = await ctx.app.inject({
+      method: 'PUT',
+      url: '/api/settings',
+      headers: { cookie: ctx.userCookie },
+      payload: {
+        locale: 'ru',
+        currency: 'RUB',
+        gridColumns: null,
+        compactList: false,
+        theme: 'dark',
+        primaryColor: 'grape',
+        themePreset: 'warm',
+        remindersEnabled: true,
+        notifyEmail: null,
+        timezone: 'UTC',
+      },
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json().user).toMatchObject({
+      theme: 'dark',
+      primaryColor: 'grape',
+      themePreset: 'warm',
+    });
+  });
+});
+
 describe('AI configuration and fallback', () => {
   it('requires configuration, encrypts keys at rest and exposes no plaintext', async () => {
     const wine = createWine(ctx.db, ctx.userId, baseWine({ name: 'AI Wine' }));

@@ -10,12 +10,12 @@
     "preview": "vite preview --host 0.0.0.0 --port 5173"
   },
   "dependencies": {
-    "@mantine/core": "9.9.1",
-    "@mantine/dates": "9.9.1",
-    "@mantine/form": "9.9.1",
-    "@mantine/hooks": "9.9.1",
-    "@mantine/modals": "9.9.1",
-    "@mantine/notifications": "9.9.1",
+    "@mantine/core": "10.0.0-alpha.1",
+    "@mantine/dates": "10.0.0-alpha.1",
+    "@mantine/form": "10.0.0-alpha.1",
+    "@mantine/hooks": "10.0.0-alpha.1",
+    "@mantine/modals": "10.0.0-alpha.1",
+    "@mantine/notifications": "10.0.0-alpha.1",
     "@stassiewine/contracts": "workspace:*",
     "@tanstack/react-query": "5.108.8",
     "@tanstack/react-router": "1.171.0",

@@ -20,6 +20,7 @@ export function ShelfFormModal({ opened, shelf, onClose, onSaved }: ShelfFormMod
   const { t } = useI18n();
   const queryClient = useQueryClient();
   const form = useForm({
+    mode: 'controlled',
     initialValues: {
       name: '',
       description: '',

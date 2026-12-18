@@ -283,6 +283,7 @@ interface DictionaryModalProps {
 function DictionaryModal({ opened, kind, item, onClose, onSaved }: DictionaryModalProps) {
   const { t } = useI18n();
   const form = useForm({
+    mode: 'controlled',
     initialValues: {
       name: '',
       countryCode: null as string | null,

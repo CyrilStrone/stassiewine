@@ -2,7 +2,7 @@ import '@mantine/core/styles.css';
 import '@mantine/dates/styles.css';
 import '@mantine/notifications/styles.css';
 import './styles.css';
-import { createTheme, localStorageColorSchemeManager, MantineProvider, useMantineColorScheme } from '@mantine/core';
+import { localStorageColorSchemeManager, MantineProvider, useMantineColorScheme } from '@mantine/core';
 import { ModalsProvider } from '@mantine/modals';
 import { Notifications } from '@mantine/notifications';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,6 +13,7 @@ import { installStaleChunkReload } from './lib/chunkReload';
 import { I18nProvider, useI18n } from './lib/i18n';
 import { ensureServiceWorker, getPushSupport } from './lib/push';
 import { type CachedAppearance, readCachedAppearance, useMe, writeCachedAppearance } from './lib/queries';
+import { createAppTheme } from './lib/theme';
 import { router } from './router';
 
 const queryClient = new QueryClient({
@@ -45,6 +46,7 @@ function AppProviders() {
     const next: CachedAppearance = {
       theme: me.data.theme,
       primaryColor: me.data.primaryColor,
+      themePreset: me.data.themePreset,
       currency: me.data.currency,
       gridColumns: me.data.gridColumns,
       compactList: me.data.compactList,
@@ -55,12 +57,8 @@ function AppProviders() {
   }, [me.data, setLocale]);
 
   const theme = useMemo(
-    () =>
-      createTheme({
-        primaryColor: appearance.primaryColor,
-        defaultRadius: 'md',
-      }),
-    [appearance.primaryColor],
+    () => createAppTheme(appearance.primaryColor, appearance.themePreset),
+    [appearance.primaryColor, appearance.themePreset],
   );
 
   return (

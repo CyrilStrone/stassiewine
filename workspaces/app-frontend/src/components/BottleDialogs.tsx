@@ -48,6 +48,7 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
   const [mode, setMode] = useState<'single' | 'bulk'>('single');
   const [formError, setFormError] = useState<string | null>(null);
   const singleForm = useForm({
+    mode: 'controlled',
     initialValues: {
       vintageId: '',
       shelfId: null as string | null,
@@ -59,6 +60,7 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
     },
   });
   const bulkForm = useForm({
+    mode: 'controlled',
     initialValues: {
       vintageId: '',
       count: 1 as number | '',
@@ -349,6 +351,7 @@ export function MoveBottleModal({ opened: modalOpened, bottle, shelves, onClose,
   const { t } = useI18n();
   const [formError, setFormError] = useState<string | null>(null);
   const form = useForm({
+    mode: 'controlled',
     initialValues: { shelfId: null as string | null, row: '' as number | '', col: '' as number | '' },
   });
 
@@ -478,6 +481,7 @@ export function EditBottleModal({ opened: modalOpened, bottle, onClose, onDone }
   const { t, locale } = useI18n();
   const sourceOptions = useSourceDictionary(modalOpened);
   const form = useForm({
+    mode: 'controlled',
     initialValues: {
       purchasePrice: '' as number | '',
       drinkUntil: null as string | null,
@@ -600,6 +604,7 @@ function todayDateOnly(): string {
 export function OpenBottleModal({ opened: modalOpened, bottle, onClose, onDone }: OpenProps) {
   const { t } = useI18n();
   const form = useForm({
+    mode: 'controlled',
     initialValues: { reason: '', days: 3 as number | '', openedOn: todayDateOnly() },
   });
 

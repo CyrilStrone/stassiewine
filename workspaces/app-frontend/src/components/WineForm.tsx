@@ -154,12 +154,14 @@ export function WineForm({
   });
 
   const form = useForm<WineInput>({
+    mode: 'controlled',
     initialValues: { ...EMPTY_WINE_FORM, ...initial },
     validate: {
       name: (value) => (value.trim().length > 0 ? null : t('wineForm.nameRequired')),
     },
   });
   const vintageForm = useForm<VintageFormValues>({
+    mode: 'controlled',
     initialValues: {
       ...EMPTY_VINTAGE_FORM,
       year: initialVintage?.year ?? '',
@@ -241,7 +243,7 @@ export function WineForm({
 
   const submit = async () => {
     if (!validateCurrent()) return;
-    const valid = form.validate();
+    const valid = await form.validate();
     if (valid.hasErrors) {
       setActive(0);
       return;
