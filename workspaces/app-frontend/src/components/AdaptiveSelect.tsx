@@ -23,6 +23,7 @@ export function AdaptiveSelect({
   comboboxProps,
   nothingFoundMessage,
   allowDeselect,
+  renderOption,
   ...rest
 }: AdaptiveSelectProps) {
   const isMobile = useMediaQuery('(max-width: 48em)');
@@ -40,6 +41,7 @@ export function AdaptiveSelect({
     return (
       <NativeSelect
         {...(rest as unknown as NativeSelectProps)}
+        autoComplete='off'
         data={nativeData}
         value={value ?? ''}
         onChange={(event) => onChange?.(event.currentTarget.value || null)}
@@ -50,6 +52,7 @@ export function AdaptiveSelect({
   return (
     <Select
       {...rest}
+      autoComplete='off'
       data={data as SelectProps['data']}
       value={value ?? null}
       onChange={(next) => onChange?.(next)}
@@ -58,6 +61,7 @@ export function AdaptiveSelect({
       comboboxProps={comboboxProps}
       nothingFoundMessage={nothingFoundMessage}
       allowDeselect={allowDeselect}
+      renderOption={renderOption}
     />
   );
 }

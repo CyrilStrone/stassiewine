@@ -1,8 +1,9 @@
-import { Alert, Group, Loader, Paper, Select, Stack, Text } from '@mantine/core';
+import { Alert, Group, Loader, Paper, Stack, Text } from '@mantine/core';
 import { HISTORY_EVENT_TYPES } from '@stassiewine/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { useState } from 'react';
+import { AdaptiveSelect } from '../components/AdaptiveSelect';
 import { HistoryFeed } from '../components/HistoryFeed';
 import { PageHeader } from '../components/PageHeader';
 import { get, withQuery } from '../lib/api';
@@ -27,7 +28,7 @@ function HistoryPage() {
     <Stack gap='lg' maw={960} w='100%'>
       <PageHeader title={t('history.title')} />
 
-      <Select
+      <AdaptiveSelect
         aria-label={t('history.allTypes')}
         data={[
           { value: '', label: t('history.allTypes') },

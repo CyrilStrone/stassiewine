@@ -11,7 +11,6 @@ import {
   Image,
   Loader,
   Paper,
-  Select,
   SimpleGrid,
   Stack,
   Table,
@@ -25,6 +24,7 @@ import { WINE_TYPES } from '@stassiewine/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
+import { AdaptiveSelect } from '../components/AdaptiveSelect';
 import { CountrySelect } from '../components/CountrySelect';
 import { EmptyState } from '../components/EmptyState';
 import { NumberField } from '../components/NumberField';
@@ -157,7 +157,7 @@ function WinesPage() {
             onChange={(event) => update('search', event.currentTarget.value)}
           />
           <Group align='flex-end' gap='xs' wrap='wrap'>
-            <Select
+            <AdaptiveSelect
               label={t('wines.sort')}
               value={filters.sort}
               onChange={(value) => update('sort', value ?? 'new')}
@@ -183,21 +183,23 @@ function WinesPage() {
 
           <Collapse expanded={opened}>
             <SimpleGrid cols={{ base: 1, xs: 2, md: 3, lg: 4 }} mt='sm' spacing='sm'>
-              <Select
+              <AdaptiveSelect
                 label={t('wines.availability')}
                 value={filters.availability}
                 onChange={(value) => update('availability', value)}
                 clearable
+                placeholder={t('common.all')}
                 data={[
                   { value: 'in_stock', label: t('wines.inStock') },
                   { value: 'out_of_stock', label: t('wines.outOfStock') },
                 ]}
               />
-              <Select
+              <AdaptiveSelect
                 label={t('wines.type')}
                 value={filters.type}
                 onChange={(value) => update('type', value)}
                 clearable
+                placeholder={t('common.all')}
                 data={typeOptions}
               />
               <CountrySelect

@@ -9,7 +9,6 @@ import {
   Group,
   Loader,
   PasswordInput,
-  Select,
   SimpleGrid,
   Stack,
   Switch,
@@ -32,6 +31,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { type FormEvent, useEffect, useMemo, useState } from 'react';
+import { AdaptiveSelect } from '../components/AdaptiveSelect';
 import { PageHeader } from '../components/PageHeader';
 import { Bell, Bot, MapPin, Palette, Shield, Users } from '../components/ui/icon';
 import { get, post, put } from '../lib/api';
@@ -384,7 +384,7 @@ function SettingsPage() {
             <Title order={4}>{t('settings.preferences')}</Title>
           </Group>
           <SimpleGrid cols={{ base: 1, sm: 2 }} spacing='sm'>
-            <Select
+            <AdaptiveSelect
               label={t('settings.locale')}
               data={[
                 { value: 'ru', label: t('language.ru') },
@@ -394,21 +394,21 @@ function SettingsPage() {
               onChange={(value) => value && apply({ locale: value as Locale })}
               allowDeselect={false}
             />
-            <Select
+            <AdaptiveSelect
               label={t('settings.currency')}
               data={CURRENCIES.map((currency) => ({ value: currency, label: currency }))}
               value={user.currency}
               onChange={(value) => value && apply({ currency: value as Currency })}
               allowDeselect={false}
             />
-            <Select
+            <AdaptiveSelect
               label={t('settings.theme')}
               data={THEME_MODES.map((mode) => ({ value: mode, label: t(`settings.theme.${mode}` as any) }))}
               value={user.theme}
               onChange={(value) => value && apply({ theme: value as ThemeMode })}
               allowDeselect={false}
             />
-            <Select
+            <AdaptiveSelect
               label={t('settings.themePreset')}
               description={t('settings.themePresetHint')}
               data={THEME_PRESETS.map((preset) => ({
@@ -420,18 +420,12 @@ function SettingsPage() {
               allowDeselect={false}
             />
           </SimpleGrid>
-          <Select
+          <AdaptiveSelect
             label={t('settings.primaryColor')}
             data={colorOptions}
             value={user.primaryColor}
             onChange={(value) => value && apply({ primaryColor: value as PrimaryColor })}
             allowDeselect={false}
-            renderOption={({ option }) => (
-              <Group gap='xs'>
-                <ColorSwatch color={`var(--mantine-color-${option.value}-6)`} size={16} />
-                <Text size='sm'>{option.label}</Text>
-              </Group>
-            )}
           />
           <Text size='xs' c='dimmed'>
             {t('settings.currencyHint')}
@@ -453,7 +447,7 @@ function SettingsPage() {
             ))}
           </Group>
           <SimpleGrid cols={{ base: 1, xs: 2 }} spacing='sm' style={{ alignItems: 'end' }}>
-            <Select
+            <AdaptiveSelect
               label={t('settings.gridColumns')}
               data={gridOptions}
               value={user.gridColumns ? String(user.gridColumns) : 'auto'}
@@ -528,7 +522,7 @@ function SettingsPage() {
                 onChange={(event) => setNotifyEmail(event.currentTarget.value)}
               />
             )}
-            <Select
+            <AdaptiveSelect
               label={t('settings.timezone')}
               data={timezoneOptions}
               value={timezone || null}
@@ -641,7 +635,7 @@ function SettingsPage() {
                 </Text>
               )}
               <SimpleGrid cols={{ base: 1, sm: 2 }} spacing='sm'>
-                <Select
+                <AdaptiveSelect
                   label={t('settings.aiPreset')}
                   data={AI_PRESETS.map((preset) => ({
                     value: preset.id,

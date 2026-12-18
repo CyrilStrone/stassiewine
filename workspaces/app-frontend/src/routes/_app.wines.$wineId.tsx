@@ -13,7 +13,6 @@ import {
   Loader,
   Modal,
   Paper,
-  Select,
   SimpleGrid,
   Stack,
   Text,
@@ -28,6 +27,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { ActionBar } from '../components/ActionBar';
+import { AdaptiveSelect } from '../components/AdaptiveSelect';
 import { AddBottleModal, EditBottleModal, MoveBottleModal, OpenBottleModal } from '../components/BottleDialogs';
 import { InfoTile } from '../components/InfoTile';
 import { PageHeader } from '../components/PageHeader';
@@ -440,7 +440,7 @@ function WineDetailPage() {
                 )}
               </Group>
               <SimpleGrid cols={{ base: 1, xs: 2 }} spacing='xs'>
-                <Select
+                <AdaptiveSelect
                   label={t('wineDetail.photoKind')}
                   data={winePhotoKinds.map((kind) => ({ value: kind, label: PHOTO_KIND_LABELS[kind] }))}
                   value={photoKind}

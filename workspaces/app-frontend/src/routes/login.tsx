@@ -6,7 +6,6 @@ import {
   Container,
   Paper,
   PasswordInput,
-  Select,
   Stack,
   Text,
   TextInput,
@@ -15,6 +14,7 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Navigate, useNavigate } from '@tanstack/react-router';
 import { type FormEvent, useState } from 'react';
+import { AdaptiveSelect } from '../components/AdaptiveSelect';
 import { ApiError, post } from '../lib/api';
 import { useI18n } from '../lib/i18n';
 import { ME_QUERY_KEY, useMe } from '../lib/queries';
@@ -86,7 +86,7 @@ function LoginPage() {
                 <Button type='submit' loading={login.isPending} fullWidth>
                   {t('auth.submit')}
                 </Button>
-                <Select
+                <AdaptiveSelect
                   label={t('common.language')}
                   value={locale}
                   onChange={(value) => value && setLocale(value as 'ru' | 'en')}
