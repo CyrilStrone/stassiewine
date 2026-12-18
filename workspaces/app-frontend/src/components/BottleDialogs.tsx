@@ -42,7 +42,6 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
       row: '' as number | '',
       col: '' as number | '',
       purchasePrice: '' as number | '',
-      drinkUntil: null as string | null,
       source: '',
       sourceNote: '',
     },
@@ -53,7 +52,6 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
       count: 1 as number | '',
       shelfId: null as string | null,
       purchasePrice: '' as number | '',
-      drinkUntil: null as string | null,
       source: '',
       sourceNote: '',
     },
@@ -70,7 +68,6 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
       row: '',
       col: '',
       purchasePrice: '',
-      drinkUntil: null,
       source: '',
       sourceNote: '',
     });
@@ -79,7 +76,6 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
       count: 1,
       shelfId: null,
       purchasePrice: '',
-      drinkUntil: null,
       source: '',
       sourceNote: '',
     });
@@ -132,7 +128,7 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
         rowIndex: singleHasGrid && !rowEmpty ? Number(values.row) - 1 : null,
         colIndex: singleHasGrid && !colEmpty ? Number(values.col) - 1 : null,
         purchasePrice: values.purchasePrice === '' ? null : Number(values.purchasePrice),
-        drinkUntil: values.drinkUntil || null,
+        drinkUntil: null,
         source: values.source.trim() || null,
         sourceNote: values.sourceNote.trim() || null,
       });
@@ -144,7 +140,7 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
         count: Number(values.count),
         shelfId: values.shelfId,
         purchasePrice: values.purchasePrice === '' ? null : Number(values.purchasePrice),
-        drinkUntil: values.drinkUntil || null,
+        drinkUntil: null,
         source: values.source.trim() || null,
         sourceNote: values.sourceNote.trim() || null,
       });
@@ -192,27 +188,18 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
                     onChange={(value) => singleForm.setFieldValue('purchasePrice', value ?? '')}
                   />
                 </SimpleGrid>
-                <SimpleGrid cols={{ base: 1, xs: 2 }} spacing='sm'>
-                  <DateInput
-                    label={t('wineForm.drinkUntil')}
-                    valueFormat='YYYY-MM-DD'
-                    clearable
-                    value={singleForm.values.drinkUntil}
-                    onChange={(value) => singleForm.setFieldValue('drinkUntil', value || null)}
-                  />
-                  <Select
-                    label={t('wineDetail.selectShelf')}
-                    data={shelfOptions}
-                    clearable
-                    placeholder={t('wineDetail.noShelf')}
-                    value={singleForm.values.shelfId}
-                    onChange={(value) => {
-                      singleForm.setFieldValue('shelfId', value || null);
-                      singleForm.setFieldValue('row', '');
-                      singleForm.setFieldValue('col', '');
-                    }}
-                  />
-                </SimpleGrid>
+                <Select
+                  label={t('wineDetail.selectShelf')}
+                  data={shelfOptions}
+                  clearable
+                  placeholder={t('wineDetail.noShelf')}
+                  value={singleForm.values.shelfId}
+                  onChange={(value) => {
+                    singleForm.setFieldValue('shelfId', value || null);
+                    singleForm.setFieldValue('row', '');
+                    singleForm.setFieldValue('col', '');
+                  }}
+                />
                 {singleHasGrid && selectedSingleShelf && (
                   <SimpleGrid cols={{ base: 1, xs: 2 }} spacing='sm'>
                     <NumberField
@@ -268,22 +255,13 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
                     onChange={(value) => bulkForm.setFieldValue('count', value ?? '')}
                   />
                 </SimpleGrid>
-                <SimpleGrid cols={{ base: 1, xs: 2 }} spacing='sm'>
-                  <NumberField
-                    label={t('wineDetail.purchasePrice')}
-                    min={0}
-                    decimalScale={2}
-                    value={bulkForm.values.purchasePrice}
-                    onChange={(value) => bulkForm.setFieldValue('purchasePrice', value ?? '')}
-                  />
-                  <DateInput
-                    label={t('wineForm.drinkUntil')}
-                    valueFormat='YYYY-MM-DD'
-                    clearable
-                    value={bulkForm.values.drinkUntil}
-                    onChange={(value) => bulkForm.setFieldValue('drinkUntil', value || null)}
-                  />
-                </SimpleGrid>
+                <NumberField
+                  label={t('wineDetail.purchasePrice')}
+                  min={0}
+                  decimalScale={2}
+                  value={bulkForm.values.purchasePrice}
+                  onChange={(value) => bulkForm.setFieldValue('purchasePrice', value ?? '')}
+                />
                 <Select
                   label={t('wineDetail.selectShelf')}
                   data={shelfOptions}
@@ -524,6 +502,7 @@ export function EditBottleModal({ opened: modalOpened, bottle, onClose, onDone }
           />
           <DateInput
             label={t('wineForm.drinkUntil')}
+            description={t('wineDetail.drinkUntilOverrideHint')}
             valueFormat='YYYY-MM-DD'
             clearable
             value={form.values.drinkUntil}

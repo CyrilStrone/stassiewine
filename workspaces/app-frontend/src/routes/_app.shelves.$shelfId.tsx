@@ -14,7 +14,6 @@ import {
   TextInput,
   Title,
 } from '@mantine/core';
-import { DateInput } from '@mantine/dates';
 import { modals } from '@mantine/modals';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
@@ -525,7 +524,6 @@ function AddBottleToCellModal({ opened, shelfId, cell, onClose, onDone }: AddBot
   const { t } = useI18n();
   const [wineId, setWineId] = useState<string | null>(null);
   const [vintageId, setVintageId] = useState<string | null>(null);
-  const [drinkUntil, setDrinkUntil] = useState<string | null>(null);
   const [source, setSource] = useState('');
   const [sourceNote, setSourceNote] = useState('');
 
@@ -533,7 +531,6 @@ function AddBottleToCellModal({ opened, shelfId, cell, onClose, onDone }: AddBot
     if (!opened) return;
     setWineId(null);
     setVintageId(null);
-    setDrinkUntil(null);
     setSource('');
     setSourceNote('');
   }, [opened]);
@@ -565,7 +562,7 @@ function AddBottleToCellModal({ opened, shelfId, cell, onClose, onDone }: AddBot
         rowIndex: cell?.row ?? null,
         colIndex: cell?.col ?? null,
         purchasePrice: null,
-        drinkUntil,
+        drinkUntil: null,
         source: source.trim() || null,
         sourceNote: sourceNote.trim() || null,
       }),
@@ -607,13 +604,6 @@ function AddBottleToCellModal({ opened, shelfId, cell, onClose, onDone }: AddBot
               value={vintageId}
               onChange={setVintageId}
               allowDeselect={false}
-            />
-            <DateInput
-              label={t('wineForm.drinkUntil')}
-              valueFormat='YYYY-MM-DD'
-              clearable
-              value={drinkUntil}
-              onChange={setDrinkUntil}
             />
             <TextInput
               label={t('bottleDialog.source')}
