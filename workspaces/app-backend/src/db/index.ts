@@ -229,6 +229,12 @@ JOIN dictionaries d ON d.user_id = b.user_id AND d.kind = 'source' AND d.name_no
 WHERE b.source IS NOT NULL AND trim(b.source) != '';
 `,
   },
+  {
+    id: '004_remove_volume_dictionary',
+    sql: `
+DELETE FROM dictionaries WHERE kind = 'volume';
+`,
+  },
 ];
 
 export function openDatabase(databasePath: string): Db {

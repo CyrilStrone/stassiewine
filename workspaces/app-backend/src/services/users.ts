@@ -1,4 +1,4 @@
-import { DEFAULT_VOLUME_DICTIONARY, type SettingsInput } from '@stassiewine/contracts';
+import type { SettingsInput } from '@stassiewine/contracts';
 import { hashPassword, verifyPassword } from '../auth/password';
 import { type Db, newId, nowIso } from '../db';
 import { badRequest, conflict, notFound } from '../errors';
@@ -44,17 +44,6 @@ export function publicUser(row: UserRow) {
 
 export type PublicUser = ReturnType<typeof publicUser>;
 
-export function seedVolumeDictionary(db: Db, userId: string): void {
-  const now = nowIso();
-  const insert = db.prepare(
-    `INSERT OR IGNORE INTO dictionaries (id, user_id, kind, name, name_norm, volume_ml, created_at, updated_at)
-     VALUES (?, ?, 'volume', ?, ?, ?, ?, ?)`,
-  );
-  for (const item of DEFAULT_VOLUME_DICTIONARY) {
-    insert.run(newId(), userId, item.name, item.name.toLowerCase(), item.volumeMl, now, now);
-  }
-}
-
 export function createUserRecord(
   db: Db,
   input: {
@@ -85,7 +74,6 @@ export function createUserRecord(
       now,
       now,
     );
-    seedVolumeDictionary(db, id);
   })();
   return db.prepare('SELECT * FROM users WHERE id = ?').get(id) as UserRow;
 }

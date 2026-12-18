@@ -14,16 +14,7 @@ export const WINE_TYPES = [
 export const SWEETNESS_LEVELS = ['dry', 'semi_dry', 'semi_sweet', 'sweet', 'feinherb'] as const;
 export const BOTTLE_STATUSES = ['closed', 'opened', 'consumed', 'deleted'] as const;
 export const PHOTO_KINDS = ['face', 'back', 'front_label', 'back_label', 'vintage'] as const;
-export const DICTIONARY_KINDS = [
-  'grape',
-  'region',
-  'appellation',
-  'vineyard',
-  'food',
-  'attribute',
-  'source',
-  'volume',
-] as const;
+export const DICTIONARY_KINDS = ['grape', 'region', 'appellation', 'vineyard', 'food', 'attribute', 'source'] as const;
 export const HISTORY_EVENT_TYPES = [
   'bottle_added',
   'bottle_opened',
@@ -152,13 +143,6 @@ export const dictionaryInputSchema = z.object({
     .transform((v) => (v ? v.toUpperCase() : null)),
   region: nullableText(200),
   website: nullableText(500),
-  volumeMl: z
-    .number()
-    .int()
-    .positive()
-    .max(100000)
-    .nullish()
-    .transform((v) => v ?? null),
   parentId: nullableText(80),
 });
 export type DictionaryInput = z.infer<typeof dictionaryInputSchema>;
@@ -399,15 +383,6 @@ export const PHOTO_KIND_LABELS: Record<PhotoKind, string> = {
   back_label: 'Этикетка сзади',
   vintage: 'Фото винтажа',
 };
-
-export const DEFAULT_VOLUME_DICTIONARY = [
-  { name: '187 мл', volumeMl: 187 },
-  { name: '375 мл', volumeMl: 375 },
-  { name: '500 мл', volumeMl: 500 },
-  { name: '750 мл', volumeMl: 750 },
-  { name: '1500 мл', volumeMl: 1500 },
-  { name: '3000 мл', volumeMl: 3000 },
-];
 
 export function normalizedName(value: string): string {
   return value.trim().toLowerCase().replace(/\s+/g, ' ');

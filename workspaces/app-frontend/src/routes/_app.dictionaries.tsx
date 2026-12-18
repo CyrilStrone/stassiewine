@@ -21,7 +21,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { CountrySelect } from '../components/CountrySelect';
-import { NumberField } from '../components/NumberField';
 import { PageHeader } from '../components/PageHeader';
 import {
   Archive,
@@ -34,7 +33,6 @@ import {
   Plus,
   Sparkles,
   Trash2,
-  Wine,
 } from '../components/ui/icon';
 import { del, get, patch, post } from '../lib/api';
 import { countryName } from '../lib/countries';
@@ -58,7 +56,6 @@ const KIND_DEFAULTS: Record<DictionaryKind, string> = {
   food: 'dict.food',
   attribute: 'dict.attribute',
   source: 'dict.source',
-  volume: 'dict.volume',
 };
 
 const KIND_ICONS: Record<DictionaryKind, typeof Grape> = {
@@ -69,7 +66,6 @@ const KIND_ICONS: Record<DictionaryKind, typeof Grape> = {
   food: GlassWater,
   attribute: Sparkles,
   source: Archive,
-  volume: Wine,
 };
 
 function metadataLine(item: DictionaryItem, kind: DictionaryKind, locale: 'ru' | 'en'): string | null {
@@ -77,7 +73,6 @@ function metadataLine(item: DictionaryItem, kind: DictionaryKind, locale: 'ru' |
   if ((kind === 'region' || kind === 'vineyard') && item.countryCode) parts.push(countryName(item.countryCode, locale));
   if ((kind === 'appellation' || kind === 'vineyard') && item.region) parts.push(item.region);
   if (kind === 'vineyard' && item.website) parts.push(item.website);
-  if (kind === 'volume' && item.volumeMl) parts.push(`${item.volumeMl} ml`);
   return parts.length > 0 ? parts.join(' · ') : null;
 }
 
@@ -293,7 +288,6 @@ function DictionaryModal({ opened, kind, item, onClose, onSaved }: DictionaryMod
       countryCode: null as string | null,
       region: '',
       website: '',
-      volumeMl: '' as number | '',
     },
     validate: { name: (value) => (value.trim() ? null : t('wineForm.nameRequired')) },
   });
@@ -306,10 +300,9 @@ function DictionaryModal({ opened, kind, item, onClose, onSaved }: DictionaryMod
         countryCode: item.countryCode,
         region: item.region ?? '',
         website: item.website ?? '',
-        volumeMl: item.volumeMl ?? '',
       });
     } else {
-      form.setValues({ name: '', countryCode: null, region: '', website: '', volumeMl: '' });
+      form.setValues({ name: '', countryCode: null, region: '', website: '' });
     }
     form.clearErrors();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -337,7 +330,6 @@ function DictionaryModal({ opened, kind, item, onClose, onSaved }: DictionaryMod
       countryCode: form.values.countryCode,
       region: form.values.region.trim() || null,
       website: form.values.website.trim() || null,
-      volumeMl: form.values.volumeMl === '' ? null : Number(form.values.volumeMl),
       parentId: null,
     });
   };
@@ -368,15 +360,6 @@ function DictionaryModal({ opened, kind, item, onClose, onSaved }: DictionaryMod
           <TextInput label={t('dict.regionField')} {...form.getInputProps('region')} />
         )}
         {kind === 'vineyard' && <TextInput label={t('dict.website')} {...form.getInputProps('website')} />}
-        {kind === 'volume' && (
-          <NumberField
-            label={t('dict.volumeMl')}
-            min={1}
-            allowDecimal={false}
-            value={form.values.volumeMl}
-            onChange={(value) => form.setFieldValue('volumeMl', value ?? '')}
-          />
-        )}
         <SimpleGrid cols={2} spacing='xs'>
           <Button variant='default' onClick={onClose} fullWidth>
             {t('common.cancel')}

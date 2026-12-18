@@ -232,9 +232,6 @@ function syncWineDictionaries(db: Db, userId: string, wineId: string, input: Win
     wineId,
     userId,
   );
-  if (input.volumeMl != null) {
-    ensureDictionary(db, userId, 'volume', `${input.volumeMl} мл`, { volumeMl: input.volumeMl });
-  }
 }
 
 export function createWine(db: Db, userId: string, input: WineInput) {

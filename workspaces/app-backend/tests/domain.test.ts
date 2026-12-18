@@ -526,7 +526,6 @@ describe('filters, dictionaries and isolation', () => {
       countryCode: null,
       region: null,
       website: null,
-      volumeMl: null,
       parentId: null,
     });
     expect(item.name).toBe('Riesling');
@@ -537,13 +536,12 @@ describe('filters, dictionaries and isolation', () => {
         countryCode: null,
         region: null,
         website: null,
-        volumeMl: null,
         parentId: null,
       }),
     ).toThrowError(/already exists/);
     expect(listDictionaries(ctx.db, ctx.userId).some((d) => d.name === 'Riesling')).toBe(true);
     expect(listDictionaries(ctx.db, ctx.adminId).some((d) => d.name === 'Riesling')).toBe(false);
-    expect(listDictionaries(ctx.db, ctx.userId).filter((d) => d.kind === 'volume').length).toBeGreaterThan(0);
+    expect(listDictionaries(ctx.db, ctx.userId).some((d) => (d.kind as string) === 'volume')).toBe(false);
   });
 
   it('isolates collections between users and keeps admin out of user data', () => {

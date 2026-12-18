@@ -1,13 +1,6 @@
-import {
-  DEFAULT_VOLUME_DICTIONARY,
-  type DictionaryInput,
-  type DictionaryKind,
-  normalizedName,
-} from '@stassiewine/contracts';
+import { type DictionaryInput, type DictionaryKind, normalizedName } from '@stassiewine/contracts';
 import { type Db, newId, nowIso } from '../db';
-import { AppError, conflict, notFound } from '../errors';
-import { toNumber } from './common';
-import { seedVolumeDictionary } from './users';
+import { conflict, notFound } from '../errors';
 
 export interface DictionaryRow {
   id: string;
@@ -18,7 +11,6 @@ export interface DictionaryRow {
   country_code: string | null;
   region: string | null;
   website: string | null;
-  volume_ml: number | null;
   parent_id: string | null;
   created_at: string;
   updated_at: string;
@@ -32,7 +24,6 @@ export function publicDictionary(row: DictionaryRow) {
     countryCode: row.country_code,
     region: row.region,
     website: row.website,
-    volumeMl: row.volume_ml,
     parentId: row.parent_id,
     createdAt: row.created_at,
   };
@@ -64,14 +55,9 @@ export function ensureDictionary(
   if (existing) return existing;
   const id = newId();
   const now = nowIso();
-  let volumeMl = extra.volumeMl ?? null;
-  if (kind === 'volume' && volumeMl == null) {
-    const match = cleanName.match(/\d+/);
-    volumeMl = match ? Number(match[0]) : null;
-  }
   db.prepare(
-    `INSERT INTO dictionaries (id, user_id, kind, name, name_norm, country_code, region, website, volume_ml, parent_id, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO dictionaries (id, user_id, kind, name, name_norm, country_code, region, website, parent_id, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
     id,
     userId,
@@ -81,7 +67,6 @@ export function ensureDictionary(
     extra.countryCode ?? null,
     extra.region ?? null,
     extra.website ?? null,
-    volumeMl,
     extra.parentId ?? null,
     now,
     now,
@@ -110,7 +95,7 @@ export function updateDictionary(db: Db, userId: string, id: string, input: Dict
     .get(userId, input.kind, norm, id);
   if (duplicate) throw conflict('DICTIONARY_DUPLICATE', 'This item already exists');
   db.prepare(
-    `UPDATE dictionaries SET kind = ?, name = ?, name_norm = ?, country_code = ?, region = ?, website = ?, volume_ml = ?, parent_id = ?, updated_at = ?
+    `UPDATE dictionaries SET kind = ?, name = ?, name_norm = ?, country_code = ?, region = ?, website = ?, parent_id = ?, updated_at = ?
      WHERE id = ? AND user_id = ?`,
   ).run(
     input.kind,
@@ -119,7 +104,6 @@ export function updateDictionary(db: Db, userId: string, id: string, input: Dict
     input.countryCode,
     input.region,
     input.website,
-    input.volumeMl ?? (input.kind === 'volume' ? toNumber(input.name.match(/\d+/)?.[0]) : null),
     input.parentId,
     nowIso(),
     id,
@@ -132,20 +116,4 @@ export function deleteDictionary(db: Db, userId: string, id: string): void {
   const row = db.prepare('SELECT id FROM dictionaries WHERE id = ? AND user_id = ?').get(id, userId);
   if (!row) throw notFound('Dictionary item not found');
   db.prepare('DELETE FROM dictionaries WHERE id = ? AND user_id = ?').run(id, userId);
-}
-
-export function resetDefaultDictionaries(db: Db, userId: string): void {
-  seedVolumeDictionary(db, userId);
-  const existing = db
-    .prepare("SELECT COUNT(*) AS count FROM dictionaries WHERE user_id = ? AND kind = 'volume'")
-    .get(userId) as { count: number };
-  if (existing.count === 0) {
-    for (const item of DEFAULT_VOLUME_DICTIONARY) {
-      try {
-        ensureDictionary(db, userId, 'volume', item.name, { volumeMl: item.volumeMl });
-      } catch (error) {
-        if (!(error instanceof AppError)) throw error;
-      }
-    }
-  }
 }

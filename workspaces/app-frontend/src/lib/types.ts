@@ -134,7 +134,6 @@ export interface DictionaryItem {
   countryCode: string | null;
   region: string | null;
   website: string | null;
-  volumeMl: number | null;
   parentId: string | null;
   createdAt: string;
   wineCount?: number;
