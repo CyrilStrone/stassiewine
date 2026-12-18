@@ -5,24 +5,29 @@ import sharp from 'sharp';
 
 // Правило из forever-wedding: favicon.ico (16/32/48), SVG-иконка, PNG-набор для PWA/Apple
 // и manifest генерируются из одного исходника public/assets/icons/icon.svg.
+// Иконки и favicon — прозрачные (фон задаётся только в manifest background_color).
+// Исключение — apple-touch-icon 180×180: iOS при добавлении на домашний экран не поддерживает
+// прозрачность и заливает её чёрным, поэтому только этот файл генерируется с непрозрачным фоном.
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const iconsDirectory = path.join(root, 'workspaces/app-frontend/public/assets/icons');
 const publicDirectory = path.join(root, 'workspaces/app-frontend/public');
 const sourceSvg = fs.readFileSync(path.join(iconsDirectory, 'icon.svg'));
-const background = { r: 0xfb, g: 0xf5, b: 0xe4, alpha: 1 };
+const appleTouchSize = 180;
+const appleTouchBackground = { r: 0xfb, g: 0xf5, b: 0xe4, alpha: 1 };
 const sizes = [57, 64, 72, 76, 114, 120, 144, 152, 180, 192, 256, 384, 512];
 const faviconSizes = [16, 32, 48];
 
-async function renderPng(size) {
-  return sharp(sourceSvg, { density: 300 })
-    .resize(size, size, { fit: 'contain', background })
-    .flatten({ background })
-    .png({ compressionLevel: 9 })
-    .toBuffer();
+async function renderPng(size, opaqueBackground = null) {
+  let pipeline = sharp(sourceSvg, { density: 300 }).resize(size, size, {
+    fit: 'contain',
+    background: opaqueBackground ?? { r: 0, g: 0, b: 0, alpha: 0 },
+  });
+  if (opaqueBackground) pipeline = pipeline.flatten({ background: opaqueBackground });
+  return pipeline.png({ compressionLevel: 9 }).toBuffer();
 }
 
 for (const size of sizes) {
-  const png = await renderPng(size);
+  const png = await renderPng(size, size === appleTouchSize ? appleTouchBackground : null);
   fs.writeFileSync(path.join(iconsDirectory, `icon-${size}x${size}.png`), png);
 }
 
@@ -61,12 +66,16 @@ const manifest = {
   display: 'standalone',
   background_color: '#FBF5E4',
   theme_color: '#6B031D',
-  icons: sizes.map((size) => ({
-    src: `/assets/icons/icon-${size}x${size}.png`,
-    sizes: `${size}x${size}`,
-    type: 'image/png',
-    purpose: size >= 192 ? 'any maskable' : 'any',
-  })),
+  // 180×180 — это apple-touch-icon с фоном для iOS; в manifest его не включаем,
+  // чтобы Android/PWA брали прозрачные иконки, а фон брали из background_color.
+  icons: sizes
+    .filter((size) => size !== appleTouchSize)
+    .map((size) => ({
+      src: `/assets/icons/icon-${size}x${size}.png`,
+      sizes: `${size}x${size}`,
+      type: 'image/png',
+      purpose: size >= 192 ? 'any maskable' : 'any',
+    })),
 };
 fs.writeFileSync(path.join(publicDirectory, 'manifest.webmanifest'), `${JSON.stringify(manifest, null, 2)}\n`);
 

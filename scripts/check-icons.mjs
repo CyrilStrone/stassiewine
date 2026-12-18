@@ -22,7 +22,8 @@ if (missing.length > 0) {
 
 const manifest = JSON.parse(fs.readFileSync(path.join(publicDirectory, 'manifest.webmanifest'), 'utf8'));
 const manifestSizes = new Set((manifest.icons ?? []).map((icon) => icon.sizes));
-const missingInManifest = sizes.filter((size) => !manifestSizes.has(`${size}x${size}`));
+// 180×180 — отдельный apple-touch-icon с фоном, в manifest не входит.
+const missingInManifest = sizes.filter((size) => size !== 180 && !manifestSizes.has(`${size}x${size}`));
 if (missingInManifest.length > 0) {
   console.error(`manifest.webmanifest is missing icons: ${missingInManifest.join(', ')}`);
   process.exit(1);

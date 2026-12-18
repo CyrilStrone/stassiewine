@@ -14,7 +14,7 @@
 - Все UI-компоненты, тема, токены и палитра — из Mantine. Основной цвет (`primaryColor`) и режим темы (`auto` / `light` / `dark`) настраиваются в профиле и применяются мгновенно. Не вводить собственную дизайн-систему.
 - Иконки, favicon и тексты — по правилам forever-wedding:
   - импорт `lucide-react` только в `workspaces/app-frontend/src/components/ui/icon/index.ts`, остальные файлы берут иконки оттуда (`pnpm icons:check`);
-  - favicon/PWA-иконки и `manifest.webmanifest` генерируются из `public/assets/icons/icon.svg` командой `pnpm icons:generate`;
+  - favicon/PWA-иконки и `manifest.webmanifest` генерируются из `public/assets/icons/icon.svg` командой `pnpm icons:generate`; иконки и favicon прозрачные, фон только в manifest (`background_color`), а `apple-touch-icon` 180×180 — с непрозрачным фоном для iOS;
   - тексты интерфейса только в `src/locales/ru.json` и `src/locales/en.json` (эталон — `en.json`), без inline `{ ru, en }` в компонентах; паритет ключей проверяет `pnpm locales:check`;
   - новые ключи добавлять сразу в обе локали, подписи типов/сладости/статусов брать из локалей (не дублировать словари в коде).
 - Backend: Fastify + `better-sqlite3` + SQL-миграции в `src/db/index.ts`. Без NestJS, Prisma, Redis и очередей.
