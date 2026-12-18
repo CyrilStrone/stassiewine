@@ -174,6 +174,7 @@ export interface ShelfBottle {
   colIndex: number | null;
   purchasePrice: number | null;
   drinkUntil: string | null;
+  effectiveDrinkUntil: string | null;
   sources: string[];
   sourceNote: string | null;
   openedAt: string | null;

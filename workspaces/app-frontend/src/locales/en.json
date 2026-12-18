@@ -212,6 +212,7 @@
   "wineDetail.purchasePrice": "Purchase price",
   "wineDetail.addBottleHint": "Purchase price is optional — the vintage price is used as fallback. Drink-until date is inherited from the vintage.",
   "wineDetail.drinkUntilOverrideHint": "Optional. If empty, the vintage date is used.",
+  "wineDetail.drinkUntilInheritedHint": "Currently using the vintage date: {date} — change it to set a custom date for this bottle.",
   "wineDetail.bottleAdded": "Bottle added",
   "wineDetail.bottlesAdded": "Bottles added: {count} of {requested}",
   "wineDetail.noBottles": "No bottles of this vintage.",

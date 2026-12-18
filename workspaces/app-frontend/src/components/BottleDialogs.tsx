@@ -15,6 +15,7 @@ import { useForm } from '@mantine/form';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { get, patch, post } from '../lib/api';
+import { formatDate } from '../lib/format';
 import { useI18n } from '../lib/i18n';
 import type { DictionaryItem, ShelfListItem, WineDetail } from '../lib/types';
 import { showError, showSuccess } from '../lib/ui';
@@ -460,6 +461,7 @@ export interface EditableBottle {
   year?: number;
   purchasePrice: number | null;
   drinkUntil: string | null;
+  effectiveDrinkUntil?: string | null;
   sources?: string[];
   sourceNote?: string | null;
 }
@@ -472,7 +474,7 @@ interface EditProps {
 }
 
 export function EditBottleModal({ opened: modalOpened, bottle, onClose, onDone }: EditProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const sourceOptions = useSourceDictionary(modalOpened);
   const form = useForm({
     initialValues: {
@@ -487,7 +489,7 @@ export function EditBottleModal({ opened: modalOpened, bottle, onClose, onDone }
     if (!modalOpened || !bottle) return;
     form.setValues({
       purchasePrice: bottle.purchasePrice ?? '',
-      drinkUntil: bottle.drinkUntil,
+      drinkUntil: bottle.drinkUntil ?? bottle.effectiveDrinkUntil ?? null,
       sources: bottle.sources ?? [],
       sourceNote: bottle.sourceNote ?? '',
     });
@@ -528,7 +530,13 @@ export function EditBottleModal({ opened: modalOpened, bottle, onClose, onDone }
           />
           <DateInput
             label={t('wineForm.drinkUntil')}
-            description={t('wineDetail.drinkUntilOverrideHint')}
+            description={
+              bottle && bottle.drinkUntil == null && bottle.effectiveDrinkUntil
+                ? t('wineDetail.drinkUntilInheritedHint', {
+                    date: formatDate(bottle.effectiveDrinkUntil, locale),
+                  })
+                : t('wineDetail.drinkUntilOverrideHint')
+            }
             valueFormat='YYYY-MM-DD'
             clearable
             value={form.values.drinkUntil}
@@ -548,14 +556,21 @@ export function EditBottleModal({ opened: modalOpened, bottle, onClose, onDone }
           </Button>
           <Button
             loading={save.isPending}
-            onClick={() =>
+            onClick={() => {
+              const selectedDrinkUntil = form.values.drinkUntil || null;
+              const inheritedDrinkUntil = bottle?.drinkUntil == null ? (bottle?.effectiveDrinkUntil ?? null) : null;
+              // Если пользователь не менял унаследованную дату винтажа, не создаём лишнее переопределение.
+              const drinkUntil =
+                bottle?.drinkUntil == null && selectedDrinkUntil != null && selectedDrinkUntil === inheritedDrinkUntil
+                  ? null
+                  : selectedDrinkUntil;
               save.mutate({
                 purchasePrice: form.values.purchasePrice === '' ? null : Number(form.values.purchasePrice),
-                drinkUntil: form.values.drinkUntil || null,
+                drinkUntil,
                 sources: form.values.sources,
                 sourceNote: form.values.sourceNote.trim() || null,
-              })
-            }
+              });
+            }}
           >
             {t('common.save')}
           </Button>

@@ -249,6 +249,37 @@ describe('wine inventory rules', () => {
     expect(getShelfDetail(ctx.db, ctx.userId, shelf.id).bottles).toHaveLength(2);
   });
 
+  it('exposes effective drink-until on shelf bottles with vintage fallback and bottle override', () => {
+    const wine = createWine(ctx.db, ctx.userId, baseWine({ name: 'Shelf Deadline' }));
+    const detail = createVintage(ctx.db, ctx.userId, wine.id, baseVintage({ drinkUntil: '2032-03-15' }));
+    const shelf = createShelf(ctx.db, ctx.userId, shelfInput({ rows: 1, cols: 2 }));
+    addBottle(ctx.db, ctx.userId, {
+      vintageId: detail.vintages[0].id,
+      shelfId: shelf.id,
+      rowIndex: 0,
+      colIndex: 0,
+      purchasePrice: null,
+      drinkUntil: null,
+    });
+    addBottle(ctx.db, ctx.userId, {
+      vintageId: detail.vintages[0].id,
+      shelfId: shelf.id,
+      rowIndex: 0,
+      colIndex: 1,
+      purchasePrice: null,
+      drinkUntil: '2033-04-01',
+    });
+    const bottles = getShelfDetail(ctx.db, ctx.userId, shelf.id).bottles;
+    expect(bottles.find((b) => b.colIndex === 0)).toMatchObject({
+      drinkUntil: null,
+      effectiveDrinkUntil: '2032-03-15',
+    });
+    expect(bottles.find((b) => b.colIndex === 1)).toMatchObject({
+      drinkUntil: '2033-04-01',
+      effectiveDrinkUntil: '2033-04-01',
+    });
+  });
+
   it('bulk add occupies only available cells when the grid is too small', () => {
     const wine = createWine(ctx.db, ctx.userId, baseWine());
     const detail = createVintage(ctx.db, ctx.userId, wine.id, baseVintage());

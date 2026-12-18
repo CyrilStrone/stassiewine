@@ -158,7 +158,8 @@ export function getShelfDetail(db: Db, userId: string, shelfId: string) {
   const shelf = getShelfRow(db, userId, shelfId);
   const bottles = db
     .prepare(
-      `SELECT b.*, v.year, v.rating, w.id AS wine_id, w.name AS wine_name, w.type AS wine_type, w.sweetness AS wine_sweetness,
+      `SELECT b.*, v.year, v.rating, v.drink_until AS vintage_drink_until,
+        w.id AS wine_id, w.name AS wine_name, w.type AS wine_type, w.sweetness AS wine_sweetness,
         (SELECT p.id FROM wine_photos p WHERE p.wine_id = w.id AND p.vintage_id IS NULL
           ORDER BY CASE p.kind WHEN 'face' THEN 0 WHEN 'front_label' THEN 1 ELSE 2 END, p.created_at LIMIT 1) AS photo_id,
         (SELECT group_concat(d.name, char(31))
@@ -185,6 +186,7 @@ export function getShelfDetail(db: Db, userId: string, shelfId: string) {
       colIndex: bottle.col_index,
       purchasePrice: bottle.purchase_price ?? null,
       drinkUntil: bottle.drink_until ?? null,
+      effectiveDrinkUntil: bottle.drink_until ?? bottle.vintage_drink_until ?? null,
       sources: splitSqlList(bottle.source_names),
       sourceNote: bottle.source_note ?? null,
       openedAt: bottle.opened_at,
