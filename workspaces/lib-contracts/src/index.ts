@@ -265,6 +265,8 @@ export const bulkBottlesSchema = z.object({
   vintageId: z.string().min(1),
   count: z.number().int().min(1).max(500),
   shelfId: nullableText(80),
+  purchasePrice: bottleInputSchema.shape.purchasePrice,
+  drinkUntil: bottleInputSchema.shape.drinkUntil,
 });
 export type BulkBottlesInput = z.infer<typeof bulkBottlesSchema>;
 

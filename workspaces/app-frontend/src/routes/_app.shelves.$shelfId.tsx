@@ -19,7 +19,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { MoveBottleModal, OpenBottleModal } from '../components/BottleDialogs';
-import { NumberField } from '../components/NumberField';
 import { PageHeader } from '../components/PageHeader';
 import { ShelfFormModal } from '../components/ShelfFormModal';
 import { ArrowLeft, Pencil, Plus, Trash2 } from '../components/ui/icon';
@@ -484,14 +483,12 @@ function AddBottleToCellModal({ opened, shelfId, cell, onClose, onDone }: AddBot
   const { t } = useI18n();
   const [wineId, setWineId] = useState<string | null>(null);
   const [vintageId, setVintageId] = useState<string | null>(null);
-  const [price, setPrice] = useState<number | ''>('');
   const [drinkUntil, setDrinkUntil] = useState<string | null>(null);
 
   useEffect(() => {
     if (!opened) return;
     setWineId(null);
     setVintageId(null);
-    setPrice('');
     setDrinkUntil(null);
   }, [opened]);
 
@@ -521,7 +518,7 @@ function AddBottleToCellModal({ opened, shelfId, cell, onClose, onDone }: AddBot
         shelfId,
         rowIndex: cell?.row ?? null,
         colIndex: cell?.col ?? null,
-        purchasePrice: price === '' ? null : Number(price),
+        purchasePrice: null,
         drinkUntil,
       }),
     onSuccess: () => {
@@ -563,22 +560,13 @@ function AddBottleToCellModal({ opened, shelfId, cell, onClose, onDone }: AddBot
               onChange={setVintageId}
               allowDeselect={false}
             />
-            <Group grow align='flex-start'>
-              <NumberField
-                label={t('wineDetail.purchasePrice')}
-                min={0}
-                decimalScale={2}
-                value={price}
-                onChange={(value) => setPrice(value ?? '')}
-              />
-              <DateInput
-                label={t('wineForm.drinkUntil')}
-                valueFormat='YYYY-MM-DD'
-                clearable
-                value={drinkUntil}
-                onChange={setDrinkUntil}
-              />
-            </Group>
+            <DateInput
+              label={t('wineForm.drinkUntil')}
+              valueFormat='YYYY-MM-DD'
+              clearable
+              value={drinkUntil}
+              onChange={setDrinkUntil}
+            />
             <Text size='xs' c='dimmed'>
               {t('wineDetail.addBottleHint')}
             </Text>

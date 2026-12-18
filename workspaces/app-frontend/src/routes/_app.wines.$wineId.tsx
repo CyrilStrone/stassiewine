@@ -31,7 +31,7 @@ import { InfoTile } from '../components/InfoTile';
 import { PageHeader } from '../components/PageHeader';
 import { Bot, ImagePlus, Pencil, Plus, Sparkles, Trash2, Wine } from '../components/ui/icon';
 import { VintageModal } from '../components/VintageModal';
-import { WineForm } from '../components/WineForm';
+import { WineForm, type WineFormExtras } from '../components/WineForm';
 import { ApiError, api, del, get, patch, post, put } from '../lib/api';
 import { countryName } from '../lib/countries';
 import {
@@ -97,11 +97,19 @@ function WineDetailPage() {
   };
 
   const updateWine = useMutation({
-    mutationFn: (input: Parameters<typeof put>[1]) => put<{ wine: WineDetail }>(`/api/wines/${wineId}`, input),
-    onSuccess: async (result) => {
+    mutationFn: async ({ input, extras }: { input: Parameters<typeof put>[1]; extras: WineFormExtras }) => {
+      await put<{ wine: WineDetail }>(`/api/wines/${wineId}`, input);
+      for (const file of extras.photos) {
+        const formData = new FormData();
+        formData.append('file', file);
+        await api(`/api/wines/${wineId}/photos?kind=${extras.photoKind}`, { method: 'POST', body: formData });
+      }
+      return (await get<{ wine: WineDetail }>(`/api/wines/${wineId}`)).wine;
+    },
+    onSuccess: async (updated) => {
       showSuccess(t('wineForm.updated'));
       setEditOpened(false);
-      await refresh(result.wine);
+      await refresh(updated);
     },
     onError: (error) => showError(error, t('errors.generic')),
   });
@@ -635,9 +643,11 @@ function WineDetailPage() {
                 sourceNote: wine.sourceNote,
                 note: wine.note,
               }}
+              existingPhotos={wine.photos}
+              onDeleteExistingPhoto={(photoId) => deletePhoto.mutate(photoId)}
               submitting={updateWine.isPending}
-              onSubmit={async (input) => {
-                await updateWine.mutateAsync(input);
+              onSubmit={async (input, _vintage, extras) => {
+                await updateWine.mutateAsync({ input, extras });
               }}
               onCancel={() => setEditOpened(false)}
             />
@@ -820,9 +830,6 @@ function VintageCard(props: VintageCardProps) {
             <InfoTile label={t('wineForm.abv')} value={`${formatNumber(vintage.abv, locale)}%`} />
           )}
           {vintage.barcode && <InfoTile label={t('wineDetail.barcode')} value={vintage.barcode} />}
-          {vintage.price != null && (
-            <InfoTile label={t('wineDetail.price')} value={formatMoney(vintage.price, currency, locale)} />
-          )}
           {vintage.avgPrice != null && (
             <InfoTile label={t('wines.avgPrice')} value={formatMoney(vintage.avgPrice, currency, locale)} />
           )}

@@ -1,8 +1,13 @@
 import {
+  ActionIcon,
   Alert,
+  AspectRatio,
   Autocomplete,
   Button,
+  Card,
+  FileButton,
   Group,
+  Image,
   Progress,
   Select,
   SimpleGrid,
@@ -16,6 +21,9 @@ import {
 import { DateInput } from '@mantine/dates';
 import { useForm } from '@mantine/form';
 import {
+  PHOTO_KIND_LABELS,
+  PHOTO_KINDS,
+  type PhotoKind,
   SWEETNESS_LEVELS,
   type Sweetness,
   type VintageInput,
@@ -24,13 +32,14 @@ import {
   type WineType,
 } from '@stassiewine/contracts';
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { get } from '../lib/api';
 import { sweetnessLabel, wineTypeLabel } from '../lib/format';
 import { useI18n } from '../lib/i18n';
-import type { DictionaryItem } from '../lib/types';
+import type { DictionaryItem, Photo } from '../lib/types';
 import { CountrySelect } from './CountrySelect';
 import { NumberField } from './NumberField';
+import { ImagePlus, Trash2 } from './ui/icon';
 
 export const EMPTY_WINE_FORM: WineInput = {
   name: '',
@@ -58,6 +67,7 @@ interface VintageFormValues {
   rating: number | '';
   comment: string;
   tastingNotes: string;
+  bottleCount: number | '';
 }
 
 const EMPTY_VINTAGE_FORM: VintageFormValues = {
@@ -69,7 +79,15 @@ const EMPTY_VINTAGE_FORM: VintageFormValues = {
   rating: '',
   comment: '',
   tastingNotes: '',
+  bottleCount: '',
 };
+
+export interface WineFormExtras {
+  photos: File[];
+  photoKind: PhotoKind;
+  bottleCount: number;
+  purchasePrice: number | null;
+}
 
 export interface InitialVintageFormValues {
   year?: number;
@@ -85,16 +103,42 @@ export interface InitialVintageFormValues {
 interface WineFormProps {
   initial?: Partial<WineInput>;
   initialVintage?: InitialVintageFormValues;
+  initialPhotos?: File[];
+  existingPhotos?: Photo[];
+  onDeleteExistingPhoto?: (photoId: string) => void;
   mode: 'create' | 'edit';
   submitting?: boolean;
-  onSubmit: (wine: WineInput, vintage: VintageInput | null) => Promise<void> | void;
+  onSubmit: (wine: WineInput, vintage: VintageInput | null, extras: WineFormExtras) => Promise<void> | void;
   onCancel?: () => void;
 }
 
-export function WineForm({ initial, initialVintage, mode, submitting, onSubmit, onCancel }: WineFormProps) {
+const WINE_PHOTO_KINDS = PHOTO_KINDS.filter((kind) => kind !== 'vintage');
+
+export function WineForm({
+  initial,
+  initialVintage,
+  initialPhotos,
+  existingPhotos,
+  onDeleteExistingPhoto,
+  mode,
+  submitting,
+  onSubmit,
+  onCancel,
+}: WineFormProps) {
   const { t, locale } = useI18n();
   const [active, setActive] = useState(0);
   const [stepError, setStepError] = useState<string | null>(null);
+  const [photoFiles, setPhotoFiles] = useState<File[]>(() => [...(initialPhotos ?? [])]);
+  const [photoPreviews, setPhotoPreviews] = useState<string[]>([]);
+  const [photoKind, setPhotoKind] = useState<PhotoKind>('face');
+
+  useEffect(() => {
+    const urls = photoFiles.map((file) => URL.createObjectURL(file));
+    setPhotoPreviews(urls);
+    return () => {
+      for (const url of urls) URL.revokeObjectURL(url);
+    };
+  }, [photoFiles]);
   const dictionaries = useQuery({
     queryKey: ['dictionaries'],
     queryFn: () => get<{ items: DictionaryItem[] }>('/api/dictionaries').then((result) => result.items),
@@ -118,6 +162,7 @@ export function WineForm({ initial, initialVintage, mode, submitting, onSubmit, 
       rating: initialVintage?.rating ?? '',
       comment: initialVintage?.comment ?? '',
       tastingNotes: initialVintage?.tastingNotes ?? '',
+      bottleCount: initialVintage?.year ? 1 : '',
     },
   });
 
@@ -135,6 +180,30 @@ export function WineForm({ initial, initialVintage, mode, submitting, onSubmit, 
       : [{ label: t('wineForm.step1') }, { label: t('wineForm.step2') }, { label: t('wineForm.step4') }];
   const isLast = active === steps.length - 1;
 
+  const hasVintageData = (v: VintageFormValues) =>
+    v.year !== '' ||
+    v.bottleCount !== '' ||
+    v.abv !== '' ||
+    v.barcode.trim() !== '' ||
+    v.price !== '' ||
+    v.drinkUntil != null ||
+    v.rating !== '' ||
+    v.comment.trim() !== '' ||
+    v.tastingNotes.trim() !== '';
+
+  const validateVintage = (): boolean => {
+    const v = vintageForm.values;
+    if (hasVintageData(v) && v.year === '') {
+      setStepError(t('wineForm.vintageYearRequired'));
+      return false;
+    }
+    if (v.price !== '' && (v.bottleCount === '' || Number(v.bottleCount) <= 0)) {
+      setStepError(t('wineForm.priceRequiresBottles'));
+      return false;
+    }
+    return true;
+  };
+
   const validateCurrent = (): boolean => {
     setStepError(null);
     if (active === 0) {
@@ -144,21 +213,8 @@ export function WineForm({ initial, initialVintage, mode, submitting, onSubmit, 
         return false;
       }
     }
-    if (mode === 'create' && active === 2) {
-      const v = vintageForm.values;
-      const anyVintage =
-        v.year !== '' ||
-        v.abv !== '' ||
-        v.barcode.trim() !== '' ||
-        v.price !== '' ||
-        v.drinkUntil != null ||
-        v.rating !== '' ||
-        v.comment.trim() !== '' ||
-        v.tastingNotes.trim() !== '';
-      if (anyVintage && v.year === '') {
-        setStepError(t('wineForm.vintageYearRequired'));
-        return false;
-      }
+    if (mode === 'create' && active === 2 && !validateVintage()) {
+      return false;
     }
     return true;
   };
@@ -176,32 +232,24 @@ export function WineForm({ initial, initialVintage, mode, submitting, onSubmit, 
       return;
     }
     let vintage: VintageInput | null = null;
+    let bottleCount = 0;
+    let purchasePrice: number | null = null;
     if (mode === 'create') {
       const v = vintageForm.values;
-      const anyVintage =
-        v.year !== '' ||
-        v.abv !== '' ||
-        v.barcode.trim() !== '' ||
-        v.price !== '' ||
-        v.drinkUntil != null ||
-        v.rating !== '' ||
-        v.comment.trim() !== '' ||
-        v.tastingNotes.trim() !== '';
-      if (anyVintage) {
-        if (v.year === '') {
-          setStepError(t('wineForm.vintageYearRequired'));
-          return;
-        }
+      if (hasVintageData(v)) {
+        if (!validateVintage()) return;
         vintage = {
           year: Number(v.year),
           abv: v.abv === '' ? null : Number(v.abv),
           barcode: v.barcode.trim() || null,
-          price: v.price === '' ? null : Number(v.price),
+          price: null,
           drinkUntil: v.drinkUntil || null,
           rating: v.rating === '' ? null : Number(v.rating),
           comment: v.comment.trim() || null,
           tastingNotes: v.tastingNotes.trim() || null,
         };
+        bottleCount = v.bottleCount === '' ? 0 : Math.min(500, Math.max(0, Math.floor(Number(v.bottleCount))));
+        purchasePrice = v.price === '' ? null : Number(v.price);
       }
     }
     const values: WineInput = {
@@ -213,7 +261,7 @@ export function WineForm({ initial, initialVintage, mode, submitting, onSubmit, 
       sourceNote: form.values.sourceNote?.trim() || null,
       note: form.values.note?.trim() || null,
     };
-    await onSubmit(values, vintage);
+    await onSubmit(values, vintage, { photos: photoFiles, photoKind, bottleCount, purchasePrice });
   };
 
   const renderStep = () => {
@@ -327,14 +375,26 @@ export function WineForm({ initial, initialVintage, mode, submitting, onSubmit, 
               onChange={(value) => vintageForm.setFieldValue('rating', value ?? '')}
             />
           </SimpleGrid>
-          <SimpleGrid cols={{ base: 1, sm: 3 }} spacing='sm'>
+          <SimpleGrid cols={{ base: 1, sm: 2 }} spacing='sm'>
+            <NumberField
+              label={t('wineForm.bottlesCount')}
+              description={t('wineForm.bottlesHint')}
+              min={0}
+              max={500}
+              allowDecimal={false}
+              value={v.bottleCount}
+              onChange={(value) => vintageForm.setFieldValue('bottleCount', value ?? '')}
+            />
             <NumberField
               label={t('wineForm.price')}
+              description={t('wineForm.priceHint')}
               min={0}
               decimalScale={2}
               value={v.price}
               onChange={(value) => vintageForm.setFieldValue('price', value ?? '')}
             />
+          </SimpleGrid>
+          <SimpleGrid cols={{ base: 1, sm: 2 }} spacing='sm'>
             <DateInput
               label={t('wineForm.drinkUntil')}
               valueFormat='YYYY-MM-DD'
@@ -370,9 +430,100 @@ export function WineForm({ initial, initialVintage, mode, submitting, onSubmit, 
         />
         <Textarea label={t('wineForm.sourceNote')} autosize minRows={2} {...form.getInputProps('sourceNote')} />
         <Textarea label={t('wineForm.note')} autosize minRows={3} {...form.getInputProps('note')} />
-        <Alert variant='light' color='gray'>
-          {t('wineForm.photosHint')}
-        </Alert>
+        <Stack gap='xs'>
+          <Stack gap={2}>
+            <Text fw={600} size='sm'>
+              {t('wineForm.photos')}
+            </Text>
+            <Text size='xs' c='dimmed'>
+              {t('wineForm.photosHint')}
+            </Text>
+          </Stack>
+          {existingPhotos && existingPhotos.length > 0 && (
+            <SimpleGrid cols={{ base: 3, sm: 4 }} spacing='xs'>
+              {existingPhotos.map((photo) => (
+                <Card key={photo.id} withBorder padding={4} radius='sm'>
+                  <AspectRatio ratio={1}>
+                    <Image src={photo.thumbUrl} alt={photo.kind} className='wine-photo' />
+                  </AspectRatio>
+                  <Group justify='space-between' mt={4} gap={2} wrap='nowrap'>
+                    <Text size='xs' c='dimmed' lineClamp={1}>
+                      {PHOTO_KIND_LABELS[photo.kind]}
+                    </Text>
+                    {onDeleteExistingPhoto && (
+                      <ActionIcon
+                        size='xs'
+                        color='red'
+                        variant='subtle'
+                        onClick={() => onDeleteExistingPhoto(photo.id)}
+                        aria-label={t('common.delete')}
+                      >
+                        <Trash2 size={12} />
+                      </ActionIcon>
+                    )}
+                  </Group>
+                </Card>
+              ))}
+            </SimpleGrid>
+          )}
+          <SimpleGrid cols={{ base: 1, xs: 2 }} spacing='xs'>
+            <Select
+              label={t('wineDetail.photoKind')}
+              data={WINE_PHOTO_KINDS.map((kind) => ({ value: kind, label: PHOTO_KIND_LABELS[kind] }))}
+              value={photoKind}
+              onChange={(value) => value && setPhotoKind(value as PhotoKind)}
+              allowDeselect={false}
+            />
+            <FileButton
+              multiple
+              accept='image/*'
+              onChange={(selected) => {
+                if (selected.length > 0) {
+                  setPhotoFiles((current) => [...current, ...selected].slice(0, 20));
+                }
+              }}
+            >
+              {(props) => (
+                <Button
+                  {...props}
+                  variant='light'
+                  leftSection={<ImagePlus size={16} />}
+                  style={{ alignSelf: 'flex-end' }}
+                  w='100%'
+                >
+                  {t('wineDetail.addPhotos')}
+                </Button>
+              )}
+            </FileButton>
+          </SimpleGrid>
+          {photoFiles.length > 0 && (
+            <SimpleGrid cols={{ base: 2, sm: 4 }} spacing='xs'>
+              {photoFiles.map((file, index) => (
+                <Card key={`${file.name}-${file.size}-${index}`} withBorder padding={4} radius='sm' pos='relative'>
+                  <AspectRatio ratio={1}>
+                    <Image src={photoPreviews[index]} alt={file.name} className='wine-photo' />
+                  </AspectRatio>
+                  <ActionIcon
+                    size='sm'
+                    color='red'
+                    variant='filled'
+                    pos='absolute'
+                    top={8}
+                    right={8}
+                    style={{ zIndex: 2 }}
+                    onClick={() => setPhotoFiles((current) => current.filter((_, i) => i !== index))}
+                    aria-label={t('common.delete')}
+                  >
+                    <Trash2 size={12} />
+                  </ActionIcon>
+                  <Text size='xs' c='dimmed' lineClamp={1} mt={4}>
+                    {file.name}
+                  </Text>
+                </Card>
+              ))}
+            </SimpleGrid>
+          )}
+        </Stack>
       </Stack>
     );
   };

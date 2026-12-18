@@ -83,7 +83,13 @@ describe('wine inventory rules', () => {
       purchasePrice: 1200,
       drinkUntil: null,
     });
-    const bulk = bulkAddBottles(ctx.db, ctx.userId, { vintageId, count: 3, shelfId: shelf.id });
+    const bulk = bulkAddBottles(ctx.db, ctx.userId, {
+      vintageId,
+      count: 3,
+      shelfId: shelf.id,
+      purchasePrice: null,
+      drinkUntil: null,
+    });
     // two cells are occupied out of four, so only two bottles fit in the grid
     expect(bulk.created).toBe(2);
     expect(bulk.requested).toBe(3);
@@ -246,12 +252,16 @@ describe('wine inventory rules', () => {
       vintageId: detail.vintages[0].id,
       count: 5,
       shelfId: shelf.id,
+      purchasePrice: 900,
+      drinkUntil: '2030-01-01',
     });
     expect(result.created).toBe(2);
     expect(getShelfDetail(ctx.db, ctx.userId, shelf.id).bottles.map((b) => [b.rowIndex, b.colIndex])).toEqual([
       [0, 0],
       [0, 1],
     ]);
+    const after = getWineDetail(ctx.db, ctx.userId, wine.id);
+    expect(after.vintages[0].bottles.every((b) => b.purchasePrice === 900 && b.drinkUntil === '2030-01-01')).toBe(true);
   });
 
   it('supports shelves: last shelf cannot be deleted, deleting a shelf unassigns bottles and logs history', () => {

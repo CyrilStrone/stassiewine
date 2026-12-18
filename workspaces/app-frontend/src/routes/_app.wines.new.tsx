@@ -1,12 +1,13 @@
-import { Alert, Anchor, Badge, Button, Group, Paper, Stack, Text } from '@mantine/core';
+import { Alert, Anchor, Badge, Group, Paper, Stack, Text } from '@mantine/core';
 import type { AiRecognizeDraft, VintageInput, WineInput } from '@stassiewine/contracts';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { PageHeader } from '../components/PageHeader';
-import { WineForm } from '../components/WineForm';
+import { WineForm, type WineFormExtras } from '../components/WineForm';
 import { draftInitialVintage, draftToInitialWine, parseAiDraft } from '../lib/aiDraft';
-import { post } from '../lib/api';
+import { clearPendingAiPhotos, getPendingAiPhotos } from '../lib/aiDraftTransfer';
+import { api, post } from '../lib/api';
 import { useI18n } from '../lib/i18n';
 import type { WineDetail } from '../lib/types';
 import { showError, showSuccess } from '../lib/ui';
@@ -40,6 +41,7 @@ function NewWinePage() {
   const search = Route.useSearch();
   const barcode = search.barcode ?? '';
   const [draft] = useState<AiRecognizeDraft | null>(readStoredDraft);
+  const [initialPhotos] = useState<File[]>(() => (draft ? getPendingAiPhotos() : []));
 
   const initialWine = useMemo<Partial<WineInput> | undefined>(() => {
     if (!draft) return undefined;
@@ -53,18 +55,48 @@ function NewWinePage() {
   }, [draft, barcode]);
 
   const create = useMutation({
-    mutationFn: async ({ wine, vintage }: { wine: WineInput; vintage: VintageInput | null }) => {
+    mutationFn: async ({
+      wine,
+      vintage,
+      extras,
+    }: {
+      wine: WineInput;
+      vintage: VintageInput | null;
+      extras: WineFormExtras;
+    }) => {
       const result = await post<{ wine: WineDetail }>('/api/wines', wine);
+      const wineId = result.wine.id;
+      let vintageId: string | null = null;
       if (vintage) {
-        await post(`/api/wines/${result.wine.id}/vintages`, vintage);
+        const vintageResult = await post<{ wine: WineDetail }>(`/api/wines/${wineId}/vintages`, vintage);
+        vintageId = vintageResult.wine.vintages.find((item) => item.year === vintage.year)?.id ?? null;
+      }
+      if (vintageId && extras.bottleCount > 0) {
+        await post('/api/bottles/bulk', {
+          vintageId,
+          count: extras.bottleCount,
+          shelfId: null,
+          purchasePrice: extras.purchasePrice,
+          drinkUntil: null,
+        });
+      }
+      for (const file of extras.photos) {
+        const formData = new FormData();
+        formData.append('file', file);
+        await api(`/api/wines/${wineId}/photos?kind=${extras.photoKind}`, { method: 'POST', body: formData });
       }
       return result.wine;
     },
     onSuccess: async (wine) => {
       window.sessionStorage.removeItem('sw_ai_draft');
+      clearPendingAiPhotos();
       showSuccess(t('wineForm.created'));
-      await queryClient.invalidateQueries({ queryKey: ['wines'] });
-      await queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['wines'] }),
+        queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
+        queryClient.invalidateQueries({ queryKey: ['history'] }),
+        queryClient.invalidateQueries({ queryKey: ['shelves'] }),
+      ]);
       await navigate({ to: '/wines/$wineId', params: { wineId: wine.id } });
     },
     onError: (error) => showError(error, t('errors.generic')),
@@ -122,11 +154,15 @@ function NewWinePage() {
           mode='create'
           initial={initialWine}
           initialVintage={initialVintage}
+          initialPhotos={initialPhotos}
           submitting={create.isPending}
-          onSubmit={async (wine, vintage) => {
-            await create.mutateAsync({ wine, vintage });
+          onSubmit={async (wine, vintage, extras) => {
+            await create.mutateAsync({ wine, vintage, extras });
           }}
-          onCancel={() => void navigate({ to: '/wines' })}
+          onCancel={() => {
+            clearPendingAiPhotos();
+            void navigate({ to: '/wines' });
+          }}
         />
       </Paper>
     </Stack>

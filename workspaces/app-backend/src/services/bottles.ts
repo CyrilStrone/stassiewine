@@ -215,6 +215,7 @@ export function addBottle(db: Db, userId: string, input: BottleInput) {
 export function bulkAddBottles(db: Db, userId: string, input: BulkBottlesInput) {
   const vintage = activeVintage(db, userId, input.vintageId);
   const createdIds: string[] = [];
+  const bottleDetails = { purchasePrice: input.purchasePrice ?? null, drinkUntil: input.drinkUntil ?? null };
   db.transaction(() => {
     let shelf: ShelfRow | undefined;
     if (input.shelfId) {
@@ -239,9 +240,7 @@ export function bulkAddBottles(db: Db, userId: string, input: BulkBottlesInput) 
       }
       for (const cell of freeCells) {
         const result = validateCell(db, userId, shelf.id, cell.row, cell.col);
-        createdIds.push(
-          insertBottleRow(db, userId, vintage, { purchasePrice: null, drinkUntil: null }, result, 'bottle_added'),
-        );
+        createdIds.push(insertBottleRow(db, userId, vintage, bottleDetails, result, 'bottle_added'));
       }
     } else {
       const cell: CellResult = {
@@ -252,9 +251,7 @@ export function bulkAddBottles(db: Db, userId: string, input: BulkBottlesInput) 
         cellLabel: null,
       };
       for (let index = 0; index < input.count; index += 1) {
-        createdIds.push(
-          insertBottleRow(db, userId, vintage, { purchasePrice: null, drinkUntil: null }, cell, 'bottle_added'),
-        );
+        createdIds.push(insertBottleRow(db, userId, vintage, bottleDetails, cell, 'bottle_added'));
       }
     }
   })();

@@ -76,7 +76,7 @@ export function draftToVintageInput(draft: AiRecognizeDraft, existing: Vintage |
     year,
     abv: vintage.abv ?? existing?.abv ?? null,
     barcode: vintage.barcode ?? existing?.barcode ?? null,
-    price: vintage.price ?? existing?.price ?? null,
+    price: existing?.price ?? null,
     drinkUntil: vintage.drinkUntil ?? existing?.drinkUntil ?? null,
     rating: existing?.rating ?? null,
     comment: vintage.comment ?? existing?.comment ?? null,

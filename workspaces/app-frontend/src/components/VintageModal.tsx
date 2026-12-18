@@ -14,7 +14,6 @@ interface VintageFormValues {
   year: number | '';
   abv: number | '';
   barcode: string;
-  price: number | '';
   drinkUntil: string | null;
   rating: number | '';
   comment: string;
@@ -36,7 +35,6 @@ export function VintageModal({ opened: modalOpened, wineId, vintage, onClose, on
       year: '',
       abv: '',
       barcode: '',
-      price: '',
       drinkUntil: null,
       rating: '',
       comment: '',
@@ -54,7 +52,6 @@ export function VintageModal({ opened: modalOpened, wineId, vintage, onClose, on
         year: vintage.year,
         abv: vintage.abv ?? '',
         barcode: vintage.barcode ?? '',
-        price: vintage.price ?? '',
         drinkUntil: vintage.drinkUntil,
         rating: vintage.rating ?? '',
         comment: vintage.comment ?? '',
@@ -65,7 +62,6 @@ export function VintageModal({ opened: modalOpened, wineId, vintage, onClose, on
         year: '',
         abv: '',
         barcode: '',
-        price: '',
         drinkUntil: null,
         rating: '',
         comment: '',
@@ -98,7 +94,7 @@ export function VintageModal({ opened: modalOpened, wineId, vintage, onClose, on
       year: Number(values.year),
       abv: values.abv === '' ? null : Number(values.abv),
       barcode: values.barcode.trim() || null,
-      price: values.price === '' ? null : Number(values.price),
+      price: vintage?.price ?? null,
       drinkUntil: values.drinkUntil || null,
       rating: values.rating === '' ? null : Number(values.rating),
       comment: values.comment.trim() || null,
@@ -142,14 +138,7 @@ export function VintageModal({ opened: modalOpened, wineId, vintage, onClose, on
             onChange={(value) => form.setFieldValue('rating', value ?? '')}
           />
         </SimpleGrid>
-        <SimpleGrid cols={{ base: 1, xs: 3 }} spacing='sm'>
-          <NumberField
-            label={t('wineForm.price')}
-            min={0}
-            decimalScale={2}
-            value={form.values.price}
-            onChange={(value) => form.setFieldValue('price', value ?? '')}
-          />
+        <SimpleGrid cols={{ base: 1, xs: 2 }} spacing='sm'>
           <DateInput
             label={t('wineForm.drinkUntil')}
             valueFormat='YYYY-MM-DD'

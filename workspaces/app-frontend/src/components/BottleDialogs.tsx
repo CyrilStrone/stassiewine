@@ -1,4 +1,15 @@
-import { Alert, Button, Group, Modal, SegmentedControl, Select, Stack, Text, Textarea } from '@mantine/core';
+import {
+  Alert,
+  Button,
+  Group,
+  Modal,
+  SegmentedControl,
+  Select,
+  SimpleGrid,
+  Stack,
+  Text,
+  Textarea,
+} from '@mantine/core';
 import { DateInput } from '@mantine/dates';
 import { useForm } from '@mantine/form';
 import { useMutation } from '@tanstack/react-query';
@@ -34,7 +45,13 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
     },
   });
   const bulkForm = useForm({
-    initialValues: { vintageId: '', count: 1 as number | '', shelfId: null as string | null },
+    initialValues: {
+      vintageId: '',
+      count: 1 as number | '',
+      shelfId: null as string | null,
+      purchasePrice: '' as number | '',
+      drinkUntil: null as string | null,
+    },
   });
 
   useEffect(() => {
@@ -42,8 +59,15 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
     const vintageId = initialVintageId ?? wine.vintages[0]?.id ?? '';
     setMode('single');
     setFormError(null);
-    singleForm.setValues({ vintageId, shelfId: null, row: '', col: '', purchasePrice: '', drinkUntil: null });
-    bulkForm.setValues({ vintageId, count: 1, shelfId: null });
+    singleForm.setValues({
+      vintageId,
+      shelfId: null,
+      row: '',
+      col: '',
+      purchasePrice: '',
+      drinkUntil: null,
+    });
+    bulkForm.setValues({ vintageId, count: 1, shelfId: null, purchasePrice: '', drinkUntil: null });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modalOpened, initialVintageId, wine.id]);
 
@@ -102,6 +126,8 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
         vintageId: values.vintageId,
         count: Number(values.count),
         shelfId: values.shelfId,
+        purchasePrice: values.purchasePrice === '' ? null : Number(values.purchasePrice),
+        drinkUntil: values.drinkUntil || null,
       });
     }
   };
@@ -130,8 +156,8 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
             />
             {formError && <Alert color='red'>{formError}</Alert>}
             {mode === 'single' ? (
-              <>
-                <Group grow align='flex-start'>
+              <Stack gap='sm'>
+                <SimpleGrid cols={{ base: 1, xs: 2 }} spacing='sm'>
                   <Select
                     label={t('wineDetail.chooseVintage')}
                     data={vintageOptions}
@@ -146,8 +172,8 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
                     value={singleForm.values.purchasePrice}
                     onChange={(value) => singleForm.setFieldValue('purchasePrice', value ?? '')}
                   />
-                </Group>
-                <Group grow align='flex-start'>
+                </SimpleGrid>
+                <SimpleGrid cols={{ base: 1, xs: 2 }} spacing='sm'>
                   <DateInput
                     label={t('wineForm.drinkUntil')}
                     valueFormat='YYYY-MM-DD'
@@ -167,9 +193,9 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
                       singleForm.setFieldValue('col', '');
                     }}
                   />
-                </Group>
+                </SimpleGrid>
                 {singleHasGrid && selectedSingleShelf && (
-                  <Group grow align='flex-start'>
+                  <SimpleGrid cols={{ base: 1, xs: 2 }} spacing='sm'>
                     <NumberField
                       label={`${t('shelves.row')} (1–${selectedSingleShelf.rows})`}
                       min={1}
@@ -186,15 +212,15 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
                       value={singleForm.values.col}
                       onChange={(value) => singleForm.setFieldValue('col', value ?? '')}
                     />
-                  </Group>
+                  </SimpleGrid>
                 )}
                 <Text size='xs' c='dimmed'>
                   {t('wineDetail.addBottleHint')}
                 </Text>
-              </>
+              </Stack>
             ) : (
-              <>
-                <Group grow align='flex-start'>
+              <Stack gap='sm'>
+                <SimpleGrid cols={{ base: 1, xs: 2 }} spacing='sm'>
                   <Select
                     label={t('wineDetail.chooseVintage')}
                     data={vintageOptions}
@@ -210,7 +236,23 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
                     value={bulkForm.values.count}
                     onChange={(value) => bulkForm.setFieldValue('count', value ?? '')}
                   />
-                </Group>
+                </SimpleGrid>
+                <SimpleGrid cols={{ base: 1, xs: 2 }} spacing='sm'>
+                  <NumberField
+                    label={t('wineDetail.purchasePrice')}
+                    min={0}
+                    decimalScale={2}
+                    value={bulkForm.values.purchasePrice}
+                    onChange={(value) => bulkForm.setFieldValue('purchasePrice', value ?? '')}
+                  />
+                  <DateInput
+                    label={t('wineForm.drinkUntil')}
+                    valueFormat='YYYY-MM-DD'
+                    clearable
+                    value={bulkForm.values.drinkUntil}
+                    onChange={(value) => bulkForm.setFieldValue('drinkUntil', value || null)}
+                  />
+                </SimpleGrid>
                 <Select
                   label={t('wineDetail.selectShelf')}
                   data={shelfOptions}
@@ -222,7 +264,7 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
                 <Text size='xs' c='dimmed'>
                   {t('bottleDialog.bulkHint')}
                 </Text>
-              </>
+              </Stack>
             )}
             <Group justify='flex-end'>
               <Button variant='default' onClick={onClose}>

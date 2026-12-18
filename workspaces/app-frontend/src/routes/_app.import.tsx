@@ -25,6 +25,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { PageHeader } from '../components/PageHeader';
 import { ImageUp, Search, Sparkles } from '../components/ui/icon';
 import { draftToVintageInput, draftToWineInput, parseAiDraft } from '../lib/aiDraft';
+import { clearPendingAiPhotos, setPendingAiPhotos } from '../lib/aiDraftTransfer';
 import { ApiError, api, get, post, put } from '../lib/api';
 import { countryName } from '../lib/countries';
 import { formatDate, formatMoney, sweetnessLabel, wineTypeLabel } from '../lib/format';
@@ -114,6 +115,11 @@ function ImportPage() {
           else await post(`/api/wines/${existingWine.id}/vintages`, vintageInput);
         }
       }
+      for (const file of files) {
+        const formData = new FormData();
+        formData.append('file', file);
+        await api(`/api/wines/${existingWine.id}/photos?kind=face`, { method: 'POST', body: formData });
+      }
       return existingWine.id;
     },
     onSuccess: async (id) => {
@@ -131,6 +137,7 @@ function ImportPage() {
   });
 
   const startOver = () => {
+    clearPendingAiPhotos();
     setFiles([]);
     setDraft(null);
     setErrorText(null);
@@ -140,6 +147,7 @@ function ImportPage() {
   const applyDraft = async () => {
     if (!draft) return;
     window.sessionStorage.setItem('sw_ai_draft', JSON.stringify(draft));
+    setPendingAiPhotos(files);
     showSuccess(t('import.result'));
     await navigate({ to: '/wines/new', search: {} } as any);
   };
