@@ -16,6 +16,7 @@ import {
   cancelOpenBottle,
   consumeBottle,
   deleteBottle,
+  listUnplacedBottles,
   moveBottle,
   openBottle,
   updateBottle,
@@ -346,6 +347,49 @@ describe('wine inventory rules', () => {
     const bulkBottles = after.vintages[0].bottles.filter((b) => b.id !== bottle.id);
     expect(bulkBottles.every((b) => b.source === 'Bulk Shop' && b.sourceNote === 'Bulk note')).toBe(true);
     expect(bulkBottles.every((b) => b.purchasePrice === 900)).toBe(true);
+  });
+
+  it('lists only unplaced bottles available for shelf cells', () => {
+    const wine = createWine(ctx.db, ctx.userId, baseWine({ name: 'Unplaced Wine' }));
+    const detail = createVintage(ctx.db, ctx.userId, wine.id, baseVintage());
+    const vintageId = detail.vintages[0].id;
+    const shelf = createShelf(ctx.db, ctx.userId, shelfInput({ rows: 2, cols: 2 }));
+    const otherShelf = createShelf(ctx.db, ctx.userId, shelfInput({ name: 'Other shelf', rows: 0, cols: 0 }));
+    const noShelf = addBottle(ctx.db, ctx.userId, {
+      vintageId,
+      shelfId: null,
+      rowIndex: null,
+      colIndex: null,
+      purchasePrice: null,
+      drinkUntil: null,
+    });
+    const onShelfNoCell = addBottle(ctx.db, ctx.userId, {
+      vintageId,
+      shelfId: shelf.id,
+      rowIndex: null,
+      colIndex: null,
+      purchasePrice: null,
+      drinkUntil: null,
+    });
+    const placed = addBottle(ctx.db, ctx.userId, {
+      vintageId,
+      shelfId: shelf.id,
+      rowIndex: 0,
+      colIndex: 0,
+      purchasePrice: null,
+      drinkUntil: null,
+    });
+    addBottle(ctx.db, ctx.userId, {
+      vintageId,
+      shelfId: otherShelf.id,
+      rowIndex: null,
+      colIndex: null,
+      purchasePrice: null,
+      drinkUntil: null,
+    });
+    const items = listUnplacedBottles(ctx.db, ctx.userId, shelf.id);
+    expect(items.map((item) => item.id).sort()).toEqual([noShelf.id, onShelfNoCell.id].sort());
+    expect(items.some((item) => item.id === placed.id)).toBe(false);
   });
 
   it('supports shelves: last shelf cannot be deleted, deleting a shelf unassigns bottles and logs history', () => {

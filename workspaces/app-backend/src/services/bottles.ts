@@ -209,6 +209,19 @@ function insertBottleRow(
   return id;
 }
 
+export function listUnplacedBottles(db: Db, userId: string, shelfId?: string | null) {
+  const rows = db
+    .prepare(
+      `${BOTTLE_SELECT}
+       WHERE b.user_id = ? AND b.status IN ('closed','opened')
+         AND v.deleted_at IS NULL AND w.deleted_at IS NULL
+         AND (b.shelf_id IS NULL OR (b.shelf_id = ? AND b.row_index IS NULL AND b.col_index IS NULL))
+       ORDER BY w.name COLLATE NOCASE ASC, v.year DESC, b.created_at ASC`,
+    )
+    .all(userId, shelfId ?? '') as BottleContext[];
+  return rows.map(mapBottle);
+}
+
 export function addBottle(db: Db, userId: string, input: BottleInput) {
   const vintage = activeVintage(db, userId, input.vintageId);
   let bottleId = '';

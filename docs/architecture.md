@@ -88,7 +88,7 @@ stassiewine/
 - **Admin:** `GET/POST /admin/users`, `PATCH /admin/users/:id`, `POST /admin/reminders/run`.
 - **Dictionaries:** `GET/POST /dictionaries`, `PATCH/DELETE /dictionaries/:id`.
 - **Wines:** `GET/POST /wines`, `GET/PUT/DELETE /wines/:id`, `POST /wines/:id/vintages`, `PUT/DELETE /vintages/:id`, `PATCH /vintages/:id/ai-notes`, фото: `POST /wines/:id/photos?kind=`, `POST /vintages/:id/photos`, `GET /photos/:id/file`, `DELETE /photos/:id`.
-- **Bottles:** `POST /bottles`, `POST /bottles/bulk`, `PATCH /bottles/:id`, `PATCH /bottles/:id/location`, `POST /bottles/:id/open`, `POST /bottles/:id/consume`, `POST /bottles/:id/cancel-open`, `DELETE /bottles/:id`.
+- **Bottles:** `GET /bottles/unplaced?shelfId=` (бутылки без места для постановки в ячейку), `POST /bottles`, `POST /bottles/bulk`, `PATCH /bottles/:id`, `PATCH /bottles/:id/location`, `POST /bottles/:id/open`, `POST /bottles/:id/consume`, `POST /bottles/:id/cancel-open`, `DELETE /bottles/:id`.
 - **Shelves:** `GET/POST /shelves`, `GET/PUT/DELETE /shelves/:id`.
 - **Прочее:** `GET /history`, `GET /dashboard`, `GET /map-data`, `GET /barcodes/:code`, `GET /health`.
 - **AI:** `GET/PUT /ai/settings`, `POST /ai/models` (список моделей провайдера для проверки подключения), `POST /ai/autofill` (multipart: `query` и/или до 4 фото → веб-поиск → черновик), `POST /ai/recognize` (алиас autofill), `POST /vintages/:id/ai/tasting-notes`, `POST /wines/:id/ai/food-pairings`, `DELETE /food-suggestions/:id`, `POST /food-suggestions/:id/accept`.

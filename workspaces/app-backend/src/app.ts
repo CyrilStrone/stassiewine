@@ -49,6 +49,7 @@ import {
   cancelOpenBottle,
   consumeBottle,
   deleteBottle,
+  listUnplacedBottles,
   moveBottle,
   openBottle,
   updateBottle,
@@ -379,6 +380,13 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   });
 
   // --- Bottles ---
+  app.get('/api/bottles/unplaced', async (request) => {
+    const user = requireAuth(request);
+    const query = queryObject(request);
+    const shelfId = typeof query.shelfId === 'string' && query.shelfId ? query.shelfId : null;
+    return { items: listUnplacedBottles(db, user.id, shelfId) };
+  });
+
   app.post('/api/bottles', async (request) => {
     const user = requireAuth(request);
     const input = parseBody(bottleInputSchema, request.body);

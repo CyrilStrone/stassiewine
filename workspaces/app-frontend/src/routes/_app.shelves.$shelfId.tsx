@@ -7,6 +7,7 @@ import {
   Loader,
   Modal,
   Paper,
+  SegmentedControl,
   Select,
   Stack,
   Table,
@@ -22,10 +23,10 @@ import { EditBottleModal, MoveBottleModal, OpenBottleModal } from '../components
 import { PageHeader } from '../components/PageHeader';
 import { ShelfFormModal } from '../components/ShelfFormModal';
 import { ArrowLeft, Pencil, Plus, Trash2 } from '../components/ui/icon';
-import { ApiError, del, get, post } from '../lib/api';
+import { ApiError, del, get, patch, post } from '../lib/api';
 import { bottleStatusLabel, formatDate, sweetnessLabel, wineTypeLabel } from '../lib/format';
 import { useI18n } from '../lib/i18n';
-import type { ShelfBottle, ShelfDetail, ShelfListItem, WineDetail, WineListItem } from '../lib/types';
+import type { Bottle, ShelfBottle, ShelfDetail, ShelfListItem, WineDetail, WineListItem } from '../lib/types';
 import { showError, showSuccess } from '../lib/ui';
 
 export const Route = createFileRoute('/_app/shelves/$shelfId')({
@@ -522,28 +523,47 @@ interface AddBottleToCellModalProps {
 
 function AddBottleToCellModal({ opened, shelfId, cell, onClose, onDone }: AddBottleToCellModalProps) {
   const { t } = useI18n();
+  const [mode, setMode] = useState<'existing' | 'new'>('existing');
+  const [selectedBottleId, setSelectedBottleId] = useState<string | null>(null);
   const [wineId, setWineId] = useState<string | null>(null);
   const [vintageId, setVintageId] = useState<string | null>(null);
   const [source, setSource] = useState('');
   const [sourceNote, setSourceNote] = useState('');
 
+  const unplaced = useQuery({
+    queryKey: ['bottles', 'unplaced', shelfId],
+    queryFn: () =>
+      get<{ items: Bottle[] }>(`/api/bottles/unplaced?shelfId=${encodeURIComponent(shelfId)}`).then(
+        (result) => result.items,
+      ),
+    enabled: opened,
+  });
+  const availableBottles = unplaced.data ?? [];
+
   useEffect(() => {
     if (!opened) return;
+    setMode('existing');
+    setSelectedBottleId(null);
     setWineId(null);
     setVintageId(null);
     setSource('');
     setSourceNote('');
   }, [opened]);
 
+  useEffect(() => {
+    if (!opened || !unplaced.isSuccess) return;
+    if (availableBottles.length === 0 && mode !== 'new') setMode('new');
+  }, [opened, unplaced.isSuccess, availableBottles.length, mode]);
+
   const wines = useQuery({
     queryKey: ['wines', 'for-cell'],
     queryFn: () => get<{ items: WineListItem[] }>('/api/wines').then((result) => result.items),
-    enabled: opened,
+    enabled: opened && mode === 'new',
   });
   const wineDetail = useQuery({
     queryKey: ['wine', wineId],
     queryFn: () => get<{ wine: WineDetail }>(`/api/wines/${wineId}`).then((result) => result.wine),
-    enabled: opened && Boolean(wineId),
+    enabled: opened && mode === 'new' && Boolean(wineId),
   });
 
   useEffect(() => {
@@ -553,6 +573,21 @@ function AddBottleToCellModal({ opened, shelfId, cell, onClose, onDone }: AddBot
       setVintageId(vintages[0]?.id ?? null);
     }
   }, [wineDetail.data, vintageId]);
+
+  const placeExisting = useMutation({
+    mutationFn: () =>
+      patch(`/api/bottles/${selectedBottleId}/location`, {
+        shelfId,
+        rowIndex: cell?.row ?? null,
+        colIndex: cell?.col ?? null,
+      }),
+    onSuccess: () => {
+      showSuccess(t('shelves.bottlePlaced'));
+      onDone();
+      onClose();
+    },
+    onError: (error) => showError(error, t('errors.generic')),
+  });
 
   const add = useMutation({
     mutationFn: () =>
@@ -575,58 +610,107 @@ function AddBottleToCellModal({ opened, shelfId, cell, onClose, onDone }: AddBot
   });
 
   const vintages = wineDetail.data?.vintages ?? [];
+  const showModeSwitch = unplaced.isSuccess && availableBottles.length > 0;
 
   return (
     <Modal opened={opened} onClose={onClose} title={t('shelves.addBottleTitle')} size='lg'>
       <Stack>
-        <Select
-          label={t('shelves.chooseVintage')}
-          searchable
-          data={(wines.data ?? []).map((wine) => ({
-            value: wine.id,
-            label: `${wine.name}${wine.minYear ? ` (${wine.minYear}${wine.maxYear && wine.maxYear !== wine.minYear ? `–${wine.maxYear}` : ''})` : ''}`,
-          }))}
-          value={wineId}
-          onChange={setWineId}
-        />
-        {wineId && wineDetail.isLoading && <Loader size='sm' />}
-        {wineId && wineDetail.data && vintages.length === 0 && (
-          <Alert color='orange'>{t('wineDetail.noVintagesToAdd')}</Alert>
+        {unplaced.isLoading && <Loader size='sm' />}
+        {showModeSwitch && (
+          <SegmentedControl
+            value={mode}
+            onChange={(value) => setMode(value as 'existing' | 'new')}
+            data={[
+              { value: 'existing', label: t('shelves.modeExisting') },
+              { value: 'new', label: t('shelves.modeNew') },
+            ]}
+          />
         )}
-        {vintages.length > 0 && (
+        {mode === 'existing' && (
+          <>
+            {availableBottles.length === 0 ? (
+              <Alert color='blue'>{t('shelves.noUnplaced')}</Alert>
+            ) : (
+              <>
+                <Text size='xs' c='dimmed'>
+                  {t('shelves.modeExistingHint', { count: availableBottles.length })}
+                </Text>
+                <Select
+                  label={t('shelves.pickBottle')}
+                  searchable
+                  data={availableBottles.map((bottle) => ({
+                    value: bottle.id,
+                    label: `${bottle.wineName ?? ''} · ${bottle.year ?? ''}${bottle.shelfName ? ` · ${bottle.shelfName}` : ''}`,
+                  }))}
+                  value={selectedBottleId}
+                  onChange={setSelectedBottleId}
+                />
+              </>
+            )}
+          </>
+        )}
+        {mode === 'new' && (
           <>
             <Select
-              label={t('wineDetail.chooseVintage')}
-              data={vintages.map((vintage) => ({
-                value: vintage.id,
-                label: `${vintage.year} · ${t('wines.inStock')}: ${vintage.inStock}`,
+              label={t('shelves.chooseVintage')}
+              searchable
+              data={(wines.data ?? []).map((wine) => ({
+                value: wine.id,
+                label: `${wine.name}${wine.minYear ? ` (${wine.minYear}${wine.maxYear && wine.maxYear !== wine.minYear ? `–${wine.maxYear}` : ''})` : ''}`,
               }))}
-              value={vintageId}
-              onChange={setVintageId}
-              allowDeselect={false}
+              value={wineId}
+              onChange={setWineId}
             />
-            <TextInput
-              label={t('bottleDialog.source')}
-              value={source}
-              onChange={(event) => setSource(event.currentTarget.value)}
-            />
-            <TextInput
-              label={t('bottleDialog.sourceNote')}
-              value={sourceNote}
-              onChange={(event) => setSourceNote(event.currentTarget.value)}
-            />
-            <Text size='xs' c='dimmed'>
-              {t('wineDetail.addBottleHint')}
-            </Text>
+            {wineId && wineDetail.isLoading && <Loader size='sm' />}
+            {wineId && wineDetail.data && vintages.length === 0 && (
+              <Alert color='orange'>{t('wineDetail.noVintagesToAdd')}</Alert>
+            )}
+            {vintages.length > 0 && (
+              <>
+                <Select
+                  label={t('wineDetail.chooseVintage')}
+                  data={vintages.map((vintage) => ({
+                    value: vintage.id,
+                    label: `${vintage.year} · ${t('wines.inStock')}: ${vintage.inStock}`,
+                  }))}
+                  value={vintageId}
+                  onChange={setVintageId}
+                  allowDeselect={false}
+                />
+                <TextInput
+                  label={t('bottleDialog.source')}
+                  value={source}
+                  onChange={(event) => setSource(event.currentTarget.value)}
+                />
+                <TextInput
+                  label={t('bottleDialog.sourceNote')}
+                  value={sourceNote}
+                  onChange={(event) => setSourceNote(event.currentTarget.value)}
+                />
+                <Text size='xs' c='dimmed'>
+                  {t('wineDetail.addBottleHint')}
+                </Text>
+              </>
+            )}
           </>
         )}
         <Group justify='flex-end'>
           <Button variant='default' onClick={onClose}>
             {t('common.cancel')}
           </Button>
-          <Button loading={add.isPending} disabled={!vintageId} onClick={() => add.mutate()}>
-            {t('common.add')}
-          </Button>
+          {mode === 'existing' ? (
+            <Button
+              loading={placeExisting.isPending}
+              disabled={!selectedBottleId}
+              onClick={() => placeExisting.mutate()}
+            >
+              {t('shelves.placeBottle')}
+            </Button>
+          ) : (
+            <Button loading={add.isPending} disabled={!vintageId} onClick={() => add.mutate()}>
+              {t('shelves.createAndPlace')}
+            </Button>
+          )}
         </Group>
       </Stack>
     </Modal>
