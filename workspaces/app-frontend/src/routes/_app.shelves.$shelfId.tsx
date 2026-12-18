@@ -3,11 +3,13 @@ import {
   Badge,
   Button,
   Card,
+  Divider,
   Group,
   Loader,
   Modal,
   Paper,
   SegmentedControl,
+  SimpleGrid,
   Stack,
   Table,
   TagsInput,
@@ -23,7 +25,7 @@ import { AdaptiveSelect } from '../components/AdaptiveSelect';
 import { EditBottleModal, MoveBottleModal, OpenBottleModal } from '../components/BottleDialogs';
 import { PageHeader } from '../components/PageHeader';
 import { ShelfFormModal } from '../components/ShelfFormModal';
-import { ArrowLeft, Pencil, Plus, Trash2 } from '../components/ui/icon';
+import { ArrowLeft, ChevronRight, Move, Pencil, Plus, Trash2 } from '../components/ui/icon';
 import { ApiError, del, get, patch, post } from '../lib/api';
 import { bottleStatusLabel, formatDate, sweetnessLabel, wineTypeLabel } from '../lib/format';
 import { useI18n } from '../lib/i18n';
@@ -430,61 +432,83 @@ function ShelfDetailPage() {
                 {selectedBottle.sourceNote}
               </Text>
             )}
-            <Stack gap='xs'>
-              {selectedBottle.status === 'closed' && (
+            <Button
+              component={Link as any}
+              to='/wines/$wineId'
+              params={{ wineId: selectedBottle.wineId }}
+              variant='subtle'
+              size='compact-sm'
+              px={0}
+              w='fit-content'
+              rightSection={<ChevronRight size={14} />}
+              onClick={() => setSelectedBottle(null)}
+            >
+              {t('wineDetail.goToWine')}
+            </Button>
+            <Divider />
+            <Stack gap='sm'>
+              {selectedBottle.status === 'closed' ? (
                 <Button
+                  fullWidth
                   onClick={() => {
                     const target = selectedBottle;
                     setSelectedBottle(null);
                     setOpenBottle(target);
                   }}
                 >
-                  {t('wineDetail.openBottle')}
+                  {t('wineDetail.openBottleFull')}
+                </Button>
+              ) : (
+                <>
+                  <Button fullWidth onClick={() => confirmConsume(selectedBottle)}>
+                    {t('wineDetail.consumeBottle')}
+                  </Button>
+                  <Button
+                    fullWidth
+                    variant='light'
+                    color='blue'
+                    onClick={() => bottleAction.mutate({ action: 'cancel-open', bottleId: selectedBottle.id })}
+                  >
+                    {t('wineDetail.cancelOpen')}
+                  </Button>
+                </>
+              )}
+              {selectedBottle.status === 'closed' && (
+                <Button fullWidth variant='default' onClick={() => confirmConsume(selectedBottle)}>
+                  {t('wineDetail.consumeBottle')}
                 </Button>
               )}
-              {selectedBottle.status === 'opened' && (
+              <SimpleGrid cols={2} spacing='xs'>
                 <Button
-                  variant='light'
-                  color='blue'
-                  onClick={() => bottleAction.mutate({ action: 'cancel-open', bottleId: selectedBottle.id })}
+                  variant='default'
+                  leftSection={<Pencil size={14} />}
+                  onClick={() => {
+                    const target = selectedBottle;
+                    setSelectedBottle(null);
+                    setEditBottle(target);
+                  }}
                 >
-                  {t('wineDetail.cancelOpen')}
+                  {t('common.edit')}
                 </Button>
-              )}
-              <Button variant='light' color='grape' onClick={() => confirmConsume(selectedBottle)}>
-                {t('wineDetail.consumeBottle')}
-              </Button>
+                <Button
+                  variant='default'
+                  leftSection={<Move size={14} />}
+                  onClick={() => {
+                    const target = selectedBottle;
+                    setSelectedBottle(null);
+                    setMoveBottle(target);
+                  }}
+                >
+                  {t('wineDetail.moveBottle')}
+                </Button>
+              </SimpleGrid>
               <Button
-                variant='light'
-                leftSection={<Pencil size={14} />}
-                onClick={() => {
-                  const target = selectedBottle;
-                  setSelectedBottle(null);
-                  setEditBottle(target);
-                }}
-              >
-                {t('common.edit')}
-              </Button>
-              <Button
-                variant='light'
-                onClick={() => {
-                  const target = selectedBottle;
-                  setSelectedBottle(null);
-                  setMoveBottle(target);
-                }}
-              >
-                {t('wineDetail.moveBottle')}
-              </Button>
-              <Button variant='light' color='red' onClick={() => confirmDeleteBottle(selectedBottle)}>
-                {t('wineDetail.deleteBottle')}
-              </Button>
-              <Button
-                component={Link as any}
-                to='/wines/$wineId'
-                params={{ wineId: selectedBottle.wineId }}
                 variant='subtle'
+                color='red'
+                leftSection={<Trash2 size={14} />}
+                onClick={() => confirmDeleteBottle(selectedBottle)}
               >
-                {t('scan.openWine')}
+                {t('wineDetail.deleteBottle')}
               </Button>
             </Stack>
           </Stack>

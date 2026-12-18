@@ -603,7 +603,7 @@ export function OpenBottleModal({ opened: modalOpened, bottle, onClose, onDone }
   });
 
   return (
-    <Modal opened={modalOpened} onClose={onClose} title={t('wineDetail.openBottle')} size='md'>
+    <Modal opened={modalOpened} onClose={onClose} title={t('wineDetail.openBottleFull')} size='md'>
       <Stack>
         {bottle?.wineName && (
           <Text fw={600}>
@@ -643,7 +643,7 @@ export function OpenBottleModal({ opened: modalOpened, bottle, onClose, onDone }
               })
             }
           >
-            {t('wineDetail.openBottle')}
+            {t('wineDetail.openBottleFull')}
           </Button>
         </Group>
       </Stack>
