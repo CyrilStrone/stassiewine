@@ -1,0 +1,415 @@
+import {
+  ActionIcon,
+  Alert,
+  Anchor,
+  Badge,
+  Button,
+  Card,
+  Collapse,
+  Group,
+  Image,
+  Loader,
+  NumberInput,
+  Paper,
+  Select,
+  SimpleGrid,
+  Stack,
+  Table,
+  Text,
+  TextInput,
+  ThemeIcon,
+  Title,
+} from '@mantine/core';
+import { useDisclosure } from '@mantine/hooks';
+import { WINE_TYPES } from '@stassiewine/contracts';
+import { useQuery } from '@tanstack/react-query';
+import { createFileRoute, Link } from '@tanstack/react-router';
+import { useMemo, useState } from 'react';
+import { CountrySelect } from '../components/CountrySelect';
+import { Filter, ImageUp, LayoutGrid, List, Plus, ScanLine, Search, Wine, X } from '../components/ui/icon';
+import { get, withQuery } from '../lib/api';
+import { countryName } from '../lib/countries';
+import { formatMoney, formatNumber, sweetnessLabel, wineTypeLabel } from '../lib/format';
+import { useI18n } from '../lib/i18n';
+import { useMe } from '../lib/queries';
+import type { WineListItem } from '../lib/types';
+
+export const Route = createFileRoute('/_app/wines/')({
+  component: WinesPage,
+});
+
+interface Filters {
+  search: string;
+  availability: string | null;
+  type: string | null;
+  country: string | null;
+  grape: string;
+  food: string;
+  attribute: string;
+  abvMin: number | null;
+  abvMax: number | null;
+  ratingMin: number | null;
+  priceMin: number | null;
+  priceMax: number | null;
+  year: number | null;
+  sort: string;
+}
+
+const EMPTY_FILTERS: Filters = {
+  search: '',
+  availability: null,
+  type: null,
+  country: null,
+  grape: '',
+  food: '',
+  attribute: '',
+  abvMin: null,
+  abvMax: null,
+  ratingMin: null,
+  priceMin: null,
+  priceMax: null,
+  year: null,
+  sort: 'new',
+};
+
+function WinesPage() {
+  const { t, locale } = useI18n();
+  const user = useMe().data!;
+  const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
+  const [opened, { toggle }] = useDisclosure(false);
+  const [view, setView] = useState<'grid' | 'list'>(user.compactList ? 'list' : 'grid');
+
+  const queryParams = useMemo(
+    () => ({
+      search: filters.search,
+      availability: filters.availability ?? undefined,
+      type: filters.type ?? undefined,
+      country: filters.country ?? undefined,
+      grape: filters.grape,
+      food: filters.food,
+      attribute: filters.attribute,
+      abvMin: filters.abvMin ?? undefined,
+      abvMax: filters.abvMax ?? undefined,
+      ratingMin: filters.ratingMin ?? undefined,
+      priceMin: filters.priceMin ?? undefined,
+      priceMax: filters.priceMax ?? undefined,
+      year: filters.year ?? undefined,
+      sort: filters.sort,
+    }),
+    [filters],
+  );
+
+  const wines = useQuery({
+    queryKey: ['wines', queryParams],
+    queryFn: () => get<{ items: WineListItem[] }>(withQuery('/api/wines', queryParams)).then((result) => result.items),
+  });
+
+  const update = <K extends keyof Filters>(key: K, value: Filters[K]) =>
+    setFilters((current) => ({ ...current, [key]: value }));
+
+  const typeOptions = WINE_TYPES.map((type) => ({ value: type, label: wineTypeLabel(type, locale) }));
+  const columns = user.gridColumns ? { base: 1, xs: 2, sm: 3, lg: user.gridColumns } : { base: 1, xs: 2, sm: 3, lg: 4 };
+  const items = wines.data ?? [];
+
+  return (
+    <Stack gap='lg'>
+      <Group justify='space-between' align='center' wrap='wrap'>
+        <Title order={2}>{t('wines.title')}</Title>
+        <Group gap='xs' wrap='wrap'>
+          <Button component={Link as any} to='/wines/new' leftSection={<Plus size={16} />}>
+            {t('wines.add')}
+          </Button>
+          <Button component={Link as any} to='/scan' variant='light' leftSection={<ScanLine size={16} />}>
+            {t('nav.scan')}
+          </Button>
+          <Button component={Link as any} to='/import' variant='light' leftSection={<ImageUp size={16} />}>
+            {t('wines.aiImport')}
+          </Button>
+        </Group>
+      </Group>
+
+      <Paper withBorder p='md' radius='md'>
+        <Stack gap='sm'>
+          <Group align='flex-end' wrap='wrap'>
+            <TextInput
+              label={t('wines.search')}
+              leftSection={<Search size={16} />}
+              value={filters.search}
+              onChange={(event) => update('search', event.currentTarget.value)}
+              style={{ flex: '1 1 240px' }}
+            />
+            <Select
+              label={t('wines.sort')}
+              value={filters.sort}
+              onChange={(value) => update('sort', value ?? 'new')}
+              data={[
+                { value: 'new', label: t('wines.sort.new') },
+                { value: 'name', label: t('wines.sort.name') },
+                { value: 'drink_until', label: t('wines.sort.drink_until') },
+                { value: 'avg_price', label: t('wines.sort.avg_price') },
+                { value: 'rating', label: t('wines.sort.rating') },
+              ]}
+              allowDeselect={false}
+              w={190}
+            />
+            <Button variant={opened ? 'filled' : 'light'} leftSection={<Filter size={16} />} onClick={toggle}>
+              {t('wines.filters')}
+            </Button>
+            <Group gap={4}>
+              <ActionIcon
+                variant={view === 'grid' ? 'filled' : 'light'}
+                onClick={() => setView('grid')}
+                aria-label={t('wines.grid')}
+              >
+                <LayoutGrid size={18} />
+              </ActionIcon>
+              <ActionIcon
+                variant={view === 'list' ? 'filled' : 'light'}
+                onClick={() => setView('list')}
+                aria-label={t('wines.list')}
+              >
+                <List size={18} />
+              </ActionIcon>
+            </Group>
+          </Group>
+
+          <Collapse expanded={opened}>
+            <SimpleGrid cols={{ base: 1, xs: 2, md: 3, lg: 4 }} mt='sm'>
+              <Select
+                label={t('wines.availability')}
+                value={filters.availability}
+                onChange={(value) => update('availability', value)}
+                clearable
+                data={[
+                  { value: 'in_stock', label: t('wines.inStock') },
+                  { value: 'out_of_stock', label: t('wines.outOfStock') },
+                ]}
+              />
+              <Select
+                label={t('wines.type')}
+                value={filters.type}
+                onChange={(value) => update('type', value)}
+                clearable
+                data={typeOptions}
+              />
+              <CountrySelect
+                label={t('wines.country')}
+                value={filters.country}
+                onChange={(value) => update('country', value)}
+              />
+              <TextInput
+                label={t('wines.grape')}
+                value={filters.grape}
+                onChange={(e) => update('grape', e.currentTarget.value)}
+              />
+              <TextInput
+                label={t('wines.food')}
+                value={filters.food}
+                onChange={(e) => update('food', e.currentTarget.value)}
+              />
+              <TextInput
+                label={t('wines.attribute')}
+                value={filters.attribute}
+                onChange={(e) => update('attribute', e.currentTarget.value)}
+              />
+              <NumberInput
+                label={t('wines.abvMin')}
+                value={filters.abvMin ?? ''}
+                onChange={(v) => update('abvMin', typeof v === 'number' ? v : null)}
+                min={0}
+                max={100}
+              />
+              <NumberInput
+                label={t('wines.abvMax')}
+                value={filters.abvMax ?? ''}
+                onChange={(v) => update('abvMax', typeof v === 'number' ? v : null)}
+                min={0}
+                max={100}
+              />
+              <NumberInput
+                label={t('wines.ratingMin')}
+                value={filters.ratingMin ?? ''}
+                onChange={(v) => update('ratingMin', typeof v === 'number' ? v : null)}
+                min={0}
+                max={10}
+              />
+              <NumberInput
+                label={t('wines.priceMin')}
+                value={filters.priceMin ?? ''}
+                onChange={(v) => update('priceMin', typeof v === 'number' ? v : null)}
+                min={0}
+              />
+              <NumberInput
+                label={t('wines.priceMax')}
+                value={filters.priceMax ?? ''}
+                onChange={(v) => update('priceMax', typeof v === 'number' ? v : null)}
+                min={0}
+              />
+              <NumberInput
+                label={t('wines.year')}
+                value={filters.year ?? ''}
+                onChange={(v) => update('year', typeof v === 'number' ? v : null)}
+                min={1700}
+                max={2200}
+              />
+            </SimpleGrid>
+            <Group mt='md'>
+              <Button variant='subtle' leftSection={<X size={16} />} onClick={() => setFilters(EMPTY_FILTERS)}>
+                {t('common.reset')}
+              </Button>
+            </Group>
+          </Collapse>
+        </Stack>
+      </Paper>
+
+      {wines.isLoading && (
+        <Group justify='center' p='xl'>
+          <Loader />
+        </Group>
+      )}
+      {wines.isError && <Alert color='red'>{t('errors.generic')}</Alert>}
+
+      {!wines.isLoading && !wines.isError && (
+        <>
+          <Text size='sm' c='dimmed'>
+            {t('wines.total', { count: items.length })}
+          </Text>
+          {items.length === 0 ? (
+            <Paper withBorder p='xl' radius='md'>
+              <Stack align='center' gap='sm'>
+                <ThemeIcon size={48} variant='light' radius='xl'>
+                  <Wine size={26} />
+                </ThemeIcon>
+                <Title order={4}>{t('wines.empty')}</Title>
+                <Text c='dimmed' ta='center'>
+                  {t('wines.emptyHint')}
+                </Text>
+                <Group>
+                  <Button component={Link as any} to='/wines/new' leftSection={<Plus size={16} />}>
+                    {t('wines.add')}
+                  </Button>
+                  <Button component={Link as any} to='/import' variant='light' leftSection={<ImageUp size={16} />}>
+                    {t('wines.aiImport')}
+                  </Button>
+                </Group>
+              </Stack>
+            </Paper>
+          ) : view === 'grid' ? (
+            <SimpleGrid cols={columns}>
+              {items.map((wine) => (
+                <Card
+                  key={wine.id}
+                  component={Link as any}
+                  to='/wines/$wineId'
+                  params={{ wineId: wine.id }}
+                  withBorder
+                  padding='md'
+                  radius='md'
+                  style={{ textDecoration: 'none', color: 'inherit' }}
+                >
+                  <Card.Section>
+                    {wine.primaryPhotoUrl ? (
+                      <Image src={wine.primaryPhotoUrl} h={170} alt={wine.name} className='wine-photo' />
+                    ) : (
+                      <ThemeIcon variant='light' size={170} radius={0} w='100%' h={170}>
+                        <Wine size={56} />
+                      </ThemeIcon>
+                    )}
+                  </Card.Section>
+                  <Stack gap={6} mt='sm'>
+                    <Text fw={700} lineClamp={2}>
+                      {wine.name}
+                    </Text>
+                    <Group gap={4} wrap='wrap'>
+                      <Badge size='xs' variant='light'>
+                        {wineTypeLabel(wine.type, locale)}
+                      </Badge>
+                      <Badge size='xs' variant='outline'>
+                        {sweetnessLabel(wine.sweetness, locale)}
+                      </Badge>
+                      {wine.countryCode && (
+                        <Badge size='xs' variant='outline'>
+                          {countryName(wine.countryCode, locale)}
+                        </Badge>
+                      )}
+                    </Group>
+                    <Text size='xs' c='dimmed'>
+                      {wine.minYear
+                        ? wine.minYear === wine.maxYear
+                          ? wine.minYear
+                          : `${wine.minYear}–${wine.maxYear}`
+                        : t('wines.noVintage')}
+                      {wine.volumeMl ? ` · ${wine.volumeMl} ml` : ''}
+                    </Text>
+                    <Group justify='space-between' mt={4}>
+                      <Badge color={wine.inStock > 0 ? 'teal' : 'gray'} variant='light'>
+                        {t('wines.stock', { count: wine.inStock })}
+                      </Badge>
+                      {wine.avgRating != null && (
+                        <Text size='xs' fw={600}>
+                          ★ {formatNumber(wine.avgRating, locale)}
+                        </Text>
+                      )}
+                    </Group>
+                    {wine.avgPrice != null && (
+                      <Text size='xs' c='dimmed'>
+                        {t('wines.avgPrice')}: {formatMoney(wine.avgPrice, user.currency, locale)}
+                      </Text>
+                    )}
+                  </Stack>
+                </Card>
+              ))}
+            </SimpleGrid>
+          ) : (
+            <Table.ScrollContainer minWidth={760}>
+              <Table striped highlightOnHover withTableBorder>
+                <Table.Thead>
+                  <Table.Tr>
+                    <Table.Th>{t('wineForm.name')}</Table.Th>
+                    <Table.Th>{t('wines.type')}</Table.Th>
+                    <Table.Th>{t('wines.country')}</Table.Th>
+                    <Table.Th>{t('wines.years')}</Table.Th>
+                    <Table.Th>{t('dashboard.bottles')}</Table.Th>
+                    <Table.Th>{t('wines.rating')}</Table.Th>
+                    <Table.Th>{t('wines.avgPrice')}</Table.Th>
+                  </Table.Tr>
+                </Table.Thead>
+                <Table.Tbody>
+                  {items.map((wine) => (
+                    <Table.Tr key={wine.id}>
+                      <Table.Td>
+                        <Anchor component={Link as any} to='/wines/$wineId' params={{ wineId: wine.id }} fw={600}>
+                          {wine.name}
+                        </Anchor>
+                      </Table.Td>
+                      <Table.Td>
+                        {wineTypeLabel(wine.type, locale)} · {sweetnessLabel(wine.sweetness, locale)}
+                      </Table.Td>
+                      <Table.Td>{wine.countryCode ? countryName(wine.countryCode, locale) : '—'}</Table.Td>
+                      <Table.Td>
+                        {wine.minYear
+                          ? wine.minYear === wine.maxYear
+                            ? wine.minYear
+                            : `${wine.minYear}–${wine.maxYear}`
+                          : '—'}
+                      </Table.Td>
+                      <Table.Td>
+                        <Badge color={wine.inStock > 0 ? 'teal' : 'gray'} variant='light'>
+                          {wine.inStock}
+                        </Badge>
+                      </Table.Td>
+                      <Table.Td>{wine.avgRating != null ? formatNumber(wine.avgRating, locale) : '—'}</Table.Td>
+                      <Table.Td>
+                        {wine.avgPrice != null ? formatMoney(wine.avgPrice, user.currency, locale) : '—'}
+                      </Table.Td>
+                    </Table.Tr>
+                  ))}
+                </Table.Tbody>
+              </Table>
+            </Table.ScrollContainer>
+          )}
+        </>
+      )}
+    </Stack>
+  );
+}

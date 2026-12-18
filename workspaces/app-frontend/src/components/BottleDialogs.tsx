@@ -1,0 +1,436 @@
+import {
+  Alert,
+  Button,
+  Group,
+  Modal,
+  NumberInput,
+  SegmentedControl,
+  Select,
+  Stack,
+  Text,
+  Textarea,
+} from '@mantine/core';
+import { DateInput } from '@mantine/dates';
+import { useForm } from '@mantine/form';
+import { useMutation } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { patch, post } from '../lib/api';
+import { useI18n } from '../lib/i18n';
+import type { ShelfListItem, WineDetail } from '../lib/types';
+
+import { showError, showSuccess } from '../lib/ui';
+
+interface AddProps {
+  opened: boolean;
+  wine: WineDetail;
+  shelves: ShelfListItem[];
+  initialVintageId?: string | null;
+  onClose: () => void;
+  onDone: () => void;
+}
+
+export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVintageId, onClose, onDone }: AddProps) {
+  const { t } = useI18n();
+  const [mode, setMode] = useState<'single' | 'bulk'>('single');
+  const [formError, setFormError] = useState<string | null>(null);
+  const singleForm = useForm({
+    initialValues: {
+      vintageId: '',
+      shelfId: null as string | null,
+      row: '' as number | '',
+      col: '' as number | '',
+      purchasePrice: '' as number | '',
+      drinkUntil: null as string | null,
+    },
+  });
+  const bulkForm = useForm({
+    initialValues: { vintageId: '', count: 1 as number | '', shelfId: null as string | null },
+  });
+
+  useEffect(() => {
+    if (!modalOpened) return;
+    const vintageId = initialVintageId ?? wine.vintages[0]?.id ?? '';
+    setMode('single');
+    setFormError(null);
+    singleForm.setValues({ vintageId, shelfId: null, row: '', col: '', purchasePrice: '', drinkUntil: null });
+    bulkForm.setValues({ vintageId, count: 1, shelfId: null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modalOpened, initialVintageId, wine.id]);
+
+  const vintageOptions = wine.vintages.map((vintage) => ({ value: vintage.id, label: String(vintage.year) }));
+  const shelfOptions = shelves.map((shelf) => ({
+    value: shelf.id,
+    label: shelf.rows > 0 && shelf.cols > 0 ? `${shelf.name} (${shelf.rows}×${shelf.cols})` : shelf.name,
+  }));
+
+  const selectedSingleShelf = shelves.find((shelf) => shelf.id === singleForm.values.shelfId);
+  const singleHasGrid = Boolean(selectedSingleShelf && selectedSingleShelf.rows > 0 && selectedSingleShelf.cols > 0);
+
+  const saveSingle = useMutation({
+    mutationFn: (payload: Record<string, unknown>) => post('/api/bottles', payload),
+    onSuccess: () => {
+      showSuccess(t('wineDetail.bottleAdded'));
+      onDone();
+      onClose();
+    },
+    onError: (error) => showError(error, t('errors.generic')),
+  });
+  const saveBulk = useMutation({
+    mutationFn: (payload: Record<string, unknown>) =>
+      post<{ result: { created: number; requested: number } }>('/api/bottles/bulk', payload),
+    onSuccess: (result) => {
+      showSuccess(t('wineDetail.bottlesAdded', { count: result.result.created, requested: result.result.requested }));
+      onDone();
+      onClose();
+    },
+    onError: (error) => showError(error, t('errors.generic')),
+  });
+
+  const submit = () => {
+    setFormError(null);
+    if (mode === 'single') {
+      const values = singleForm.values;
+      if (!values.vintageId) return;
+      const rowEmpty = values.row === '' || values.row == null;
+      const colEmpty = values.col === '' || values.col == null;
+      if (singleHasGrid && rowEmpty !== colEmpty) {
+        setFormError(t('bottleDialog.rowColRequired'));
+        return;
+      }
+      saveSingle.mutate({
+        vintageId: values.vintageId,
+        shelfId: values.shelfId,
+        rowIndex: singleHasGrid && !rowEmpty ? Number(values.row) - 1 : null,
+        colIndex: singleHasGrid && !colEmpty ? Number(values.col) - 1 : null,
+        purchasePrice: values.purchasePrice === '' ? null : Number(values.purchasePrice),
+        drinkUntil: values.drinkUntil || null,
+      });
+    } else {
+      const values = bulkForm.values;
+      if (!values.vintageId || !values.count) return;
+      saveBulk.mutate({
+        vintageId: values.vintageId,
+        count: Number(values.count),
+        shelfId: values.shelfId,
+      });
+    }
+  };
+
+  const noVintages = wine.vintages.length === 0;
+
+  return (
+    <Modal
+      opened={modalOpened}
+      onClose={onClose}
+      title={mode === 'single' ? t('wineDetail.addBottle') : t('wineDetail.addBottles')}
+      size='lg'
+    >
+      <Stack>
+        {noVintages ? (
+          <Alert color='orange'>{t('wineDetail.noVintagesToAdd')}</Alert>
+        ) : (
+          <>
+            <SegmentedControl
+              value={mode}
+              onChange={(value) => setMode(value as 'single' | 'bulk')}
+              data={[
+                { value: 'single', label: t('bottleDialog.modeSingle') },
+                { value: 'bulk', label: t('bottleDialog.modeBulk') },
+              ]}
+            />
+            {formError && <Alert color='red'>{formError}</Alert>}
+            {mode === 'single' ? (
+              <>
+                <Group grow align='flex-start'>
+                  <Select
+                    label={t('wineDetail.chooseVintage')}
+                    data={vintageOptions}
+                    allowDeselect={false}
+                    value={singleForm.values.vintageId}
+                    onChange={(value) => singleForm.setFieldValue('vintageId', value ?? '')}
+                  />
+                  <NumberInput
+                    label={t('wineDetail.purchasePrice')}
+                    min={0}
+                    decimalScale={2}
+                    value={singleForm.values.purchasePrice}
+                    onChange={(value) =>
+                      singleForm.setFieldValue('purchasePrice', typeof value === 'number' ? value : '')
+                    }
+                  />
+                </Group>
+                <Group grow align='flex-start'>
+                  <DateInput
+                    label={t('wineForm.drinkUntil')}
+                    valueFormat='YYYY-MM-DD'
+                    clearable
+                    value={singleForm.values.drinkUntil}
+                    onChange={(value) => singleForm.setFieldValue('drinkUntil', value || null)}
+                  />
+                  <Select
+                    label={t('wineDetail.selectShelf')}
+                    data={shelfOptions}
+                    clearable
+                    placeholder={t('wineDetail.noShelf')}
+                    value={singleForm.values.shelfId}
+                    onChange={(value) => {
+                      singleForm.setFieldValue('shelfId', value || null);
+                      singleForm.setFieldValue('row', '');
+                      singleForm.setFieldValue('col', '');
+                    }}
+                  />
+                </Group>
+                {singleHasGrid && selectedSingleShelf && (
+                  <Group grow align='flex-start'>
+                    <NumberInput
+                      label={`${t('shelves.row')} (1–${selectedSingleShelf.rows})`}
+                      min={1}
+                      max={selectedSingleShelf.rows}
+                      value={singleForm.values.row}
+                      onChange={(value) => singleForm.setFieldValue('row', typeof value === 'number' ? value : '')}
+                    />
+                    <NumberInput
+                      label={`${t('shelves.col')} (1–${selectedSingleShelf.cols})`}
+                      min={1}
+                      max={selectedSingleShelf.cols}
+                      value={singleForm.values.col}
+                      onChange={(value) => singleForm.setFieldValue('col', typeof value === 'number' ? value : '')}
+                    />
+                  </Group>
+                )}
+                <Text size='xs' c='dimmed'>
+                  {t('wineDetail.addBottleHint')}
+                </Text>
+              </>
+            ) : (
+              <>
+                <Group grow align='flex-start'>
+                  <Select
+                    label={t('wineDetail.chooseVintage')}
+                    data={vintageOptions}
+                    allowDeselect={false}
+                    value={bulkForm.values.vintageId}
+                    onChange={(value) => bulkForm.setFieldValue('vintageId', value ?? '')}
+                  />
+                  <NumberInput
+                    label={t('wineDetail.count')}
+                    min={1}
+                    max={500}
+                    value={bulkForm.values.count}
+                    onChange={(value) => bulkForm.setFieldValue('count', typeof value === 'number' ? value : '')}
+                  />
+                </Group>
+                <Select
+                  label={t('wineDetail.selectShelf')}
+                  data={shelfOptions}
+                  clearable
+                  placeholder={t('wineDetail.noShelf')}
+                  value={bulkForm.values.shelfId}
+                  onChange={(value) => bulkForm.setFieldValue('shelfId', value || null)}
+                />
+                <Text size='xs' c='dimmed'>
+                  {t('bottleDialog.bulkHint')}
+                </Text>
+              </>
+            )}
+            <Group justify='flex-end'>
+              <Button variant='default' onClick={onClose}>
+                {t('common.cancel')}
+              </Button>
+              <Button loading={saveSingle.isPending || saveBulk.isPending} onClick={submit}>
+                {t('common.add')}
+              </Button>
+            </Group>
+          </>
+        )}
+      </Stack>
+    </Modal>
+  );
+}
+
+interface MoveTarget {
+  id: string;
+  wineName?: string;
+  year?: number;
+  shelfId?: string | null;
+  rowIndex: number | null;
+  colIndex: number | null;
+}
+
+interface MoveProps {
+  opened: boolean;
+  bottle: MoveTarget | null;
+  shelves: ShelfListItem[];
+  onClose: () => void;
+  onDone: () => void;
+}
+
+export function MoveBottleModal({ opened: modalOpened, bottle, shelves, onClose, onDone }: MoveProps) {
+  const { t } = useI18n();
+  const [formError, setFormError] = useState<string | null>(null);
+  const form = useForm({
+    initialValues: { shelfId: null as string | null, row: '' as number | '', col: '' as number | '' },
+  });
+
+  useEffect(() => {
+    if (!modalOpened || !bottle) return;
+    setFormError(null);
+    form.setValues({
+      shelfId: bottle.shelfId ?? null,
+      row: bottle.rowIndex != null ? bottle.rowIndex + 1 : '',
+      col: bottle.colIndex != null ? bottle.colIndex + 1 : '',
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modalOpened, bottle?.id]);
+
+  const selectedShelf = shelves.find((shelf) => shelf.id === form.values.shelfId);
+  const hasGrid = Boolean(selectedShelf && selectedShelf.rows > 0 && selectedShelf.cols > 0);
+  const move = useMutation({
+    mutationFn: (payload: { shelfId: string | null; rowIndex: number | null; colIndex: number | null }) =>
+      patch(`/api/bottles/${bottle?.id}/location`, payload),
+    onSuccess: () => {
+      showSuccess(t('bottleDialog.moveSuccess'));
+      onDone();
+      onClose();
+    },
+    onError: (error) => showError(error, t('errors.generic')),
+  });
+
+  const submit = () => {
+    if (!bottle) return;
+    setFormError(null);
+    const rowEmpty = form.values.row === '' || form.values.row == null;
+    const colEmpty = form.values.col === '' || form.values.col == null;
+    if (hasGrid && rowEmpty !== colEmpty) {
+      setFormError(t('bottleDialog.rowColRequired'));
+      return;
+    }
+    move.mutate({
+      shelfId: form.values.shelfId,
+      rowIndex: hasGrid && !rowEmpty ? Number(form.values.row) - 1 : null,
+      colIndex: hasGrid && !colEmpty ? Number(form.values.col) - 1 : null,
+    });
+  };
+
+  return (
+    <Modal opened={modalOpened} onClose={onClose} title={t('shelves.moveBottleTitle')} size='lg'>
+      <Stack>
+        {bottle?.wineName && (
+          <Text fw={600}>
+            {bottle.wineName}
+            {bottle.year != null ? ` · ${bottle.year}` : ''}
+          </Text>
+        )}
+        {formError && <Alert color='red'>{formError}</Alert>}
+        <Select
+          label={t('shelves.selectShelf')}
+          data={shelves.map((shelf) => ({
+            value: shelf.id,
+            label: shelf.rows > 0 && shelf.cols > 0 ? `${shelf.name} (${shelf.rows}×${shelf.cols})` : shelf.name,
+          }))}
+          clearable
+          placeholder={t('wineDetail.noShelf')}
+          value={form.values.shelfId}
+          onChange={(value) => {
+            form.setFieldValue('shelfId', value || null);
+            form.setFieldValue('row', '');
+            form.setFieldValue('col', '');
+          }}
+        />
+        {hasGrid && selectedShelf && (
+          <>
+            <Text size='sm' c='dimmed'>
+              {t('bottleDialog.cellOptional')}
+            </Text>
+            <Group grow align='flex-start'>
+              <NumberInput
+                label={`${t('shelves.row')} (1–${selectedShelf.rows})`}
+                min={1}
+                max={selectedShelf.rows}
+                value={form.values.row}
+                onChange={(value) => form.setFieldValue('row', typeof value === 'number' ? value : '')}
+              />
+              <NumberInput
+                label={`${t('shelves.col')} (1–${selectedShelf.cols})`}
+                min={1}
+                max={selectedShelf.cols}
+                value={form.values.col}
+                onChange={(value) => form.setFieldValue('col', typeof value === 'number' ? value : '')}
+              />
+            </Group>
+          </>
+        )}
+        <Group justify='flex-end'>
+          <Button variant='default' onClick={onClose}>
+            {t('common.cancel')}
+          </Button>
+          <Button loading={move.isPending} onClick={submit}>
+            {t('common.save')}
+          </Button>
+        </Group>
+      </Stack>
+    </Modal>
+  );
+}
+
+interface OpenProps {
+  opened: boolean;
+  bottle: { id: string; wineName?: string; year?: number } | null;
+  onClose: () => void;
+  onDone: () => void;
+}
+
+export function OpenBottleModal({ opened: modalOpened, bottle, onClose, onDone }: OpenProps) {
+  const { t } = useI18n();
+  const form = useForm({ initialValues: { reason: '', days: 3 as number | '' } });
+
+  useEffect(() => {
+    if (!modalOpened) return;
+    form.setValues({ reason: '', days: 3 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modalOpened, bottle?.id]);
+
+  const open = useMutation({
+    mutationFn: (payload: { reason: string | null; days: number }) => post(`/api/bottles/${bottle?.id}/open`, payload),
+    onSuccess: () => {
+      showSuccess(t('bottleDialog.openedSuccess'));
+      onDone();
+      onClose();
+    },
+    onError: (error) => showError(error, t('errors.generic')),
+  });
+
+  return (
+    <Modal opened={modalOpened} onClose={onClose} title={t('wineDetail.openBottle')} size='md'>
+      <Stack>
+        {bottle?.wineName && (
+          <Text fw={600}>
+            {bottle.wineName}
+            {bottle.year != null ? ` · ${bottle.year}` : ''}
+          </Text>
+        )}
+        <Textarea label={t('wineDetail.openReason')} autosize minRows={2} {...form.getInputProps('reason')} />
+        <NumberInput
+          label={t('wineDetail.openDays')}
+          min={1}
+          max={365}
+          value={form.values.days}
+          onChange={(value) => form.setFieldValue('days', typeof value === 'number' ? value : '')}
+        />
+        <Group justify='flex-end'>
+          <Button variant='default' onClick={onClose}>
+            {t('common.cancel')}
+          </Button>
+          <Button
+            loading={open.isPending}
+            onClick={() =>
+              open.mutate({ reason: form.values.reason.trim() || null, days: Number(form.values.days || 3) })
+            }
+          >
+            {t('wineDetail.openBottle')}
+          </Button>
+        </Group>
+      </Stack>
+    </Modal>
+  );
+}

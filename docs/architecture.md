@@ -1,0 +1,191 @@
+# Архитектура StassieWine
+
+## 1. Принцип
+
+Максимально быстрый и функциональный монолит без лишней инфраструктуры: **один Docker-образ, один процесс Node.js, один volume `/data`**.
+
+- Frontend: SPA на **TanStack Router** (file-based routes, Vite), компоненты/тема/токены — **Mantine 9**.
+- Backend: **Fastify 5**, SQLite через `better-sqlite3` (WAL), SQL-миграции при старте, Zod-валидация, `sharp` для фото, `nodemailer` для писем.
+- Общие контракты: `@stassiewine/contracts` (Zod-схемы, enum-ы, константы).
+- В production Fastify отдаёт `/api/*`, приватные фото и статический SPA из `workspaces/app-frontend/dist` (в контейнере `/app/frontend`).
+
+Осознанно отсутствуют: React Router, TanStack Start, NestJS, Prisma/Drizzle, Redis, очереди, Storybook, SDD/OpenSpec, paraglide, отдельные контейнеры frontend/backend, S3, платёжки, аналитика и мониторинг.
+
+## 2. Структура репозитория
+
+```text
+stassiewine/
+├─ package.json / pnpm-workspace.yaml / pnpm-lock.yaml
+├─ Dockerfile
+├─ .env.example
+├─ README.md / AGENTS.md
+├─ docs/
+│  ├─ business-logic.md   # предметная область (источник истины)
+│  ├─ architecture.md     # этот файл
+│  └─ deployment.md       # Coolify / домен / volume / backup
+└─ workspaces/
+   ├─ lib-contracts/      # Zod-схемы, enum-ы, DTO, форматтеры дат
+   │  └─ src/index.ts
+   ├─ app-backend/
+   │  ├─ src/
+   │  │  ├─ main.ts       # bootstrap, listen, планировщик напоминаний
+   │  │  ├─ app.ts        # Fastify-приложение, все маршруты, static SPA
+   │  │  ├─ env.ts        # .env + переменные окружения
+   │  │  ├─ db/index.ts   # SQLite, WAL, миграции, функция contains_ci
+   │  │  ├─ auth/password.ts # scrypt, сессии, AES-256-GCM для AI-ключей
+   │  │  └─ services/     # users, auth, dictionaries, wines, shelves, bottles,
+   │  │                   # history, photos, ai, reminders, dashboard, common
+   │  └─ tests/domain.test.ts # 19 тестов бизнес-правил
+   └─ app-frontend/
+      ├─ vite.config.ts   # TanStack Router plugin + прокси /api → :4000
+      └─ src/
+         ├─ routes/       # file-based routes TanStack Router
+         ├─ components/   # AppLayout, WineForm, VintageModal, BottleDialogs, ...
+         └─ lib/          # api, types, i18n, messages, queries, countries, format
+```
+
+## 3. Модель данных (SQLite)
+
+Миграции — массив SQL в `workspaces/app-backend/src/db/index.ts`, применяются при старте и в тестах; таблица `_migrations` хранит применённые.
+
+| Таблица                 | Назначение и ключевые ограничения                                                                                                                                                                            |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `users`                 | Логин-email (unique), scrypt-хеш, роль `admin/user`, активность, настройки: `locale`, `currency`, `grid_columns`, `compact_list`, `theme`, `primary_color`, `reminders_enabled`, `notify_email`, `timezone`. |
+| `sessions`              | Хеш токена (sha256) → user, срок действия. Cookie `sw_session` HttpOnly/SameSite=Lax/Secure при HTTPS.                                                                                                       |
+| `user_ai_settings`      | `base_url`, `model`, `api_key_enc` (AES-256-GCM).                                                                                                                                                            |
+| `dictionaries`          | Справочники пользователя: `grape, region, appellation, vineyard, food, attribute, source, volume`; unique `(user_id, kind, name_norm)`; доп. поля `country_code`, `region`, `website`, `volume_ml`.          |
+| `wines`                 | Название, тип (9), сладость (5), объём, страна, `region_id`/`appellation_id`, заметки, `deleted_at`.                                                                                                         |
+| `wine_dictionary_links` | Связи вина с сортами, едой, атрибутами, источниками, виноградниками.                                                                                                                                         |
+| `wine_photos`           | Приватные фото вина (4 типа) и винтажа (`vintage`), WebP + превью.                                                                                                                                           |
+| `vintages`              | Год, ABV, штрихкод (не unique), цена, «выпить до», рейтинг 0–10, комментарий, дегустационные заметки, AI-заметки, `deleted_at`. Unique `(wine_id, year) WHERE deleted_at IS NULL`.                           |
+| `wine_food_suggestions` | AI-предложения сочетаний; принимаются в справочник или удаляются.                                                                                                                                            |
+| `shelves`               | Название, описание, локация, `rows`, `cols`, JSON-подписи рядов/колонок, `transpose`.                                                                                                                        |
+| `bottles`               | Принадлежит винтажу и (опционально) полке/ячейке; своя цена и дата; статус `closed/opened/consumed/deleted`; поля открытия (`opened_at`, `open_reason`, `opened_drink_by`), `consumed_at`, `deleted_at`.     |
+| `history_events`        | Снапшоты названия вина/года/полки/ячейки + тип события + заметка. Не зависит от удаления сущностей.                                                                                                          |
+| `reminder_deliveries`   | Журнал отправок, unique `(kind, entity_id, due_date)` — защита от дублей.                                                                                                                                    |
+
+### Ключевые инварианты
+
+- **Наличие** = бутылки `closed` или `opened`. «Запас»/закрытые = только `closed`; открытые учитываются отдельно.
+- Частичный уникальный индекс `bottle_active_cell_uq` на `(shelf_id,row_index,col_index)` для активных бутылок + проверка в сервисе → `409 CELL_OCCUPIED`.
+- Одна бутылка в ячейке; перемещение в занятую ячейку отклоняется. Открытие/выпивание/удаление освобождают ячейку.
+- Массовое добавление занимает только доступные свободные ячейки; если мест меньше — возвращает `{requested, created}`.
+- Цена бутылки = `purchase_price ?? vintage.price`.
+- Средняя цена винтажа = среднее по значениям: собственная цена винтажа (если задана) + эффективные цены всех неудалённых бутылок винтажа (включая выпитые, исключая удалённые).
+- Средняя цена вина = среднее средних цен его винтажей. Средний рейтинг вина = среднее рейтингов винтажей.
+- Мягкое удаление бутылки/винтажа/вина: активные бутылки переводятся в `deleted`, пишутся события `bottle_deleted`, `vintage_deleted`, `wine_deleted` со снапшотами; история остаётся.
+- Нельзя удалить последнюю полку. При удалении полки активные бутылки снимаются с сетки, пишется `bottle_moved`.
+- Удаление словаря: связи с винами удаляются каскадно, `region_id/appellation_id` обнуляются (`ON DELETE SET NULL`).
+- Штрихкод не уникален; `GET /api/barcodes/:code` возвращает все совпадения.
+- Все запросы данных ограничены `user_id` текущей сессии. Администратор не видит коллекции пользователей.
+
+## 4. Backend API (кратко)
+
+Все маршруты под `/api`, JSON; ошибки в формате `{ "error": { "code", "message", "details" } }`.
+
+- **Auth:** `POST /auth/login` (rate limit 20/мин), `POST /auth/logout`, `GET /auth/me`, `POST /auth/password`.
+- **Settings:** `PUT /settings` (язык, валюта, тема, цвет, сетка, напоминания, email, timezone).
+- **Admin:** `GET/POST /admin/users`, `PATCH /admin/users/:id`, `POST /admin/reminders/run`.
+- **Dictionaries:** `GET/POST /dictionaries`, `PATCH/DELETE /dictionaries/:id`.
+- **Wines:** `GET/POST /wines`, `GET/PUT/DELETE /wines/:id`, `POST /wines/:id/vintages`, `PUT/DELETE /vintages/:id`, `PATCH /vintages/:id/ai-notes`, фото: `POST /wines/:id/photos?kind=`, `POST /vintages/:id/photos`, `GET /photos/:id/file`, `DELETE /photos/:id`.
+- **Bottles:** `POST /bottles`, `POST /bottles/bulk`, `PATCH /bottles/:id`, `PATCH /bottles/:id/location`, `POST /bottles/:id/open`, `POST /bottles/:id/consume`, `POST /bottles/:id/cancel-open`, `DELETE /bottles/:id`.
+- **Shelves:** `GET/POST /shelves`, `GET/PUT/DELETE /shelves/:id`.
+- **Прочее:** `GET /history`, `GET /dashboard`, `GET /map-data`, `GET /barcodes/:code`, `GET /health`.
+- **AI:** `GET/PUT /ai/settings`, `POST /ai/models` (список моделей провайдера для проверки подключения), `POST /ai/autofill` (multipart: `query` и/или до 4 фото → веб-поиск → черновик), `POST /ai/recognize` (алиас autofill), `POST /vintages/:id/ai/tasting-notes`, `POST /wines/:id/ai/food-pairings`, `DELETE /food-suggestions/:id`, `POST /food-suggestions/:id/accept`.
+
+### Фильтры списка вин
+
+`GET /api/wines` принимает: `search, availability (in_stock|out_of_stock), type, country, grape, food, attribute, abvMin, abvMax, ratingMin, priceMin, priceMax, year, sort (new|name|drink_until|avg_price|rating|vintage)`. Поиск по названию регистронезависим для кириллицы через кастомную SQLite-функцию `contains_ci`.
+
+### Безопасность
+
+- Пароли: `crypto.scrypt` + случайная соль, сравнение `timingSafeEqual`.
+- Сессии: случайный токен в cookie, в БД только sha256-хеш; срок 30 дней.
+- Мутации с заголовком `Origin` проверяются на совпадение с `APP_ORIGIN`.
+- AI-ключ шифруется AES-256-GCM ключом из `APP_ENCRYPTION_KEY` (fallback — sha256 от `SESSION_SECRET`).
+- Фото: лимит 25 МБ, пережимаются `sharp` в WebP (1600px) и превью (400px), хранятся в `UPLOAD_DIR/photos/<userId>/`, отдаются только владельцу.
+- Закрытая регистрация: публичного маршрута регистрации нет.
+
+## 5. AI-помощник
+
+- OpenAI-совместимый API (`POST {baseUrl}/chat/completions`), настройки per-user; если ключ не задан, используется глобальный fallback из `AI_BASE_URL/AI_MODEL/AI_API_KEY`.
+- Без конфигурации маршруты возвращают `400 AI_NOT_CONFIGURED`, интерфейс показывает подсказку и ссылку в настройки.
+- **Настройки AI (как в english-coach):** пресеты провайдеров (OpenAI, OpenRouter, Groq, Ollama/LM Studio, свой URL), кнопка «Проверить подключение» → `POST /api/ai/models` загружает список моделей в `Autocomplete`, ключ шифруется на сервере; ошибки подключения показываются inline.
+- **AI-заполнение (`/import`, кнопка «AI-заполнить» в карточке вина):**
+  1. Пользователь вводит название/винтаж/регион и/или прикладывает до 4 фото этикетки.
+  2. Если есть фото — vision-вызов извлекает видимые поля этикетки (изображение сжимается до 1200px JPEG). Ошибка/невалидный JSON vision-этапа не роняет сценарий: используются пустые данные этикетки.
+  3. Сервер выполняет **веб-поиск**: DuckDuckGo HTML (`html.duckduckgo.com`), при неудаче — Wikipedia API; читает до 3 найденных страниц (таймаут 10–12 с, лимит размера, защита от SSRF/приватных адресов), формирует контекст с заголовками, сниппетами и выдержками.
+  4. Финальный вызов модели с контекстом возвращает структурированный черновик (вино, винтаж, `usedSources`, `missingFields`); сервер нормализует enum-ы, ISO2-страну, числа и даты, оставляет только URL из результатов поиска, ищет дубликаты по **своей** коллекции пользователя в SQLite. Внешняя база вин не используется.
+  5. Результат показывается для проверки: поля, источники, пропущенные поля, предупреждение о дубликате. Для нового вина черновик переносится в мастер `/wines/new`; для существующего — «Применить к вину» обновляет вино и винтаж (пустые поля AI не перезаписывают существующие). Во время запроса показывается полноэкранный Mantine-оверлей.
+- **Распознавание фото** использует тот же конвейер (`/api/ai/autofill` с файлами) и обогащает данные из сети.
+- **Дегустационные заметки:** генерируются в `ai_tasting_notes` (отдельно от ручных `tasting_notes`), можно редактировать и удалить.
+- **Сочетания с едой:** возвращаются JSON-массивом, сохраняются как предложения; пользователь принимает (добавляется в справочник `food` и связи вина) или удаляет.
+- Провайдер вызывается с таймаутом 60 секунд; ошибки провайдера → `502 AI_PROVIDER_ERROR` / `AI_BAD_RESPONSE` без утечки ключа.
+
+## 6. Напоминания
+
+- Планировщик внутри backend-процесса: запуск при старте + каждые `REMINDER_CHECK_INTERVAL_MINUTES` (по умолчанию 60). Догоняет пропущенное после рестарта.
+- Для каждого активного пользователя с включёнными напоминаниями и заполненным `notify_email`:
+  - **«Выпить до»**: активные бутылки, у которых эффективная дата (`bottle.drink_until ?? vintage.drink_until`) ровно через 14 дней;
+  - **Открытая бутылка**: статус `opened` и `opened_drink_by <= сегодня` (локальная дата пользователя по `timezone`).
+- Одно письмо-дайджест на пользователя; записи в `reminder_deliveries` создаются только после успешной отправки, повторные запуски не дублируют письма.
+- Без `SMTP_HOST` письма не отправляются (`skippedNoSmtp: true`). Ручной запуск: `POST /api/admin/reminders/run` (кнопка в настройках администратора).
+
+## 7. Frontend
+
+### Маршруты (TanStack Router, file-based)
+
+| Файл                        | URL                   | Назначение                                                                                                                            |
+| --------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `login.tsx`                 | `/login`              | Вход, выбор языка, закрытая регистрация.                                                                                              |
+| `_app.tsx`                  | layout                | Проверка сессии, `AppShell` с навигацией.                                                                                             |
+| `_app.index.tsx`            | `/`                   | Дашборд.                                                                                                                              |
+| `_app.wines.index.tsx`      | `/wines`              | Поиск, фильтры, сортировки, сетка/список.                                                                                             |
+| `_app.wines.new.tsx`        | `/wines/new`          | Мастер создания вина (+первый винтаж), принимает черновик AI и `?barcode=`.                                                           |
+| `_app.wines.$wineId.tsx`    | `/wines/:id`          | Карточка вина, винтажи, фото, AI-заметки/сочетания, бутылки и действия.                                                               |
+| `_app.shelves.index.tsx`    | `/shelves`            | Список полок, создание/редактирование/удаление.                                                                                       |
+| `_app.shelves.$shelfId.tsx` | `/shelves/:id`        | Сетка полки (обычная/транспонированная), ячейки, бутылки без места.                                                                   |
+| `_app.scan.tsx`             | `/scan`               | Ручной ввод и сканирование камерой (ZXing), совпадения, добавление бутылки.                                                           |
+| `_app.import.tsx`           | `/import`, `?wineId=` | AI-заполнение по названию и/или фото: веб-поиск → проверяемый черновик → `/wines/new` или применение к вину.                          |
+| `_app.map.tsx`              | `/map`                | SVG-карта мира (d3-geo + world-atlas), маркеры стран, статистика; контраст для светлой и тёмной темы (`.wine-map`, `.wine-map-land`). |
+| `_app.history.tsx`          | `/history`            | Лента событий с фильтром по типу.                                                                                                     |
+| `_app.dictionaries.tsx`     | `/dictionaries`       | Справочники по вкладкам, CRUD.                                                                                                        |
+| `_app.settings.tsx`         | `/settings`           | Интерфейс/тема/цвет, напоминания, пароль, AI, переход к пользователям.                                                                |
+| `_app.admin.users.tsx`      | `/admin/users`        | Управление пользователями (только админ).                                                                                             |
+
+### Тема и i18n
+
+- `MantineProvider` с `createTheme({ primaryColor, defaultRadius: 'md' })`; `defaultColorScheme="auto"`, `localStorageColorSchemeManager` (ключ `sw-color-scheme`). `ThemeSync` вызывает `setColorScheme(user.theme)`.
+- Основной цвет — одна из 12 встроенных палитр Mantine (`MANTINE_PRIMARY_COLORS`), меняется в настройках и сразу обновляет `primaryColor` темы; выбор сохраняется на сервере и дублируется в `localStorage` (`sw_appearance`) для мгновенного применения при загрузке/логине.
+- Все элементы интерфейса — компоненты Mantine (`AppShell`, `Card`, `Paper`, `Table`, `Select`, `TagsInput`, `DateInput`, `Modal`, `Stepper`, `Timeline`, `ColorSwatch`, …); глобальный CSS минимален (фон/цвет из CSS-переменных Mantine).
+- i18n: собственный контекст `I18nProvider` (`ru`/`en`); выбор языка сохраняется в профиле и `localStorage` (`sw_locale`), применяется мгновенно. Валюта — `Intl.NumberFormat` по выбранному коду, без конвертации.
+
+### Иконки, favicon, тексты и переводы (правила из forever-wedding)
+
+- **Иконки:** все иконки — lucide-react, но прямой импорт `lucide-react` разрешён только в `src/components/ui/icon/index.ts`. Остальные файлы импортируют иконки из этого реестра. Нарушение ловит `pnpm icons:check` (`scripts/check-icon-imports.mjs`).
+- **Favicon и PWA-иконки:** исходник — `public/assets/icons/icon.svg` (логотип StassieWine). `pnpm icons:generate` (`scripts/generate-icons.mjs`) генерирует из него PNG-набор 57…512 px, `favicon.ico` (16/32/48), `manifest.webmanifest` и кладёт `favicon.ico` в `public/`. `index.html` ссылается на `/favicon.ico`, `/assets/icons/icon.svg`, `/assets/icons/icon-180x180.png` и `/manifest.webmanifest`. `pnpm icons:check` проверяет наличие всех ассетов и манифеста.
+- **Тексты интерфейса:** только в `src/locales/en.json` и `src/locales/ru.json` (плоские ключи); `src/lib/messages.ts` — типизированный импорт этих JSON. Заголовки, подписи, ошибки и подсказки не пишутся inline-объектами `{ ru, en }` в компонентах; подписи типов/сладости/статусов в `format.ts` берутся из тех же JSON по ключам `wine.type.*`, `wine.sweetness.*`, `bottle.status.*`.
+- **Паритет переводов:** `pnpm locales:check` (`scripts/check-locales.mjs`) — эталон `en.json`; в `ru.json` должен быть тот же набор ключей и непустые строковые значения. Новый текст добавляется сразу в оба файла.
+- **Кэширование статики:** `index.html`, `manifest.webmanifest`, `favicon.ico` и `/assets/icons/*` отдаются с `Cache-Control: no-cache`, хешированные `/assets/*` — `public, max-age=31536000, immutable`. Это исключает ситуацию, когда после деплоя браузер держит старый `index.html` со ссылками на удалённые чанки.
+
+### Формы
+
+- `WineForm` — пошаговый (`Stepper`) мастер: основное → происхождение → винтаж (только создание) → заметки. Справочники подставляются в `Autocomplete`/`TagsInput`; новые значения создаются на сервере при сохранении.
+- `VintageModal`, `AddBottleModal` (одна/несколько бутылок), `MoveBottleModal`, `OpenBottleModal`, `ShelfFormModal`.
+- Подтверждения — `@mantine/modals` (`modals.openConfirmModal`), уведомления — `@mantine/notifications`.
+
+## 8. Ограничения и осознанные компромиссы
+
+- **Один реплика** backend: SQLite и локальные файлы не предназначены для горизонтального масштабирования. Для личного/малого многопользовательского приложения этого достаточно; при росте — PostgreSQL + S3.
+- **Валюта** не конвертируется: меняется только символ/формат.
+- **Языки:** русский и английский; свободные текстовые поля (названия, заметки) не переводятся.
+- **Регистрация** только администратором; восстановление пароля — сброс администратором (email-восстановление не реализовано).
+- **Напоминания** требуют настроенного SMTP на сервере; AI — ключ пользователя (или глобальный fallback).
+- **Карта** использует локальный `world-atlas/countries-110m.json` и собственный список координат стран; страны вне списка отображаются в статистике, но без маркера.
+- **Штрихкод** сканируется в браузере (ZXing); на устройствах без камеры остаётся ручной ввод.
+
+## 9. Проверка
+
+- `workspaces/app-backend/tests/domain.test.ts` — 19 тестов: наличие/статусы бутылок, цены и агрегаты, уникальность ячейки и перемещение, массовое добавление, полки и удаление последней полки, мягкое удаление и история, штрихкоды, уникальность года, фильтры, справочники, изоляция пользователей, напоминания, AI-конфигурация/шифрование, mock AI-вызовы, отсутствие регистрации, HTTP-поток полки.
+- `corepack pnpm check` — Biome, TypeScript во всех пакетах, Vitest.
+- `corepack pnpm build` — tsup backend + Vite frontend (генерирует `routeTree.gen.ts`).

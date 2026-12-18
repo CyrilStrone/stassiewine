@@ -1,0 +1,426 @@
+import {
+  Alert,
+  Anchor,
+  Badge,
+  Button,
+  Card,
+  Center,
+  FileButton,
+  Group,
+  Image,
+  List,
+  Loader,
+  Overlay,
+  Paper,
+  SimpleGrid,
+  Stack,
+  Text,
+  TextInput,
+  Title,
+} from '@mantine/core';
+import type { AiRecognizeDraft } from '@stassiewine/contracts';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
+import { useEffect, useMemo, useState } from 'react';
+import { ImageUp, Search, Sparkles } from '../components/ui/icon';
+import { draftToVintageInput, draftToWineInput } from '../lib/aiDraft';
+import { ApiError, api, get, post, put } from '../lib/api';
+import { countryName } from '../lib/countries';
+import { formatDate, formatMoney, sweetnessLabel, wineTypeLabel } from '../lib/format';
+import { useI18n } from '../lib/i18n';
+import { useMe } from '../lib/queries';
+import type { AiSettings, WineDetail } from '../lib/types';
+import { showError, showSuccess } from '../lib/ui';
+
+export const Route = createFileRoute('/_app/import')({
+  validateSearch: (search: Record<string, unknown>): { wineId?: string } => ({
+    wineId: typeof search.wineId === 'string' && search.wineId ? search.wineId : undefined,
+  }),
+  component: ImportPage,
+});
+
+function ImportPage() {
+  const { t, locale } = useI18n();
+  const user = useMe().data!;
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { wineId } = Route.useSearch();
+
+  const [queryText, setQueryText] = useState('');
+  const [files, setFiles] = useState<File[]>([]);
+  const [previews, setPreviews] = useState<string[]>([]);
+  const [draft, setDraft] = useState<AiRecognizeDraft | null>(null);
+  const [errorText, setErrorText] = useState<string | null>(null);
+  const [prefilledFor, setPrefilledFor] = useState<string | null>(null);
+
+  const aiSettings = useQuery({
+    queryKey: ['ai-settings'],
+    queryFn: () => get<{ settings: AiSettings }>('/api/ai/settings').then((result) => result.settings),
+  });
+
+  const wineQuery = useQuery({
+    queryKey: ['wine', wineId],
+    queryFn: () => get<{ wine: WineDetail }>(`/api/wines/${wineId}`).then((result) => result.wine),
+    enabled: Boolean(wineId),
+  });
+  const existingWine = wineId ? wineQuery.data : undefined;
+
+  useEffect(() => {
+    if (!existingWine || prefilledFor === existingWine.id) return;
+    setQueryText(existingWine.name);
+    setPrefilledFor(existingWine.id);
+  }, [existingWine, prefilledFor]);
+
+  useEffect(() => {
+    const urls = files.map((file) => URL.createObjectURL(file));
+    setPreviews(urls);
+    return () => {
+      for (const url of urls) URL.revokeObjectURL(url);
+    };
+  }, [files]);
+
+  const recognize = useMutation({
+    mutationFn: async () => {
+      const formData = new FormData();
+      if (queryText.trim()) formData.append('query', queryText.trim());
+      for (const file of files) formData.append('files', file);
+      return api<{ draft: AiRecognizeDraft }>('/api/ai/autofill', { method: 'POST', body: formData }).then(
+        (result) => result.draft,
+      );
+    },
+    onSuccess: (result) => {
+      setErrorText(null);
+      setDraft(result);
+    },
+    onError: (error) => {
+      setDraft(null);
+      if (error instanceof ApiError && error.code === 'AI_NOT_CONFIGURED') setErrorText(t('import.needAi'));
+      else if (error instanceof ApiError) setErrorText(`${t('import.failed')}: ${error.message}`);
+      else showError(error, t('import.failed'));
+    },
+  });
+
+  const applyToWine = useMutation({
+    mutationFn: async () => {
+      if (!draft || !existingWine) throw new Error('Missing wine or draft');
+      await put(`/api/wines/${existingWine.id}`, draftToWineInput(draft, existingWine));
+      const year = draft.vintage.year;
+      if (year != null) {
+        const existingVintage = existingWine.vintages.find((vintage) => vintage.year === year) ?? null;
+        const vintageInput = draftToVintageInput(draft, existingVintage);
+        if (vintageInput) {
+          if (existingVintage) await put(`/api/vintages/${existingVintage.id}`, vintageInput);
+          else await post(`/api/wines/${existingWine.id}/vintages`, vintageInput);
+        }
+      }
+      return existingWine.id;
+    },
+    onSuccess: async (id) => {
+      showSuccess(t('import.applied'));
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['wine', id] }),
+        queryClient.invalidateQueries({ queryKey: ['wines'] }),
+        queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
+        queryClient.invalidateQueries({ queryKey: ['history'] }),
+        queryClient.invalidateQueries({ queryKey: ['dictionaries'] }),
+      ]);
+      await navigate({ to: '/wines/$wineId', params: { wineId: id } });
+    },
+    onError: (error) => showError(error, t('errors.generic')),
+  });
+
+  const startOver = () => {
+    setFiles([]);
+    setDraft(null);
+    setErrorText(null);
+    recognize.reset();
+  };
+
+  const applyDraft = async () => {
+    if (!draft) return;
+    window.sessionStorage.setItem('sw_ai_draft', JSON.stringify(draft));
+    showSuccess(t('import.result'));
+    await navigate({ to: '/wines/new', search: {} } as any);
+  };
+
+  const configured = aiSettings.data?.configured ?? false;
+  const canRecognize = (queryText.trim().length > 0 || files.length > 0) && (aiSettings.data == null || configured);
+
+  const previewName = useMemo(() => {
+    if (draft?.wine.name) return draft.wine.name;
+    return queryText.trim();
+  }, [draft, queryText]);
+
+  return (
+    <Stack gap='lg'>
+      <Stack gap={4}>
+        <Title order={2}>{t('import.title')}</Title>
+        {existingWine && <Text c='dimmed'>{t('import.editingWine', { name: existingWine.name })}</Text>}
+      </Stack>
+
+      {aiSettings.data && !configured && (
+        <Alert color='orange' title={t('settings.aiNotConfigured')}>
+          <Stack gap='sm' align='flex-start'>
+            <Text size='sm'>{t('import.needAi')}</Text>
+            <Button component={Link as any} to='/settings' variant='light'>
+              {t('import.goSettings')}
+            </Button>
+          </Stack>
+        </Alert>
+      )}
+
+      <Paper withBorder p='lg' radius='md'>
+        <Stack gap='md'>
+          <Stack gap={4}>
+            <Title order={4}>{t('import.queryLabel')}</Title>
+            <Text size='sm' c='dimmed'>
+              {t('import.queryHint')}
+            </Text>
+          </Stack>
+          <TextInput
+            placeholder={t('import.queryPlaceholder')}
+            value={queryText}
+            onChange={(event) => setQueryText(event.currentTarget.value)}
+            size='md'
+            leftSection={<Search size={18} />}
+          />
+          <Group justify='space-between' align='flex-start' wrap='wrap'>
+            <Stack gap={4}>
+              <Title order={5}>{t('import.upload')}</Title>
+              <Text size='xs' c='dimmed'>
+                {t('import.aiNote')}
+              </Text>
+            </Stack>
+            <FileButton
+              multiple
+              accept='image/*'
+              onChange={(selected) => {
+                setDraft(null);
+                setErrorText(null);
+                setFiles(selected.slice(0, 4));
+              }}
+            >
+              {(props) => (
+                <Button {...props} variant='light' leftSection={<ImageUp size={16} />}>
+                  {t('import.upload')}
+                </Button>
+              )}
+            </FileButton>
+          </Group>
+
+          {previews.length > 0 && (
+            <SimpleGrid cols={{ base: 2, sm: 4 }}>
+              {previews.map((url, index) => (
+                <Image key={url} src={url} alt={`photo ${index + 1}`} h={140} radius='sm' className='wine-photo' />
+              ))}
+            </SimpleGrid>
+          )}
+
+          {errorText && <Alert color='red'>{errorText}</Alert>}
+
+          <Group>
+            <Button
+              size='md'
+              leftSection={<Sparkles size={18} />}
+              loading={recognize.isPending}
+              disabled={!canRecognize}
+              onClick={() => {
+                if (queryText.trim().length === 0 && files.length === 0) setErrorText(t('import.needPhoto'));
+                else recognize.mutate();
+              }}
+            >
+              {t('import.analyzeButton')}
+            </Button>
+            {(files.length > 0 || draft) && (
+              <Button variant='subtle' onClick={startOver}>
+                {t('import.startOver')}
+              </Button>
+            )}
+          </Group>
+          {files.length === 0 && !draft && queryText.trim().length === 0 && (
+            <Text size='xs' c='dimmed'>
+              {t('import.needInput')}
+            </Text>
+          )}
+        </Stack>
+      </Paper>
+
+      {recognize.isPending && (
+        <>
+          <Overlay fixed zIndex={399} backgroundOpacity={0.82} blur={3} color='var(--mantine-color-body)' />
+          <Center style={{ position: 'fixed', inset: 0, zIndex: 400, pointerEvents: 'none' }}>
+            <Stack align='center' gap='md' p='md'>
+              <Loader size='xl' type='dots' />
+              <Title order={4}>{t('import.analyzing')}</Title>
+              <Text c='dimmed' ta='center' maw={420}>
+                {t('import.analyzingHint')}
+              </Text>
+            </Stack>
+          </Center>
+        </>
+      )}
+
+      {draft && (
+        <Card withBorder padding='lg' radius='md'>
+          <Stack gap='md'>
+            <Group justify='space-between' wrap='wrap'>
+              <Title order={4}>
+                {t('import.result')}: {previewName}
+              </Title>
+              <Group gap='xs' wrap='wrap'>
+                {draft.webSearchUsed ? (
+                  <Badge color='teal' variant='light'>
+                    {t('import.webUsed', { count: draft.webSources.length })}
+                  </Badge>
+                ) : (
+                  <Badge color='gray' variant='light'>
+                    {t('import.webNone')}
+                  </Badge>
+                )}
+                {draft.missingFields.length > 0 && (
+                  <Badge color='orange'>{t('import.missing', { fields: draft.missingFields.join(', ') })}</Badge>
+                )}
+              </Group>
+            </Group>
+
+            {!wineId && draft.duplicateWineId && (
+              <Alert color='orange' title={t('wineForm.duplicateTitle')}>
+                <Stack gap='xs' align='flex-start'>
+                  <Text size='sm'>{t('wineForm.duplicateText', { name: draft.duplicateWineName ?? '' })}</Text>
+                  <Button
+                    component={Link as any}
+                    to='/wines/$wineId'
+                    params={{ wineId: draft.duplicateWineId }}
+                    variant='light'
+                    size='xs'
+                  >
+                    {t('wineForm.duplicateOpen')}
+                  </Button>
+                </Stack>
+              </Alert>
+            )}
+
+            <SimpleGrid cols={{ base: 1, sm: 2 }}>
+              <Stack gap='xs'>
+                <Title order={5}>{t('wines.title')}</Title>
+                <List spacing={4} size='sm'>
+                  <List.Item>
+                    {t('wineForm.name')}: <strong>{draft.wine.name ?? '—'}</strong>
+                  </List.Item>
+                  <List.Item>
+                    {t('wineForm.type')}:{' '}
+                    <strong>{draft.wine.type ? wineTypeLabel(draft.wine.type, locale) : '—'}</strong>
+                  </List.Item>
+                  <List.Item>
+                    {t('wineForm.sweetness')}:{' '}
+                    <strong>{draft.wine.sweetness ? sweetnessLabel(draft.wine.sweetness, locale) : '—'}</strong>
+                  </List.Item>
+                  <List.Item>
+                    {t('wineForm.volumeMl')}: <strong>{draft.wine.volumeMl ?? '—'}</strong>
+                  </List.Item>
+                  <List.Item>
+                    {t('wineForm.country')}:{' '}
+                    <strong>{draft.wine.countryCode ? countryName(draft.wine.countryCode, locale) : '—'}</strong>
+                  </List.Item>
+                  <List.Item>
+                    {t('wineForm.region')}: <strong>{draft.wine.region ?? '—'}</strong>
+                  </List.Item>
+                  <List.Item>
+                    {t('wineForm.appellation')}: <strong>{draft.wine.appellation ?? '—'}</strong>
+                  </List.Item>
+                  <List.Item>
+                    {t('wineForm.grapes')}:{' '}
+                    <strong>{draft.wine.grapes.length > 0 ? draft.wine.grapes.join(', ') : '—'}</strong>
+                  </List.Item>
+                  <List.Item>
+                    {t('wineForm.foods')}:{' '}
+                    <strong>{draft.wine.foods.length > 0 ? draft.wine.foods.join(', ') : '—'}</strong>
+                  </List.Item>
+                  <List.Item>
+                    {t('wineForm.attributes')}:{' '}
+                    <strong>{draft.wine.attributes.length > 0 ? draft.wine.attributes.join(', ') : '—'}</strong>
+                  </List.Item>
+                  <List.Item>
+                    {t('wineForm.vineyards')}:{' '}
+                    <strong>{draft.wine.vineyards.length > 0 ? draft.wine.vineyards.join(', ') : '—'}</strong>
+                  </List.Item>
+                  <List.Item>
+                    {t('wineForm.sources')}:{' '}
+                    <strong>{draft.wine.boughtAt.length > 0 ? draft.wine.boughtAt.join(', ') : '—'}</strong>
+                  </List.Item>
+                  <List.Item>
+                    {t('wineForm.sourceNote')}: <strong>{draft.wine.sourceNote ?? '—'}</strong>
+                  </List.Item>
+                  <List.Item>
+                    {t('wineForm.note')}: {draft.wine.note ?? '—'}
+                  </List.Item>
+                </List>
+              </Stack>
+              <Stack gap='xs'>
+                <Title order={5}>{t('wineDetail.chooseVintage')}</Title>
+                <List spacing={4} size='sm'>
+                  <List.Item>
+                    {t('wineForm.year')}: <strong>{draft.vintage.year ?? '—'}</strong>
+                  </List.Item>
+                  <List.Item>
+                    {t('wineForm.abv')}: <strong>{draft.vintage.abv ?? '—'}</strong>
+                  </List.Item>
+                  <List.Item>
+                    {t('wineForm.barcode')}: <strong>{draft.vintage.barcode ?? '—'}</strong>
+                  </List.Item>
+                  <List.Item>
+                    {t('wineForm.price')}:{' '}
+                    <strong>
+                      {draft.vintage.price != null ? formatMoney(draft.vintage.price, user.currency, locale) : '—'}
+                    </strong>
+                  </List.Item>
+                  <List.Item>
+                    {t('wineForm.drinkUntil')}:{' '}
+                    <strong>{draft.vintage.drinkUntil ? formatDate(draft.vintage.drinkUntil, locale) : '—'}</strong>
+                  </List.Item>
+                  <List.Item>
+                    {t('wineForm.comment')}: {draft.vintage.comment ?? '—'}
+                  </List.Item>
+                  <List.Item>
+                    {t('wineForm.tastingNotes')}: {draft.vintage.tastingNotes ?? '—'}
+                  </List.Item>
+                </List>
+                {draft.webSources.length > 0 && (
+                  <Stack gap={4}>
+                    <Title order={6}>{t('import.sources')}</Title>
+                    <List spacing={2} size='xs'>
+                      {draft.webSources.map((source) => (
+                        <List.Item key={source.url}>
+                          <Anchor href={source.url} target='_blank' rel='noopener noreferrer' size='xs'>
+                            {source.title}
+                          </Anchor>
+                        </List.Item>
+                      ))}
+                    </List>
+                  </Stack>
+                )}
+              </Stack>
+            </SimpleGrid>
+
+            <Alert variant='light' color='gray'>
+              {t('import.resultHint')}
+            </Alert>
+
+            <Group>
+              {existingWine ? (
+                <Button loading={applyToWine.isPending} onClick={() => applyToWine.mutate()}>
+                  {t('import.applyToWine')}
+                </Button>
+              ) : (
+                <Button onClick={() => void applyDraft()}>{t('import.use')}</Button>
+              )}
+              <Button variant='subtle' onClick={startOver}>
+                {t('import.startOver')}
+              </Button>
+            </Group>
+          </Stack>
+        </Card>
+      )}
+    </Stack>
+  );
+}
