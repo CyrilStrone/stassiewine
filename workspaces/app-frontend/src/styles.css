@@ -14,6 +14,22 @@ a {
   color: inherit;
 }
 
+/* Mantine input size "sm" is 14px, which is below iOS Safari's 16px threshold and triggers
+   auto-zoom on focus. Every editable control on the site uses 16px regardless of size prop. */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+textarea,
+select,
+.mantine-Input-input,
+.mantine-Textarea-input,
+.mantine-Select-input,
+.mantine-Autocomplete-input,
+.mantine-TagsInput-input,
+.mantine-DateInput-input,
+.mantine-NumberInput-input,
+.mantine-PasswordInput-input {
+  font-size: 16px !important;
+}
+
 .wine-photo {
   object-fit: cover;
   width: 100%;
