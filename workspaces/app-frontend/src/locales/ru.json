@@ -36,6 +36,7 @@
   "bottleDialog.cellOptional": "Ячейка (необязательно)",
   "bottleDialog.moveSuccess": "Бутылка перемещена",
   "bottleDialog.openedSuccess": "Бутылка открыта",
+  "bottleDialog.willAddTo": "Бутылка будет добавлена к винтажу {year}",
   "bottleDialog.source": "Где куплено",
   "bottleDialog.sourceNote": "Заметка о покупке",
   "common.more": "Подробнее",

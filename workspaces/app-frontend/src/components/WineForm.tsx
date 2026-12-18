@@ -176,8 +176,10 @@ export function WineForm({
     },
   });
 
-  const namesFor = (kind: string) =>
-    (dictionaries.data ?? []).filter((item) => item.kind === kind).map((item) => item.name);
+  const namesFor = (kind: string) => {
+    const names = (dictionaries.data ?? []).filter((item) => item.kind === kind).map((item) => item.name);
+    return [...new Set(names)];
+  };
 
   const steps =
     mode === 'create'

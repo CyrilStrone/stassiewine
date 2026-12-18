@@ -576,7 +576,8 @@ function AddBottleToCellModal({ opened, shelfId, cell, onClose, onDone }: AddBot
     enabled: opened && mode === 'new',
     staleTime: 60_000,
   });
-  const sourceOptions = (dictionaries.data ?? []).filter((item) => item.kind === 'source').map((item) => item.name);
+  const sourceNames = (dictionaries.data ?? []).filter((item) => item.kind === 'source').map((item) => item.name);
+  const sourceOptions = [...new Map(sourceNames.map((name) => [name.toLocaleLowerCase(), name])).values()];
   const wines = useQuery({
     queryKey: ['wines', 'for-cell'],
     queryFn: () => get<{ items: WineListItem[] }>('/api/wines').then((result) => result.items),

@@ -5,7 +5,7 @@ import Database from 'better-sqlite3';
 
 export type Db = Database.Database;
 
-const MIGRATIONS: Array<{ id: string; sql: string }> = [
+const MIGRATIONS: Array<{ id: string; sql: string; run?: (db: Db) => void }> = [
   {
     id: '001_init',
     sql: `
@@ -235,6 +235,46 @@ WHERE b.source IS NOT NULL AND trim(b.source) != '';
 DELETE FROM dictionaries WHERE kind = 'volume';
 `,
   },
+  {
+    id: '005_dedupe_dictionary_norms',
+    sql: '',
+    run(db) {
+      // SQLite lower() не понижает регистр кириллицы, поэтому миграция 003 могла
+      // создать дубликат справочника источника. Нормализуем name_norm в JS и склеиваем дубли.
+      const normalize = (value: string) => value.trim().toLowerCase().replace(/\s+/g, ' ');
+      const rows = db
+        .prepare('SELECT id, user_id, kind, name, name_norm FROM dictionaries ORDER BY rowid')
+        .all() as Array<{ id: string; user_id: string; kind: string; name: string; name_norm: string }>;
+      const groups = new Map<string, typeof rows>();
+      for (const row of rows) {
+        const key = `${row.user_id}\u0000${row.kind}\u0000${normalize(row.name)}`;
+        const list = groups.get(key) ?? [];
+        list.push(row);
+        groups.set(key, list);
+      }
+      for (const group of groups.values()) {
+        const keep = group.find((row) => row.name_norm === normalize(row.name)) ?? group[0];
+        const norm = normalize(keep.name);
+        if (keep.name_norm !== norm) {
+          db.prepare('UPDATE dictionaries SET name_norm = ? WHERE id = ?').run(norm, keep.id);
+        }
+        for (const duplicate of group) {
+          if (duplicate.id === keep.id) continue;
+          db.prepare(
+            `INSERT OR IGNORE INTO wine_dictionary_links (wine_id, dictionary_id)
+             SELECT wine_id, ? FROM wine_dictionary_links WHERE dictionary_id = ?`,
+          ).run(keep.id, duplicate.id);
+          db.prepare('DELETE FROM wine_dictionary_links WHERE dictionary_id = ?').run(duplicate.id);
+          db.prepare(
+            `INSERT OR IGNORE INTO bottle_dictionary_links (bottle_id, dictionary_id)
+             SELECT bottle_id, ? FROM bottle_dictionary_links WHERE dictionary_id = ?`,
+          ).run(keep.id, duplicate.id);
+          db.prepare('DELETE FROM bottle_dictionary_links WHERE dictionary_id = ?').run(duplicate.id);
+          db.prepare('DELETE FROM dictionaries WHERE id = ?').run(duplicate.id);
+        }
+      }
+    },
+  },
 ];
 
 export function openDatabase(databasePath: string): Db {
@@ -262,7 +302,8 @@ export function migrate(db: Db): void {
   for (const migration of MIGRATIONS) {
     if (applied.has(migration.id)) continue;
     db.transaction(() => {
-      db.exec(migration.sql);
+      if (migration.sql) db.exec(migration.sql);
+      migration.run?.(db);
       insert.run(migration.id, new Date().toISOString());
     })();
   }

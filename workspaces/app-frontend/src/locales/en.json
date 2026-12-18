@@ -36,6 +36,7 @@
   "bottleDialog.cellOptional": "Cell (optional)",
   "bottleDialog.moveSuccess": "Bottle moved",
   "bottleDialog.openedSuccess": "Bottle opened",
+  "bottleDialog.willAddTo": "The bottle will be added to vintage {year}",
   "bottleDialog.source": "Where bought",
   "bottleDialog.sourceNote": "Purchase note",
   "common.more": "Details",

@@ -29,7 +29,8 @@ function useSourceDictionary(enabled: boolean): string[] {
     enabled,
     staleTime: 60_000,
   });
-  return (dictionaries.data ?? []).filter((item) => item.kind === 'source').map((item) => item.name);
+  const names = (dictionaries.data ?? []).filter((item) => item.kind === 'source').map((item) => item.name);
+  return [...new Map(names.map((name) => [name.toLocaleLowerCase(), name])).values()];
 }
 
 interface AddProps {
@@ -159,6 +160,8 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
   };
 
   const noVintages = wine.vintages.length === 0;
+  const activeVintageId = mode === 'single' ? singleForm.values.vintageId : bulkForm.values.vintageId;
+  const activeVintage = wine.vintages.find((vintage) => vintage.id === activeVintageId);
 
   return (
     <Modal
@@ -168,6 +171,14 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
       size='lg'
     >
       <Stack>
+        <Stack gap={2}>
+          <Text fw={600}>{wine.name}</Text>
+          {activeVintage && (
+            <Text size='sm' c='dimmed'>
+              {t('bottleDialog.willAddTo', { year: activeVintage.year })}
+            </Text>
+          )}
+        </Stack>
         {noVintages ? (
           <Alert color='orange'>{t('wineDetail.noVintagesToAdd')}</Alert>
         ) : (
@@ -302,7 +313,11 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
               <Button variant='default' onClick={onClose}>
                 {t('common.cancel')}
               </Button>
-              <Button loading={saveSingle.isPending || saveBulk.isPending} onClick={submit}>
+              <Button
+                loading={saveSingle.isPending || saveBulk.isPending}
+                disabled={mode === 'single' ? !singleForm.values.vintageId : !bulkForm.values.vintageId}
+                onClick={submit}
+              >
                 {t('common.add')}
               </Button>
             </Group>

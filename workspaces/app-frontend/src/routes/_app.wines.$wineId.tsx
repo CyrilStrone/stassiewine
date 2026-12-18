@@ -577,18 +577,6 @@ function WineDetailPage() {
                 </Button>
               ),
             },
-            {
-              key: 'add-bottle',
-              node: (
-                <Button
-                  variant='light'
-                  leftSection={<Plus size={16} />}
-                  onClick={() => setAddBottle({ opened: true, vintageId: null })}
-                >
-                  {t('wineDetail.addBottle')}
-                </Button>
-              ),
-            },
           ]}
         />
       </Group>
