@@ -336,7 +336,7 @@ export function openBottle(db: Db, userId: string, bottleId: string, input: Open
     ).run(openedAt, input.reason, drinkBy, now, bottleId);
     recordEvent(db, userId, 'bottle_opened', {
       ...eventContextFor(row),
-      note: input.reason ? `${input.reason} (допить до ${drinkBy})` : `Допить до ${drinkBy}`,
+      note: input.reason ? `${input.reason} (выпить до ${drinkBy})` : `Выпить до ${drinkBy}`,
     });
   })();
   return mapBottle(getBottleContext(db, userId, bottleId));

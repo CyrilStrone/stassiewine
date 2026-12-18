@@ -305,6 +305,13 @@ CREATE TABLE IF NOT EXISTS app_settings (
 ALTER TABLE users ADD COLUMN theme_preset TEXT NOT NULL DEFAULT 'classic';
 `,
   },
+  {
+    id: '008_unify_deadline_wording',
+    sql: `
+UPDATE history_events SET note = replace(note, 'Допить до ', 'Выпить до ') WHERE note LIKE 'Допить до %';
+UPDATE history_events SET note = replace(note, '(допить до ', '(выпить до ') WHERE note LIKE '%(допить до %';
+`,
+  },
 ];
 
 export function openDatabase(databasePath: string): Db {
