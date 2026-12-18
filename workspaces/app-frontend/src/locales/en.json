@@ -271,6 +271,7 @@
   "shelves.bottleMoved": "Bottle moved",
   "shelves.bottleAdded": "Bottle added",
   "shelves.emptyShelf": "This shelf has no bottles yet.",
+  "shelves.scrollHint": "Swipe the table sideways to see all cells",
   "shelves.labelsHint": "Comma-separated or one per line; empty labels fall back to numbers.",
   "shelves.noShelves": "No shelves yet. Create the first one.",
   "history.title": "History",

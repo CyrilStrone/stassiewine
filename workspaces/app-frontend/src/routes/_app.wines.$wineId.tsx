@@ -1,11 +1,13 @@
 import {
   ActionIcon,
   Alert,
+  AspectRatio,
   Badge,
   Button,
   Card,
   Divider,
   FileButton,
+  Grid,
   Group,
   Image,
   Loader,
@@ -15,16 +17,19 @@ import {
   Stack,
   Text,
   Textarea,
+  ThemeIcon,
   Title,
-  Tooltip,
 } from '@mantine/core';
 import { modals } from '@mantine/modals';
 import { type Currency, PHOTO_KIND_LABELS, PHOTO_KINDS, type PhotoKind } from '@stassiewine/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
+import { ActionBar } from '../components/ActionBar';
 import { AddBottleModal, MoveBottleModal, OpenBottleModal } from '../components/BottleDialogs';
-import { Bot, ImagePlus, Pencil, Plus, Sparkles, Trash2 } from '../components/ui/icon';
+import { InfoTile } from '../components/InfoTile';
+import { PageHeader } from '../components/PageHeader';
+import { Bot, ImagePlus, Pencil, Plus, Sparkles, Trash2, Wine } from '../components/ui/icon';
 import { VintageModal } from '../components/VintageModal';
 import { WineForm } from '../components/WineForm';
 import { ApiError, api, del, get, patch, post, put } from '../lib/api';
@@ -234,210 +239,280 @@ function WineDetailPage() {
 
   return (
     <Stack gap='lg'>
-      <Group justify='space-between' align='flex-start' wrap='wrap'>
-        <Stack gap={4}>
-          <Button component={Link as any} to='/wines' variant='subtle' size='xs' w='fit-content' px={0}>
-            {t('common.back')}
-          </Button>
-          <Title order={2}>{wine.name}</Title>
-          <Group gap={6} wrap='wrap'>
-            <Badge variant='light'>{wineTypeLabel(wine.type, locale)}</Badge>
-            <Badge variant='outline'>{sweetnessLabel(wine.sweetness, locale)}</Badge>
-            {wine.volumeMl && <Badge variant='outline'>{wine.volumeMl} ml</Badge>}
-            {wine.countryCode && <Badge variant='outline'>{countryName(wine.countryCode, locale)}</Badge>}
-            {wine.regionName && <Badge variant='outline'>{wine.regionName}</Badge>}
-            {wine.appellationName && <Badge variant='outline'>{wine.appellationName}</Badge>}
-          </Group>
-        </Stack>
-        <Group gap='xs'>
-          <Button
-            component={Link as any}
-            to='/import'
-            search={{ wineId: wine.id }}
-            variant='light'
-            leftSection={<Sparkles size={16} />}
-          >
-            {t('wineDetail.aiFill')}
-          </Button>
-          <Button variant='light' leftSection={<Pencil size={16} />} onClick={() => setEditOpened(true)}>
-            {t('common.edit')}
-          </Button>
-          <Button
-            color='red'
-            variant='light'
-            leftSection={<Trash2 size={16} />}
-            onClick={confirmDeleteWine}
-            loading={deleteWine.isPending}
-          >
-            {t('wineDetail.deleteWine')}
-          </Button>
-        </Group>
+      <PageHeader
+        title={wine.name}
+        back={{ to: '/wines', label: t('common.back') }}
+        actions={[
+          {
+            key: 'edit',
+            primary: true,
+            node: (
+              <Button variant='light' leftSection={<Pencil size={16} />} onClick={() => setEditOpened(true)}>
+                {t('common.edit')}
+              </Button>
+            ),
+          },
+          {
+            key: 'ai',
+            node: (
+              <Button
+                component={Link as any}
+                to='/import'
+                search={{ wineId: wine.id }}
+                variant='light'
+                leftSection={<Sparkles size={16} />}
+              >
+                {t('wineDetail.aiFill')}
+              </Button>
+            ),
+          },
+          {
+            key: 'delete',
+            node: (
+              <Button
+                color='red'
+                variant='light'
+                leftSection={<Trash2 size={16} />}
+                onClick={confirmDeleteWine}
+                loading={deleteWine.isPending}
+              >
+                {t('wineDetail.deleteWine')}
+              </Button>
+            ),
+          },
+        ]}
+      />
+
+      <Group gap={6} wrap='wrap'>
+        <Badge variant='light' tt='none'>
+          {wineTypeLabel(wine.type, locale)}
+        </Badge>
+        <Badge variant='outline' tt='none'>
+          {sweetnessLabel(wine.sweetness, locale)}
+        </Badge>
+        {wine.volumeMl && (
+          <Badge variant='outline' tt='none'>
+            {wine.volumeMl} ml
+          </Badge>
+        )}
+        {wine.countryCode && (
+          <Badge variant='outline' tt='none'>
+            {countryName(wine.countryCode, locale)}
+          </Badge>
+        )}
+        {wine.regionName && (
+          <Badge variant='outline' tt='none'>
+            {wine.regionName}
+          </Badge>
+        )}
+        {wine.appellationName && (
+          <Badge variant='outline' tt='none'>
+            {wine.appellationName}
+          </Badge>
+        )}
       </Group>
 
-      <SimpleGrid cols={{ base: 1, md: 2 }} style={{ alignItems: 'flex-start' }}>
-        <Card withBorder padding='lg' radius='md'>
-          <Stack gap='sm'>
-            <Title order={4}>{t('common.more')}</Title>
-            {wine.grapes.length > 0 && (
-              <Group gap={6}>
-                <Text size='sm' fw={600}>
-                  {t('wineForm.grapes')}:
-                </Text>
-                {wine.grapes.map((grape) => (
-                  <Badge key={grape} variant='light'>
-                    {grape}
-                  </Badge>
-                ))}
-              </Group>
-            )}
-            {wine.foods.length > 0 && (
-              <Group gap={6}>
-                <Text size='sm' fw={600}>
-                  {t('wineForm.foods')}:
-                </Text>
-                {wine.foods.map((food) => (
-                  <Badge key={food} variant='light' color='teal'>
-                    {food}
-                  </Badge>
-                ))}
-              </Group>
-            )}
-            {wine.attributes.length > 0 && (
-              <Group gap={6}>
-                <Text size='sm' fw={600}>
-                  {t('wineForm.attributes')}:
-                </Text>
-                {wine.attributes.map((attribute) => (
-                  <Badge key={attribute} variant='outline'>
-                    {attribute}
-                  </Badge>
-                ))}
-              </Group>
-            )}
-            {wine.sources.length > 0 && (
-              <Group gap={6}>
-                <Text size='sm' fw={600}>
-                  {t('wineForm.sources')}:
-                </Text>
-                {wine.sources.map((source) => (
-                  <Badge key={source} variant='outline' color='grape'>
-                    {source}
-                  </Badge>
-                ))}
-              </Group>
-            )}
-            {wine.vineyards.length > 0 && (
-              <Group gap={6}>
-                <Text size='sm' fw={600}>
-                  {t('wineForm.vineyards')}:
-                </Text>
-                {wine.vineyards.map((vineyard) => (
-                  <Badge key={vineyard} variant='outline' color='green'>
-                    {vineyard}
-                  </Badge>
-                ))}
-              </Group>
-            )}
-            {wine.sourceNote && (
-              <Stack gap={2}>
-                <Text size='sm' fw={600}>
-                  {t('wineForm.sourceNote')}
-                </Text>
-                <Text size='sm'>{wine.sourceNote}</Text>
-              </Stack>
-            )}
-            {wine.note && (
-              <Stack gap={2}>
-                <Text size='sm' fw={600}>
-                  {t('wineForm.note')}
-                </Text>
-                <Text size='sm'>{wine.note}</Text>
-              </Stack>
-            )}
-            <Divider />
-            <SimpleGrid cols={3}>
-              <Stack gap={0}>
-                <Text size='xs' c='dimmed'>
-                  {t('wineDetail.totalBottles')}
-                </Text>
-                <Text fw={700}>{wine.inStock}</Text>
-              </Stack>
-              <Stack gap={0}>
-                <Text size='xs' c='dimmed'>
-                  {t('wines.rating')}
-                </Text>
-                <Text fw={700}>{wine.avgRating != null ? formatNumber(wine.avgRating, locale) : '—'}</Text>
-              </Stack>
-              <Stack gap={0}>
-                <Text size='xs' c='dimmed'>
-                  {t('wines.avgPrice')}
-                </Text>
-                <Text fw={700}>{wine.avgPrice != null ? formatMoney(wine.avgPrice, user.currency, locale) : '—'}</Text>
-              </Stack>
-            </SimpleGrid>
-          </Stack>
-        </Card>
-
-        <Card withBorder padding='lg' radius='md'>
-          <Stack gap='sm'>
-            <Group justify='space-between'>
-              <Title order={4}>{t('wineDetail.addPhotos')}</Title>
-              {wine.photos.length > 0 && <Badge variant='light'>{wine.photos.length}</Badge>}
-            </Group>
-            <Group align='flex-end' wrap='wrap'>
-              <Select
-                label={t('wineDetail.photoKind')}
-                data={winePhotoKinds.map((kind) => ({ value: kind, label: PHOTO_KIND_LABELS[kind] }))}
-                value={photoKind}
-                onChange={(value) => value && setPhotoKind(value as PhotoKind)}
-                allowDeselect={false}
-                w={220}
-              />
-              <FileButton multiple accept='image/*' onChange={(files) => void uploadPhotos(files, { wine: true })}>
-                {(props) => (
-                  <Button {...props} variant='light' leftSection={<ImagePlus size={16} />} loading={uploading}>
-                    {uploading ? t('wineDetail.uploading') : t('wineDetail.addPhotos')}
-                  </Button>
-                )}
-              </FileButton>
-            </Group>
-            {wine.photos.length > 0 ? (
-              <SimpleGrid cols={{ base: 2, sm: 4 }}>
-                {wine.photos.map((photo) => (
-                  <Card key={photo.id} withBorder padding={4} radius='sm'>
-                    <Image src={photo.thumbUrl} alt={photo.kind} h={100} className='wine-photo' />
-                    <Group justify='space-between' mt={4} gap={2}>
-                      <Text size='xs' c='dimmed' lineClamp={1}>
-                        {PHOTO_KIND_LABELS[photo.kind]}
-                      </Text>
-                      <ActionIcon
-                        size='xs'
-                        color='red'
-                        variant='subtle'
-                        onClick={() => deletePhoto.mutate(photo.id)}
-                        aria-label={t('common.delete')}
-                      >
-                        <Trash2 size={12} />
-                      </ActionIcon>
-                    </Group>
-                  </Card>
-                ))}
+      <Grid gap='md' align='stretch'>
+        <Grid.Col span={{ base: 12, md: 7 }}>
+          <Card withBorder p={{ base: 'md', sm: 'lg' }} radius='md' h='100%'>
+            <Stack gap='sm'>
+              <Title order={4}>{t('common.more')}</Title>
+              {wine.grapes.length > 0 && (
+                <Stack gap={4}>
+                  <Text size='xs' c='dimmed' fw={600}>
+                    {t('wineForm.grapes')}
+                  </Text>
+                  <Group gap={6} wrap='wrap'>
+                    {wine.grapes.map((grape) => (
+                      <Badge key={grape} variant='light' tt='none'>
+                        {grape}
+                      </Badge>
+                    ))}
+                  </Group>
+                </Stack>
+              )}
+              {wine.foods.length > 0 && (
+                <Stack gap={4}>
+                  <Text size='xs' c='dimmed' fw={600}>
+                    {t('wineForm.foods')}
+                  </Text>
+                  <Group gap={6} wrap='wrap'>
+                    {wine.foods.map((food) => (
+                      <Badge key={food} variant='light' color='teal' tt='none'>
+                        {food}
+                      </Badge>
+                    ))}
+                  </Group>
+                </Stack>
+              )}
+              {wine.attributes.length > 0 && (
+                <Stack gap={4}>
+                  <Text size='xs' c='dimmed' fw={600}>
+                    {t('wineForm.attributes')}
+                  </Text>
+                  <Group gap={6} wrap='wrap'>
+                    {wine.attributes.map((attribute) => (
+                      <Badge key={attribute} variant='outline' tt='none'>
+                        {attribute}
+                      </Badge>
+                    ))}
+                  </Group>
+                </Stack>
+              )}
+              {wine.sources.length > 0 && (
+                <Stack gap={4}>
+                  <Text size='xs' c='dimmed' fw={600}>
+                    {t('wineForm.sources')}
+                  </Text>
+                  <Group gap={6} wrap='wrap'>
+                    {wine.sources.map((source) => (
+                      <Badge key={source} variant='outline' color='grape' tt='none'>
+                        {source}
+                      </Badge>
+                    ))}
+                  </Group>
+                </Stack>
+              )}
+              {wine.vineyards.length > 0 && (
+                <Stack gap={4}>
+                  <Text size='xs' c='dimmed' fw={600}>
+                    {t('wineForm.vineyards')}
+                  </Text>
+                  <Group gap={6} wrap='wrap'>
+                    {wine.vineyards.map((vineyard) => (
+                      <Badge key={vineyard} variant='outline' color='green' tt='none'>
+                        {vineyard}
+                      </Badge>
+                    ))}
+                  </Group>
+                </Stack>
+              )}
+              {wine.sourceNote && (
+                <Stack gap={2}>
+                  <Text size='xs' c='dimmed' fw={600}>
+                    {t('wineForm.sourceNote')}
+                  </Text>
+                  <Text size='sm'>{wine.sourceNote}</Text>
+                </Stack>
+              )}
+              {wine.note && (
+                <Stack gap={2}>
+                  <Text size='xs' c='dimmed' fw={600}>
+                    {t('wineForm.note')}
+                  </Text>
+                  <Text size='sm'>{wine.note}</Text>
+                </Stack>
+              )}
+              <Divider mt='xs' />
+              <SimpleGrid cols={3} spacing='sm'>
+                <InfoTile label={t('wineDetail.totalBottles')} value={wine.inStock} />
+                <InfoTile
+                  label={t('wines.rating')}
+                  value={wine.avgRating != null ? formatNumber(wine.avgRating, locale) : '—'}
+                />
+                <InfoTile
+                  label={t('wines.avgPrice')}
+                  value={wine.avgPrice != null ? formatMoney(wine.avgPrice, user.currency, locale) : '—'}
+                />
               </SimpleGrid>
-            ) : (
-              <Text size='sm' c='dimmed'>
-                {t('wineForm.photosHint')}
-              </Text>
-            )}
-          </Stack>
-        </Card>
-      </SimpleGrid>
+            </Stack>
+          </Card>
+        </Grid.Col>
 
-      <Card withBorder padding='lg' radius='md'>
+        <Grid.Col span={{ base: 12, md: 5 }}>
+          <Card withBorder p={{ base: 'md', sm: 'lg' }} radius='md' h='100%'>
+            <Stack gap='sm'>
+              <Group justify='space-between' align='center'>
+                <Title order={4}>{t('wineDetail.addPhotos')}</Title>
+                {wine.photos.length > 0 && (
+                  <Badge variant='light' tt='none'>
+                    {wine.photos.length}
+                  </Badge>
+                )}
+              </Group>
+              <SimpleGrid cols={{ base: 1, xs: 2 }} spacing='xs'>
+                <Select
+                  label={t('wineDetail.photoKind')}
+                  data={winePhotoKinds.map((kind) => ({ value: kind, label: PHOTO_KIND_LABELS[kind] }))}
+                  value={photoKind}
+                  onChange={(value) => value && setPhotoKind(value as PhotoKind)}
+                  allowDeselect={false}
+                />
+                <FileButton multiple accept='image/*' onChange={(files) => void uploadPhotos(files, { wine: true })}>
+                  {(props) => (
+                    <Button
+                      {...props}
+                      variant='light'
+                      leftSection={<ImagePlus size={16} />}
+                      loading={uploading}
+                      style={{ alignSelf: 'flex-end' }}
+                      fullWidth
+                    >
+                      {uploading ? t('wineDetail.uploading') : t('wineDetail.addPhotos')}
+                    </Button>
+                  )}
+                </FileButton>
+              </SimpleGrid>
+              {wine.photos.length > 0 ? (
+                <SimpleGrid cols={{ base: 3, sm: 4 }} spacing='xs'>
+                  {wine.photos.map((photo) => (
+                    <Card key={photo.id} withBorder padding={4} radius='sm'>
+                      <AspectRatio ratio={1}>
+                        <Image src={photo.thumbUrl} alt={photo.kind} className='wine-photo' />
+                      </AspectRatio>
+                      <Group justify='space-between' mt={4} gap={2} wrap='nowrap'>
+                        <Text size='xs' c='dimmed' lineClamp={1}>
+                          {PHOTO_KIND_LABELS[photo.kind]}
+                        </Text>
+                        <ActionIcon
+                          size='xs'
+                          color='red'
+                          variant='subtle'
+                          onClick={() => deletePhoto.mutate(photo.id)}
+                          aria-label={t('common.delete')}
+                        >
+                          <Trash2 size={12} />
+                        </ActionIcon>
+                      </Group>
+                    </Card>
+                  ))}
+                </SimpleGrid>
+              ) : (
+                <Paper
+                  withBorder
+                  p='lg'
+                  radius='sm'
+                  style={{
+                    borderStyle: 'dashed',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flex: 1,
+                    minHeight: 120,
+                  }}
+                >
+                  <Stack align='center' gap='xs'>
+                    <ThemeIcon variant='light' size='xl' radius='xl'>
+                      <ImagePlus size={22} />
+                    </ThemeIcon>
+                    <Text size='xs' c='dimmed' ta='center' maw={260}>
+                      {t('wineForm.photosHint')}
+                    </Text>
+                  </Stack>
+                </Paper>
+              )}
+            </Stack>
+          </Card>
+        </Grid.Col>
+      </Grid>
+
+      <Card withBorder p={{ base: 'md', sm: 'lg' }} radius='md'>
         <Stack gap='sm'>
-          <Group justify='space-between' wrap='wrap'>
-            <Title order={4}>
-              {t('wineDetail.foodSuggestions')} <Bot size={18} style={{ verticalAlign: 'middle' }} />
-            </Title>
+          <Group justify='space-between' align='flex-start' wrap='wrap' gap='sm'>
+            <Group gap='xs' align='center'>
+              <Bot size={18} />
+              <Title order={4}>{t('wineDetail.foodSuggestions')}</Title>
+            </Group>
             <AiPairingsButton wineId={wine.id} onDone={() => void refresh()} />
           </Group>
           {wine.foodSuggestions.length === 0 ? (
@@ -445,53 +520,68 @@ function WineDetailPage() {
               {t('wineDetail.generatePairings')}
             </Text>
           ) : (
-            <Group gap='xs'>
+            <Stack gap='xs'>
               {wine.foodSuggestions.map((suggestion) => (
-                <Group
-                  key={suggestion.id}
-                  gap={4}
-                  wrap='nowrap'
-                  p={4}
-                  style={{ border: '1px solid var(--mantine-color-default-border)', borderRadius: 8 }}
-                >
-                  <Text size='sm'>{suggestion.name}</Text>
-                  <Button
-                    size='compact-xs'
-                    variant='light'
-                    color='teal'
-                    onClick={() => acceptSuggestion(suggestion.id, refresh, t, showError)}
-                  >
-                    {t('wineDetail.acceptPairing')}
-                  </Button>
-                  <Button
-                    size='compact-xs'
-                    variant='subtle'
-                    color='red'
-                    onClick={() => removeSuggestion(suggestion.id, refresh, showError, t)}
-                  >
-                    {t('wineDetail.removePairing')}
-                  </Button>
-                </Group>
+                <Paper key={suggestion.id} withBorder p='xs' radius='sm'>
+                  <Group justify='space-between' align='center' wrap='wrap' gap='xs'>
+                    <Text size='sm' fw={600} style={{ flex: '1 1 140px' }}>
+                      {suggestion.name}
+                    </Text>
+                    <SimpleGrid cols={2} spacing={6} style={{ flex: '1 1 200px', maxWidth: 260 }}>
+                      <Button
+                        size='compact-xs'
+                        variant='light'
+                        color='teal'
+                        onClick={() => acceptSuggestion(suggestion.id, refresh, t, showError)}
+                      >
+                        {t('wineDetail.acceptPairing')}
+                      </Button>
+                      <Button
+                        size='compact-xs'
+                        variant='subtle'
+                        color='red'
+                        onClick={() => removeSuggestion(suggestion.id, refresh, showError, t)}
+                      >
+                        {t('wineDetail.removePairing')}
+                      </Button>
+                    </SimpleGrid>
+                  </Group>
+                </Paper>
               ))}
-            </Group>
+            </Stack>
           )}
         </Stack>
       </Card>
 
-      <Group justify='space-between' align='center' wrap='wrap'>
+      <Group justify='space-between' align='center' wrap='wrap' gap='sm'>
         <Title order={3}>{t('wines.vintages')}</Title>
-        <Group gap='xs'>
-          <Button
-            variant='light'
-            leftSection={<Plus size={16} />}
-            onClick={() => setAddBottle({ opened: true, vintageId: null })}
-          >
-            {t('wineDetail.addBottle')}
-          </Button>
-          <Button leftSection={<Plus size={16} />} onClick={() => setVintageModal({ opened: true, vintage: null })}>
-            {t('wineDetail.addVintage')}
-          </Button>
-        </Group>
+        <ActionBar
+          items={[
+            {
+              key: 'add-vintage',
+              node: (
+                <Button
+                  leftSection={<Plus size={16} />}
+                  onClick={() => setVintageModal({ opened: true, vintage: null })}
+                >
+                  {t('wineDetail.addVintage')}
+                </Button>
+              ),
+            },
+            {
+              key: 'add-bottle',
+              node: (
+                <Button
+                  variant='light'
+                  leftSection={<Plus size={16} />}
+                  onClick={() => setAddBottle({ opened: true, vintageId: null })}
+                >
+                  {t('wineDetail.addBottle')}
+                </Button>
+              ),
+            },
+          ]}
+        />
       </Group>
 
       {wine.vintages.length === 0 ? (
@@ -501,6 +591,8 @@ function WineDetailPage() {
           <VintageCard
             key={vintage.id}
             vintage={vintage}
+            wineId={wine.id}
+            currency={user.currency}
             onEdit={() => setVintageModal({ opened: true, vintage })}
             onDelete={() => confirmDeleteVintage(vintage)}
             onAddBottle={() => setAddBottle({ opened: true, vintageId: vintage.id })}
@@ -512,16 +604,14 @@ function WineDetailPage() {
             onUploadPhotos={(files) => void uploadPhotos(files, { vintageId: vintage.id })}
             onDeletePhoto={(photoId) => deletePhoto.mutate(photoId)}
             onRefresh={() => void refresh()}
-            wineId={wine.id}
-            currency={user.currency}
           />
         ))
       )}
 
       {editOpened && (
-        <Paper withBorder p='lg' radius='md'>
+        <Paper withBorder p={{ base: 'md', sm: 'lg' }} radius='md'>
           <Stack>
-            <Group justify='space-between'>
+            <Group justify='space-between' align='center'>
               <Title order={4}>{t('wineForm.editTitle')}</Title>
               <Button variant='subtle' onClick={() => setEditOpened(false)}>
                 {t('common.cancel')}
@@ -633,6 +723,7 @@ function AiPairingsButton({ wineId, onDone }: { wineId: string; onDone: () => vo
       leftSection={<Sparkles size={16} />}
       loading={generate.isPending}
       onClick={() => generate.mutate()}
+      w={{ base: '100%', xs: 'auto' }}
     >
       {t('wineDetail.generatePairings')}
     </Button>
@@ -679,70 +770,73 @@ function VintageCard(props: VintageCardProps) {
   );
 
   return (
-    <Card withBorder padding='lg' radius='md'>
+    <Card withBorder p={{ base: 'md', sm: 'lg' }} radius='md'>
       <Stack gap='md'>
-        <Group justify='space-between' align='flex-start' wrap='wrap'>
-          <Stack gap={4}>
-            <Group gap='xs' wrap='wrap'>
-              <Title order={4}>{t('wineDetail.vintage', { year: vintage.year })}</Title>
-              <Badge color={vintage.inStock > 0 ? 'teal' : 'gray'} variant='light'>
-                {t('wines.stock', { count: vintage.inStock })}
+        <Stack gap='sm'>
+          <Group gap='xs' wrap='wrap' align='center'>
+            <Title order={4}>{t('wineDetail.vintage', { year: vintage.year })}</Title>
+            <Badge color={vintage.inStock > 0 ? 'teal' : 'gray'} variant='light' tt='none'>
+              {t('wines.stock', { count: vintage.inStock })}
+            </Badge>
+            {vintage.openedCount > 0 && (
+              <Badge color='orange' variant='light' tt='none'>
+                {t('wines.opened', { count: vintage.openedCount })}
               </Badge>
-              {vintage.openedCount > 0 && (
-                <Badge color='orange' variant='light'>
-                  {t('wines.opened', { count: vintage.openedCount })}
-                </Badge>
-              )}
-            </Group>
-            <Group gap='md' wrap='wrap'>
-              {vintage.abv != null && (
-                <Text size='sm'>
-                  {t('wineForm.abv')}: <strong>{formatNumber(vintage.abv, locale)}%</strong>
-                </Text>
-              )}
-              {vintage.barcode && (
-                <Text size='sm'>
-                  {t('wineDetail.barcode')}: <strong>{vintage.barcode}</strong>
-                </Text>
-              )}
-              {vintage.price != null && (
-                <Text size='sm'>
-                  {t('wineDetail.price')}: <strong>{formatMoney(vintage.price, currency, locale)}</strong>
-                </Text>
-              )}
-              {vintage.avgPrice != null && (
-                <Text size='sm'>
-                  {t('wines.avgPrice')}: <strong>{formatMoney(vintage.avgPrice, currency, locale)}</strong>
-                </Text>
-              )}
-              {vintage.drinkUntil && (
-                <Text size='sm'>
-                  {t('wineDetail.drinkUntil')}: <strong>{formatDate(vintage.drinkUntil, locale)}</strong>
-                </Text>
-              )}
-              {vintage.rating != null && (
-                <Text size='sm'>
-                  {t('wineDetail.rating')}: <strong>{formatNumber(vintage.rating, locale)}/10</strong>
-                </Text>
-              )}
-            </Group>
-          </Stack>
-          <Group gap='xs'>
-            <Button variant='light' size='xs' leftSection={<Plus size={14} />} onClick={onAddBottle}>
-              {t('wineDetail.addBottle')}
-            </Button>
-            <Button variant='default' size='xs' leftSection={<Pencil size={14} />} onClick={onEdit}>
-              {t('common.edit')}
-            </Button>
-            <Button variant='light' color='red' size='xs' leftSection={<Trash2 size={14} />} onClick={onDelete}>
-              {t('common.delete')}
-            </Button>
+            )}
           </Group>
-        </Group>
+          <ActionBar
+            items={[
+              {
+                key: 'add-bottle',
+                primary: true,
+                node: (
+                  <Button size='xs' leftSection={<Plus size={14} />} onClick={onAddBottle}>
+                    {t('wineDetail.addBottle')}
+                  </Button>
+                ),
+              },
+              {
+                key: 'edit',
+                node: (
+                  <Button size='xs' variant='light' leftSection={<Pencil size={14} />} onClick={onEdit}>
+                    {t('common.edit')}
+                  </Button>
+                ),
+              },
+              {
+                key: 'delete',
+                node: (
+                  <Button size='xs' variant='light' color='red' leftSection={<Trash2 size={14} />} onClick={onDelete}>
+                    {t('common.delete')}
+                  </Button>
+                ),
+              },
+            ]}
+          />
+        </Stack>
+
+        <SimpleGrid cols={{ base: 2, sm: 3, md: 6 }} spacing='sm'>
+          {vintage.abv != null && (
+            <InfoTile label={t('wineForm.abv')} value={`${formatNumber(vintage.abv, locale)}%`} />
+          )}
+          {vintage.barcode && <InfoTile label={t('wineDetail.barcode')} value={vintage.barcode} />}
+          {vintage.price != null && (
+            <InfoTile label={t('wineDetail.price')} value={formatMoney(vintage.price, currency, locale)} />
+          )}
+          {vintage.avgPrice != null && (
+            <InfoTile label={t('wines.avgPrice')} value={formatMoney(vintage.avgPrice, currency, locale)} />
+          )}
+          {vintage.drinkUntil && (
+            <InfoTile label={t('wineDetail.drinkUntil')} value={formatDate(vintage.drinkUntil, locale)} />
+          )}
+          {vintage.rating != null && (
+            <InfoTile label={t('wineDetail.rating')} value={`${formatNumber(vintage.rating, locale)}/10`} />
+          )}
+        </SimpleGrid>
 
         {vintage.comment && (
           <Stack gap={2}>
-            <Text size='sm' fw={600}>
+            <Text size='xs' c='dimmed' fw={600}>
               {t('wineDetail.comment')}
             </Text>
             <Text size='sm'>{vintage.comment}</Text>
@@ -750,7 +844,7 @@ function VintageCard(props: VintageCardProps) {
         )}
         {vintage.tastingNotes && (
           <Stack gap={2}>
-            <Text size='sm' fw={600}>
+            <Text size='xs' c='dimmed' fw={600}>
               {t('wineDetail.tastingNotes')}
             </Text>
             <Text size='sm' style={{ whiteSpace: 'pre-wrap' }}>
@@ -761,112 +855,97 @@ function VintageCard(props: VintageCardProps) {
 
         <VintageAiNotes vintage={vintage} wineId={wineId} onRefresh={props.onRefresh} />
 
-        <Stack gap='xs'>
-          <Group gap='xs' wrap='wrap'>
-            {vintage.photos.map((photo) => (
-              <Card key={photo.id} withBorder padding={4} radius='sm' w={120}>
-                <Image src={photo.thumbUrl} alt={`${vintage.year}`} h={80} className='wine-photo' />
-                <Group justify='flex-end' mt={2}>
-                  <ActionIcon
-                    size='xs'
-                    color='red'
-                    variant='subtle'
-                    onClick={() => onDeletePhoto(photo.id)}
-                    aria-label={t('common.delete')}
-                  >
-                    <Trash2 size={12} />
-                  </ActionIcon>
-                </Group>
-              </Card>
-            ))}
-            <FileButton multiple accept='image/*' onChange={onUploadPhotos}>
-              {(fileProps) => (
-                <Button {...fileProps} variant='light' size='xs' leftSection={<ImagePlus size={14} />}>
-                  {t('wineDetail.addPhotos')}
-                </Button>
-              )}
-            </FileButton>
-          </Group>
-        </Stack>
+        <Group gap='xs' wrap='wrap'>
+          {vintage.photos.map((photo) => (
+            <Card key={photo.id} withBorder padding={4} radius='sm' w={96}>
+              <AspectRatio ratio={1}>
+                <Image src={photo.thumbUrl} alt={`${vintage.year}`} className='wine-photo' />
+              </AspectRatio>
+              <Group justify='flex-end' mt={2}>
+                <ActionIcon
+                  size='xs'
+                  color='red'
+                  variant='subtle'
+                  onClick={() => onDeletePhoto(photo.id)}
+                  aria-label={t('common.delete')}
+                >
+                  <Trash2 size={12} />
+                </ActionIcon>
+              </Group>
+            </Card>
+          ))}
+          <FileButton multiple accept='image/*' onChange={onUploadPhotos}>
+            {(fileProps) => (
+              <Button {...fileProps} variant='light' size='xs' leftSection={<ImagePlus size={14} />}>
+                {t('wineDetail.addPhotos')}
+              </Button>
+            )}
+          </FileButton>
+        </Group>
 
-        <Divider label={t('wineDetail.totalBottles')} />
+        <Divider label={t('wineDetail.totalBottles')} labelPosition='left' />
 
         {activeBottles.length === 0 ? (
           <Text size='sm' c='dimmed'>
             {t('wineDetail.noBottles')}
           </Text>
         ) : (
-          <Stack gap='xs'>
+          <Stack gap='sm'>
             {activeBottles.map((bottle) => (
               <Card key={bottle.id} withBorder padding='sm' radius='sm'>
-                <Group justify='space-between' align='flex-start' wrap='wrap'>
-                  <Stack gap={4}>
-                    <Group gap='xs' wrap='wrap'>
-                      <Badge color={bottle.status === 'opened' ? 'orange' : 'teal'} variant='light'>
-                        {bottleStatusLabel(bottle.status, locale)}
-                      </Badge>
-                      <Text size='sm'>
-                        {bottle.shelfName ? (
-                          <>
-                            {t('wineDetail.shelf')}: <strong>{bottle.shelfName}</strong>
-                            {bottle.cellLabel ? ` · ${bottle.cellLabel}` : ''}
-                          </>
-                        ) : (
-                          t('wineDetail.notPlaced')
-                        )}
-                      </Text>
-                    </Group>
-                    <Group gap='md' wrap='wrap'>
-                      <Text size='xs' c='dimmed'>
-                        {t('wineDetail.effectivePrice')}:{' '}
-                        {bottle.effectivePrice != null ? formatMoney(bottle.effectivePrice, currency, locale) : '—'}
-                      </Text>
-                      <Text size='xs' c='dimmed'>
-                        {t('wineDetail.effectiveDrinkUntil')}:{' '}
-                        {bottle.effectiveDrinkUntil ? formatDate(bottle.effectiveDrinkUntil, locale) : '—'}
-                      </Text>
-                      {bottle.status === 'opened' && bottle.openedDrinkBy && (
-                        <Badge size='xs' color='orange' variant='outline'>
-                          {t('wineDetail.openedUntil', { date: formatDate(bottle.openedDrinkBy, locale) })}
-                        </Badge>
-                      )}
-                    </Group>
-                    {bottle.openReason && (
-                      <Text size='xs' c='dimmed'>
-                        {t('wineDetail.openReason')}: {bottle.openReason}
-                      </Text>
+                <Stack gap='sm'>
+                  <Group gap='xs' wrap='wrap' align='center'>
+                    <Badge color={bottle.status === 'opened' ? 'orange' : 'teal'} variant='light' tt='none'>
+                      {bottleStatusLabel(bottle.status, locale)}
+                    </Badge>
+                    <Text size='sm' fw={600} style={{ overflowWrap: 'anywhere' }}>
+                      {bottle.shelfName
+                        ? `${bottle.shelfName}${bottle.cellLabel ? ` · ${bottle.cellLabel}` : ''}`
+                        : t('wineDetail.notPlaced')}
+                    </Text>
+                  </Group>
+                  <SimpleGrid cols={{ base: 2, sm: 3 }} spacing='sm'>
+                    <InfoTile
+                      label={t('wineDetail.effectivePrice')}
+                      value={bottle.effectivePrice != null ? formatMoney(bottle.effectivePrice, currency, locale) : '—'}
+                    />
+                    <InfoTile
+                      label={t('wineDetail.effectiveDrinkUntil')}
+                      value={bottle.effectiveDrinkUntil ? formatDate(bottle.effectiveDrinkUntil, locale) : '—'}
+                    />
+                    {bottle.status === 'opened' && bottle.openedDrinkBy && (
+                      <InfoTile
+                        label={t('wineDetail.openBottle')}
+                        value={t('wineDetail.openedUntil', { date: formatDate(bottle.openedDrinkBy, locale) })}
+                      />
                     )}
-                  </Stack>
-                  <Group gap={6} wrap='wrap'>
-                    {bottle.status === 'closed' && (
-                      <Button size='compact-xs' onClick={() => onOpenBottle(bottle)}>
+                  </SimpleGrid>
+                  {bottle.openReason && (
+                    <Text size='xs' c='dimmed'>
+                      {t('wineDetail.openReason')}: {bottle.openReason}
+                    </Text>
+                  )}
+                  <SimpleGrid cols={{ base: 2, sm: 4 }} spacing='xs'>
+                    {bottle.status === 'closed' ? (
+                      <Button size='xs' fullWidth onClick={() => onOpenBottle(bottle)}>
                         {t('wineDetail.openBottle')}
                       </Button>
-                    )}
-                    {bottle.status === 'opened' && (
-                      <Button size='compact-xs' variant='light' color='blue' onClick={() => onCancelOpen(bottle)}>
+                    ) : (
+                      <Button size='xs' fullWidth variant='light' color='blue' onClick={() => onCancelOpen(bottle)}>
                         {t('wineDetail.cancelOpen')}
                       </Button>
                     )}
-                    <Button size='compact-xs' variant='light' color='grape' onClick={() => onConsume(bottle)}>
+                    <Button size='xs' fullWidth variant='light' color='grape' onClick={() => onConsume(bottle)}>
                       {t('wineDetail.consumeBottle')}
                     </Button>
-                    <Button size='compact-xs' variant='light' onClick={() => onMoveBottle(bottle)}>
+                    <Button size='xs' fullWidth variant='light' onClick={() => onMoveBottle(bottle)}>
                       {t('wineDetail.moveBottle')}
                     </Button>
-                    <Tooltip label={t('wineDetail.deleteBottle')}>
-                      <ActionIcon
-                        size='sm'
-                        color='red'
-                        variant='subtle'
-                        onClick={() => onDeleteBottle(bottle)}
-                        aria-label={t('wineDetail.deleteBottle')}
-                      >
-                        <Trash2 size={14} />
-                      </ActionIcon>
-                    </Tooltip>
-                  </Group>
-                </Group>
+                    <Button size='xs' fullWidth variant='light' color='red' onClick={() => onDeleteBottle(bottle)}>
+                      {t('wineDetail.deleteBottle')}
+                    </Button>
+                  </SimpleGrid>
+                </Stack>
               </Card>
             ))}
           </Stack>
@@ -878,7 +957,7 @@ function VintageCard(props: VintageCardProps) {
               {t('wineDetail.bottleHistory')}
             </Text>
             {historyBottles.map((bottle) => (
-              <Text key={bottle.id} size='xs' c='dimmed'>
+              <Text key={bottle.id} size='xs' c='dimmed' style={{ overflowWrap: 'anywhere' }}>
                 {bottleStatusLabel(bottle.status, locale)} · {bottle.shelfName ?? t('wineDetail.notPlaced')}
                 {bottle.cellLabel ? ` · ${bottle.cellLabel}` : ''} ·{' '}
                 {formatDateTime(bottle.consumedAt ?? bottle.deletedAt ?? bottle.createdAt, locale)}
@@ -928,21 +1007,20 @@ function VintageAiNotes({ vintage, wineId, onRefresh }: { vintage: Vintage; wine
 
   return (
     <Stack gap='xs'>
-      <Group justify='space-between' wrap='wrap'>
-        <Text size='sm' fw={600}>
+      <Group justify='space-between' align='flex-start' wrap='wrap' gap='xs'>
+        <Text size='xs' c='dimmed' fw={600} pt={8}>
           {t('wineDetail.aiTastingNotes')}
         </Text>
-        <Group gap='xs'>
-          <Button
-            size='xs'
-            variant='light'
-            leftSection={<Sparkles size={14} />}
-            loading={generate.isPending}
-            onClick={() => generate.mutate()}
-          >
-            {generate.isPending ? t('wineDetail.generating') : t('wineDetail.generateAiNotes')}
-          </Button>
-        </Group>
+        <Button
+          size='xs'
+          variant='light'
+          leftSection={<Sparkles size={14} />}
+          loading={generate.isPending}
+          onClick={() => generate.mutate()}
+          w={{ base: '100%', xs: 'auto' }}
+        >
+          {generate.isPending ? t('wineDetail.generating') : t('wineDetail.generateAiNotes')}
+        </Button>
       </Group>
       <Textarea
         autosize
@@ -951,8 +1029,14 @@ function VintageAiNotes({ vintage, wineId, onRefresh }: { vintage: Vintage; wine
         onChange={(event) => setText(event.currentTarget.value)}
         placeholder={t('wineDetail.aiTastingNotes')}
       />
-      <Group gap='xs'>
-        <Button size='xs' variant='light' loading={save.isPending} onClick={() => save.mutate(text.trim() || null)}>
+      <Group gap='xs' w='100%'>
+        <Button
+          size='xs'
+          variant='light'
+          loading={save.isPending}
+          onClick={() => save.mutate(text.trim() || null)}
+          w={{ base: '100%', xs: 'auto' }}
+        >
           {t('wineDetail.saveNotes')}
         </Button>
         <Button
@@ -963,6 +1047,7 @@ function VintageAiNotes({ vintage, wineId, onRefresh }: { vintage: Vintage; wine
             setText('');
             save.mutate(null);
           }}
+          w={{ base: '100%', xs: 'auto' }}
         >
           {t('wineDetail.deleteAiNotes')}
         </Button>

@@ -1,7 +1,22 @@
-import { Alert, Badge, Button, Card, Group, Loader, SimpleGrid, Stack, Text, ThemeIcon, Title } from '@mantine/core';
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  Grid,
+  Group,
+  Loader,
+  Paper,
+  SimpleGrid,
+  Stack,
+  Text,
+  ThemeIcon,
+  Title,
+} from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { HistoryFeed } from '../components/HistoryFeed';
+import { PageHeader } from '../components/PageHeader';
 import { Archive, CalendarClock, Globe2, ImageUp, ScanLine, Wine } from '../components/ui/icon';
 import { get } from '../lib/api';
 import { formatDate, formatMoney } from '../lib/format';
@@ -33,7 +48,7 @@ function DashboardPage() {
     return <Alert color='red'>{t('errors.generic')}</Alert>;
   }
   const data = dashboard.data;
-  const statCards = [
+  const stats = [
     { label: t('dashboard.wines'), value: String(data.wineCount), icon: Wine, color: user.primaryColor },
     { label: t('dashboard.bottles'), value: String(data.bottleCount), icon: Archive, color: 'teal' },
     { label: t('dashboard.countries'), value: String(data.countries), icon: Globe2, color: 'blue' },
@@ -47,171 +62,218 @@ function DashboardPage() {
 
   return (
     <Stack gap='lg'>
-      <Group justify='space-between' align='center' wrap='wrap'>
-        <Title order={2}>{t('dashboard.title')}</Title>
-        <Group gap='xs'>
-          <Button component={Link as any} to='/wines/new' leftSection={<Wine size={16} />}>
-            {t('dashboard.addWine')}
-          </Button>
-          <Button component={Link as any} to='/scan' variant='light' leftSection={<ScanLine size={16} />}>
-            {t('nav.scan')}
-          </Button>
-          <Button component={Link as any} to='/import' variant='light' leftSection={<ImageUp size={16} />}>
-            {t('nav.import')}
-          </Button>
-        </Group>
-      </Group>
+      <PageHeader
+        title={t('dashboard.title')}
+        actions={[
+          {
+            key: 'add',
+            primary: true,
+            node: (
+              <Button component={Link as any} to='/wines/new' leftSection={<Wine size={16} />}>
+                {t('dashboard.addWine')}
+              </Button>
+            ),
+          },
+          {
+            key: 'scan',
+            node: (
+              <Button component={Link as any} to='/scan' variant='light' leftSection={<ScanLine size={16} />}>
+                {t('nav.scan')}
+              </Button>
+            ),
+          },
+          {
+            key: 'ai',
+            node: (
+              <Button component={Link as any} to='/import' variant='light' leftSection={<ImageUp size={16} />}>
+                {t('nav.import')}
+              </Button>
+            ),
+          },
+        ]}
+      />
 
-      <SimpleGrid cols={{ base: 1, xs: 2, lg: 4 }}>
-        {statCards.map((card) => {
-          const Icon = card.icon;
+      <SimpleGrid cols={{ base: 2, md: 4 }} spacing='sm'>
+        {stats.map((item) => {
+          const Icon = item.icon;
           return (
-            <Card key={card.label} withBorder padding='lg' radius='md'>
-              <Group justify='space-between'>
-                <Stack gap={2}>
-                  <Text size='sm' c='dimmed'>
-                    {card.label}
+            <Paper key={item.label} withBorder p={{ base: 'sm', sm: 'md' }} radius='md' h='100%'>
+              <Stack gap='xs' h='100%' justify='space-between'>
+                <Group justify='space-between' align='flex-start' gap='xs' wrap='nowrap'>
+                  <Text size='xs' c='dimmed' lh={1.3} style={{ flex: 1 }}>
+                    {item.label}
                   </Text>
-                  <Text fw={700} size='xl'>
-                    {card.value}
-                  </Text>
-                </Stack>
-                <ThemeIcon size='lg' variant='light' color={card.color}>
-                  <Icon size={20} />
-                </ThemeIcon>
-              </Group>
-            </Card>
+                  <ThemeIcon size={34} variant='light' color={item.color} radius='md'>
+                    <Icon size={18} />
+                  </ThemeIcon>
+                </Group>
+                <Text fw={700} fz={{ base: 18, sm: 22 }} lh={1.2} style={{ overflowWrap: 'anywhere' }}>
+                  {item.value}
+                </Text>
+              </Stack>
+            </Paper>
           );
         })}
       </SimpleGrid>
 
-      <SimpleGrid cols={{ base: 1, md: 2 }}>
-        <Card withBorder padding='lg' radius='md'>
-          <Stack gap='xs'>
-            <Text size='sm' c='dimmed'>
-              {t('dashboard.oldest')}
-            </Text>
-            {data.oldest ? (
-              <Group gap='xs'>
-                <Badge size='lg' variant='light'>
-                  {data.oldest.year}
-                </Badge>
-                <Text component={Link as any} to='/wines/$wineId' params={{ wineId: data.oldest.wineId }} fw={600}>
-                  {data.oldest.wineName}
-                </Text>
-              </Group>
-            ) : (
-              <Text c='dimmed'>{t('dashboard.empty')}</Text>
-            )}
-          </Stack>
-        </Card>
-        <Card withBorder padding='lg' radius='md'>
-          <Stack gap='xs'>
-            <Text size='sm' c='dimmed'>
-              {t('dashboard.youngest')}
-            </Text>
-            {data.youngest ? (
-              <Group gap='xs'>
-                <Badge size='lg' variant='light'>
-                  {data.youngest.year}
-                </Badge>
-                <Text component={Link as any} to='/wines/$wineId' params={{ wineId: data.youngest.wineId }} fw={600}>
-                  {data.youngest.wineName}
-                </Text>
-              </Group>
-            ) : (
-              <Text c='dimmed'>{t('dashboard.empty')}</Text>
-            )}
-          </Stack>
-        </Card>
-      </SimpleGrid>
-
-      <SimpleGrid cols={{ base: 1, lg: 2 }} style={{ alignItems: 'flex-start' }}>
-        <Card withBorder padding='lg' radius='md'>
-          <Stack gap='sm'>
-            <Group justify='space-between'>
-              <Stack gap={0}>
-                <Title order={4}>{t('dashboard.soon')}</Title>
-                <Text size='xs' c='dimmed'>
-                  {t('dashboard.soonHint')}
-                </Text>
-              </Stack>
-              <Badge>{data.soon.length}</Badge>
-            </Group>
-            {data.soon.length === 0 ? (
-              <Text c='dimmed'>{t('dashboard.noSoon')}</Text>
-            ) : (
-              data.soon.map((item) => (
-                <Card key={item.bottleId} withBorder padding='sm' radius='sm'>
-                  <Group justify='space-between' wrap='wrap' gap='xs'>
-                    <Stack gap={2}>
-                      <Text component={Link as any} to='/wines/$wineId' params={{ wineId: item.wineId }} fw={600}>
-                        {item.wineName} · {item.year}
-                      </Text>
-                      <Text size='xs' c='dimmed'>
-                        {formatDate(item.drinkUntil, locale)}
-                        {item.shelfName ? ` · ${item.shelfName}` : ''}
-                        {item.cellLabel ? ` · ${item.cellLabel}` : ''}
-                      </Text>
-                    </Stack>
-                    <Badge color={item.daysLeft < 0 ? 'red' : item.daysLeft <= 7 ? 'orange' : 'yellow'}>
-                      {item.daysLeft < 0 ? t('dashboard.overdue') : t('dashboard.daysLeft', { days: item.daysLeft })}
-                    </Badge>
-                  </Group>
-                </Card>
-              ))
-            )}
-          </Stack>
-        </Card>
-
-        <Stack gap='lg'>
-          <Card withBorder padding='lg' radius='md'>
-            <Stack gap='sm'>
-              <Group justify='space-between'>
-                <Title order={4}>{t('dashboard.opened')}</Title>
-                <Badge color='orange'>{data.opened.length}</Badge>
-              </Group>
-              {data.opened.length === 0 ? (
-                <Text c='dimmed'>{t('dashboard.noOpened')}</Text>
+      <SimpleGrid cols={{ base: 1, xs: 2 }} spacing='sm'>
+        {[
+          { label: t('dashboard.oldest'), item: data.oldest },
+          { label: t('dashboard.youngest'), item: data.youngest },
+        ].map(({ label, item }) => (
+          <Paper key={label} withBorder p={{ base: 'sm', sm: 'md' }} radius='md'>
+            <Stack gap={6}>
+              <Text size='xs' c='dimmed'>
+                {label}
+              </Text>
+              {item ? (
+                <Group gap='xs' wrap='nowrap' align='center'>
+                  <Badge variant='light' size='md' style={{ flexShrink: 0 }}>
+                    {item.year}
+                  </Badge>
+                  <Text
+                    component={Link as any}
+                    to='/wines/$wineId'
+                    params={{ wineId: item.wineId }}
+                    fw={600}
+                    size='sm'
+                    lineClamp={2}
+                    style={{ overflowWrap: 'anywhere' }}
+                  >
+                    {item.wineName}
+                  </Text>
+                </Group>
               ) : (
-                data.opened.map((item) => (
-                  <Card key={item.bottleId} withBorder padding='sm' radius='sm'>
-                    <Group justify='space-between' wrap='wrap' gap='xs'>
-                      <Stack gap={2}>
-                        <Text component={Link as any} to='/wines/$wineId' params={{ wineId: item.wineId }} fw={600}>
-                          {item.wineName} · {item.year}
-                        </Text>
-                        {item.openReason && (
-                          <Text size='xs' c='dimmed'>
-                            {item.openReason}
-                          </Text>
-                        )}
-                      </Stack>
-                      {item.drinkBy && (
-                        <Badge color={item.overdue ? 'red' : 'orange'}>
-                          {t('wineDetail.openedUntil', { date: formatDate(item.drinkBy, locale) })}
-                        </Badge>
-                      )}
-                    </Group>
-                  </Card>
-                ))
+                <Text c='dimmed' size='sm'>
+                  {t('dashboard.empty')}
+                </Text>
               )}
             </Stack>
-          </Card>
+          </Paper>
+        ))}
+      </SimpleGrid>
 
-          <Card withBorder padding='lg' radius='md'>
+      <Grid gap='md'>
+        <Grid.Col span={{ base: 12, lg: 7 }}>
+          <Stack gap='md'>
+            <Card withBorder p={{ base: 'md', sm: 'lg' }} radius='md'>
+              <Stack gap='sm'>
+                <Group justify='space-between' align='flex-start' wrap='nowrap' gap='xs'>
+                  <Stack gap={0}>
+                    <Title order={4}>{t('dashboard.soon')}</Title>
+                    <Text size='xs' c='dimmed'>
+                      {t('dashboard.soonHint')}
+                    </Text>
+                  </Stack>
+                  <Badge>{data.soon.length}</Badge>
+                </Group>
+                {data.soon.length === 0 ? (
+                  <Text c='dimmed' size='sm'>
+                    {t('dashboard.noSoon')}
+                  </Text>
+                ) : (
+                  <Stack gap='xs'>
+                    {data.soon.map((item) => (
+                      <Paper key={item.bottleId} withBorder p='sm' radius='sm'>
+                        <Group justify='space-between' align='flex-start' wrap='nowrap' gap='sm'>
+                          <Stack gap={2} miw={0}>
+                            <Text
+                              component={Link as any}
+                              to='/wines/$wineId'
+                              params={{ wineId: item.wineId }}
+                              fw={600}
+                              size='sm'
+                              lineClamp={1}
+                            >
+                              {item.wineName} · {item.year}
+                            </Text>
+                            <Text size='xs' c='dimmed' lineClamp={2}>
+                              {formatDate(item.drinkUntil, locale)}
+                              {item.shelfName ? ` · ${item.shelfName}` : ''}
+                              {item.cellLabel ? ` · ${item.cellLabel}` : ''}
+                            </Text>
+                          </Stack>
+                          <Badge
+                            size='sm'
+                            variant='light'
+                            color={item.daysLeft < 0 ? 'red' : item.daysLeft <= 7 ? 'orange' : 'yellow'}
+                            style={{ flexShrink: 0 }}
+                          >
+                            {item.daysLeft < 0
+                              ? t('dashboard.overdue')
+                              : t('dashboard.daysLeft', { days: item.daysLeft })}
+                          </Badge>
+                        </Group>
+                      </Paper>
+                    ))}
+                  </Stack>
+                )}
+              </Stack>
+            </Card>
+
+            <Card withBorder p={{ base: 'md', sm: 'lg' }} radius='md'>
+              <Stack gap='sm'>
+                <Group justify='space-between' align='center'>
+                  <Title order={4}>{t('dashboard.opened')}</Title>
+                  <Badge color='orange' variant='light'>
+                    {data.opened.length}
+                  </Badge>
+                </Group>
+                {data.opened.length === 0 ? (
+                  <Text c='dimmed' size='sm'>
+                    {t('dashboard.noOpened')}
+                  </Text>
+                ) : (
+                  <Stack gap='xs'>
+                    {data.opened.map((item) => (
+                      <Paper key={item.bottleId} withBorder p='sm' radius='sm'>
+                        <Group justify='space-between' align='flex-start' wrap='wrap' gap='xs'>
+                          <Stack gap={2} miw={0} style={{ flex: '1 1 160px' }}>
+                            <Text
+                              component={Link as any}
+                              to='/wines/$wineId'
+                              params={{ wineId: item.wineId }}
+                              fw={600}
+                              size='sm'
+                              lineClamp={1}
+                            >
+                              {item.wineName} · {item.year}
+                            </Text>
+                            {item.openReason && (
+                              <Text size='xs' c='dimmed' lineClamp={2}>
+                                {item.openReason}
+                              </Text>
+                            )}
+                          </Stack>
+                          {item.drinkBy && (
+                            <Badge size='sm' variant='light' color={item.overdue ? 'red' : 'orange'}>
+                              {t('wineDetail.openedUntil', { date: formatDate(item.drinkBy, locale) })}
+                            </Badge>
+                          )}
+                        </Group>
+                      </Paper>
+                    ))}
+                  </Stack>
+                )}
+              </Stack>
+            </Card>
+          </Stack>
+        </Grid.Col>
+
+        <Grid.Col span={{ base: 12, lg: 5 }}>
+          <Card withBorder p={{ base: 'md', sm: 'lg' }} radius='md'>
             <Stack gap='sm'>
-              <Group justify='space-between'>
+              <Group justify='space-between' align='center'>
                 <Title order={4}>{t('dashboard.recent')}</Title>
                 <Button component={Link as any} to='/history' variant='subtle' size='xs'>
                   {t('dashboard.viewAll')}
                 </Button>
               </Group>
-              <HistoryFeed events={data.recent} />
+              <HistoryFeed events={data.recent.slice(0, 6)} compact />
             </Stack>
           </Card>
-        </Stack>
-      </SimpleGrid>
+        </Grid.Col>
+      </Grid>
     </Stack>
   );
 }

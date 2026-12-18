@@ -7,6 +7,8 @@ import {
   Loader,
   Modal,
   NumberInput,
+  Paper,
+  SimpleGrid,
   Stack,
   Table,
   Tabs,
@@ -21,6 +23,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { CountrySelect } from '../components/CountrySelect';
+import { PageHeader } from '../components/PageHeader';
 import { Pencil, Plus, Trash2 } from '../components/ui/icon';
 import { del, get, patch, post } from '../lib/api';
 import { countryName } from '../lib/countries';
@@ -43,6 +46,15 @@ const KIND_DEFAULTS: Record<DictionaryKind, string> = {
   source: 'dict.source',
   volume: 'dict.volume',
 };
+
+function metadataLine(item: DictionaryItem, kind: DictionaryKind, locale: 'ru' | 'en'): string | null {
+  const parts: string[] = [];
+  if ((kind === 'region' || kind === 'vineyard') && item.countryCode) parts.push(countryName(item.countryCode, locale));
+  if ((kind === 'appellation' || kind === 'vineyard') && item.region) parts.push(item.region);
+  if (kind === 'vineyard' && item.website) parts.push(item.website);
+  if (kind === 'volume' && item.volumeMl) parts.push(`${item.volumeMl} ml`);
+  return parts.length > 0 ? parts.join(' · ') : null;
+}
 
 function DictionariesPage() {
   const { t, locale } = useI18n();
@@ -77,97 +89,107 @@ function DictionariesPage() {
   };
 
   const items = (dictionaries.data ?? []).filter((item) => item.kind === kind);
+  const kindLabel = KIND_DEFAULTS[kind] as MessageKey;
 
   return (
     <Stack gap='lg'>
-      <Group justify='space-between' align='center' wrap='wrap'>
-        <Title order={2}>{t('dict.title')}</Title>
-        <Button leftSection={<Plus size={16} />} onClick={() => setModal({ opened: true, item: null })}>
-          {t('dict.add')}
-        </Button>
-      </Group>
+      <PageHeader
+        title={t('dict.title')}
+        actions={[
+          {
+            key: 'add',
+            primary: true,
+            node: (
+              <Button leftSection={<Plus size={16} />} onClick={() => setModal({ opened: true, item: null })}>
+                {t('dict.add')}
+              </Button>
+            ),
+          },
+        ]}
+      />
 
       <Tabs value={kind} onChange={(value) => value && setKind(value as DictionaryKind)}>
-        <Tabs.List>
+        <Tabs.List
+          style={{
+            flexWrap: 'nowrap',
+            overflowX: 'auto',
+            overflowY: 'hidden',
+            scrollbarWidth: 'thin',
+          }}
+        >
           {DICTIONARY_KINDS.map((item) => (
-            <Tabs.Tab key={item} value={item}>
-              {t(KIND_DEFAULTS[item] as MessageKey)}
-              {dictionaries.data && (
-                <Badge size='xs' variant='light' ml={6}>
-                  {dictionaries.data.filter((entry) => entry.kind === item).length}
-                </Badge>
-              )}
+            <Tabs.Tab key={item} value={item} style={{ flexShrink: 0 }}>
+              <Group gap={6} wrap='nowrap'>
+                <span>{t(KIND_DEFAULTS[item] as MessageKey)}</span>
+                {dictionaries.data && (
+                  <Badge size='xs' variant='light' tt='none'>
+                    {dictionaries.data.filter((entry) => entry.kind === item).length}
+                  </Badge>
+                )}
+              </Group>
             </Tabs.Tab>
           ))}
         </Tabs.List>
       </Tabs>
 
       {dictionaries.isLoading && (
-        <Group justify='center' p='xl'>
-          <Loader />
-        </Group>
+        <Paper withBorder p='xl' radius='md'>
+          <Group justify='center' gap='sm'>
+            <Loader size='sm' />
+            <Text c='dimmed'>{t('common.loading')}</Text>
+          </Group>
+        </Paper>
       )}
       {dictionaries.isError && <Alert color='red'>{t('errors.generic')}</Alert>}
-      {!dictionaries.isLoading && items.length === 0 && (
-        <Text c='dimmed' p='md'>
-          {t('dict.empty')}
-        </Text>
+
+      {dictionaries.data && items.length === 0 && (
+        <Paper withBorder p='xl' radius='md'>
+          <Stack align='center' gap='sm'>
+            <Text c='dimmed'>{t('dict.empty')}</Text>
+            <Button
+              variant='light'
+              leftSection={<Plus size={16} />}
+              onClick={() => setModal({ opened: true, item: null })}
+            >
+              {t('dict.add')}
+            </Button>
+          </Stack>
+        </Paper>
       )}
+
       {items.length > 0 && (
-        <Table.ScrollContainer minWidth={600}>
-          <Table striped highlightOnHover withTableBorder>
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>{t('dict.name')}</Table.Th>
-                {kind === 'region' && <Table.Th>{t('dict.country')}</Table.Th>}
-                {kind === 'vineyard' && (
-                  <>
-                    <Table.Th>{t('dict.country')}</Table.Th>
-                    <Table.Th>{t('dict.regionField')}</Table.Th>
-                    <Table.Th>{t('dict.website')}</Table.Th>
-                  </>
-                )}
-                {kind === 'appellation' && <Table.Th>{t('dict.regionField')}</Table.Th>}
-                {kind === 'volume' && <Table.Th>{t('dict.volumeMl')}</Table.Th>}
-                <Table.Th>{t('common.actions')}</Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {items.map((item) => (
-                <Table.Tr key={item.id}>
-                  <Table.Td>
-                    <Stack gap={0}>
-                      <Text fw={600}>{item.name}</Text>
+        <>
+          <Stack gap='xs' hiddenFrom='sm'>
+            {items.map((item) => {
+              const meta = metadataLine(item, kind, locale);
+              return (
+                <Paper key={item.id} withBorder p='sm' radius='md'>
+                  <Group justify='space-between' align='flex-start' wrap='nowrap' gap='xs'>
+                    <Stack gap={2} miw={0} style={{ flex: 1 }}>
+                      <Text fw={600} style={{ overflowWrap: 'anywhere' }}>
+                        {item.name}
+                      </Text>
+                      {meta && (
+                        <Text size='xs' c='dimmed'>
+                          {meta}
+                        </Text>
+                      )}
                       {item.wineCount != null && item.wineCount > 0 && (
                         <Text size='xs' c='dimmed'>
                           {t('dict.used', { count: item.wineCount })}
                         </Text>
                       )}
                     </Stack>
-                  </Table.Td>
-                  {kind === 'region' && (
-                    <Table.Td>{item.countryCode ? countryName(item.countryCode, locale) : '—'}</Table.Td>
-                  )}
-                  {kind === 'vineyard' && (
-                    <>
-                      <Table.Td>{item.countryCode ? countryName(item.countryCode, locale) : '—'}</Table.Td>
-                      <Table.Td>{item.region ?? '—'}</Table.Td>
-                      <Table.Td>{item.website ? <Text size='sm'>{item.website}</Text> : '—'}</Table.Td>
-                    </>
-                  )}
-                  {kind === 'appellation' && <Table.Td>{item.region ?? '—'}</Table.Td>}
-                  {kind === 'volume' && <Table.Td>{item.volumeMl ?? '—'}</Table.Td>}
-                  <Table.Td>
-                    <Group gap={4} wrap='nowrap'>
+                    <Group gap={4} wrap='nowrap' style={{ flexShrink: 0 }}>
                       <ActionIcon
-                        variant='subtle'
+                        variant='light'
                         onClick={() => setModal({ opened: true, item })}
                         aria-label={t('common.edit')}
                       >
                         <Pencil size={16} />
                       </ActionIcon>
                       <ActionIcon
-                        variant='subtle'
+                        variant='light'
                         color='red'
                         onClick={() => confirmDelete(item)}
                         aria-label={t('common.delete')}
@@ -175,12 +197,67 @@ function DictionariesPage() {
                         <Trash2 size={16} />
                       </ActionIcon>
                     </Group>
-                  </Table.Td>
+                  </Group>
+                </Paper>
+              );
+            })}
+          </Stack>
+
+          <Paper withBorder radius='md' visibleFrom='sm' style={{ overflow: 'hidden' }}>
+            <Table highlightOnHover verticalSpacing='sm'>
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th>{t('dict.name')}</Table.Th>
+                  <Table.Th>{t('common.more')}</Table.Th>
+                  <Table.Th>{t('common.actions')}</Table.Th>
                 </Table.Tr>
-              ))}
-            </Table.Tbody>
-          </Table>
-        </Table.ScrollContainer>
+              </Table.Thead>
+              <Table.Tbody>
+                {items.map((item) => {
+                  const meta = metadataLine(item, kind, locale);
+                  return (
+                    <Table.Tr key={item.id}>
+                      <Table.Td>
+                        <Stack gap={0}>
+                          <Text fw={600}>{item.name}</Text>
+                          {item.wineCount != null && item.wineCount > 0 && (
+                            <Text size='xs' c='dimmed'>
+                              {t('dict.used', { count: item.wineCount })}
+                            </Text>
+                          )}
+                        </Stack>
+                      </Table.Td>
+                      <Table.Td>
+                        <Text size='sm' c={meta ? undefined : 'dimmed'}>
+                          {meta ?? '—'}
+                        </Text>
+                      </Table.Td>
+                      <Table.Td>
+                        <Group gap={4} wrap='nowrap'>
+                          <ActionIcon
+                            variant='subtle'
+                            onClick={() => setModal({ opened: true, item })}
+                            aria-label={t('common.edit')}
+                          >
+                            <Pencil size={16} />
+                          </ActionIcon>
+                          <ActionIcon
+                            variant='subtle'
+                            color='red'
+                            onClick={() => confirmDelete(item)}
+                            aria-label={t('common.delete')}
+                          >
+                            <Trash2 size={16} />
+                          </ActionIcon>
+                        </Group>
+                      </Table.Td>
+                    </Table.Tr>
+                  );
+                })}
+              </Table.Tbody>
+            </Table>
+          </Paper>
+        </>
       )}
 
       <DictionaryModal
@@ -264,6 +341,7 @@ function DictionaryModal({ opened, kind, item, onClose, onSaved }: DictionaryMod
       opened={opened}
       onClose={onClose}
       title={`${item ? t('common.edit') : t('dict.add')} · ${t(KIND_DEFAULTS[kind] as MessageKey)}`}
+      size='md'
     >
       <Stack>
         <TextInput
@@ -292,14 +370,14 @@ function DictionaryModal({ opened, kind, item, onClose, onSaved }: DictionaryMod
             onChange={(value) => form.setFieldValue('volumeMl', typeof value === 'number' ? value : '')}
           />
         )}
-        <Group justify='flex-end'>
-          <Button variant='default' onClick={onClose}>
+        <SimpleGrid cols={2} spacing='xs'>
+          <Button variant='default' onClick={onClose} fullWidth>
             {t('common.cancel')}
           </Button>
-          <Button loading={save.isPending} onClick={submit}>
+          <Button loading={save.isPending} onClick={submit} fullWidth>
             {t('common.save')}
           </Button>
-        </Group>
+        </SimpleGrid>
       </Stack>
     </Modal>
   );

@@ -18,36 +18,51 @@ const EVENT_META: Record<HistoryEventType, { color: string; icon: typeof Wine }>
   bottle_moved: { color: 'cyan', icon: Move },
 };
 
-export function HistoryFeed({ events }: { events: HistoryEvent[] }) {
+interface HistoryFeedProps {
+  events: HistoryEvent[];
+  compact?: boolean;
+}
+
+export function HistoryFeed({ events, compact = false }: HistoryFeedProps) {
   const { t, locale } = useI18n();
   if (events.length === 0) {
-    return <Text c='dimmed'>{t('history.empty')}</Text>;
+    return (
+      <Text c='dimmed' size='sm'>
+        {t('history.empty')}
+      </Text>
+    );
   }
   return (
-    <Timeline active={events.length} bulletSize={28} lineWidth={2}>
+    <Timeline active={events.length} bulletSize={26} lineWidth={2}>
       {events.map((event) => {
         const meta = EVENT_META[event.type] ?? { color: 'gray', icon: RotateCcw };
         const Icon = meta.icon;
+        const location = [event.shelfName, event.cellLabel].filter(Boolean).join(' · ');
         return (
-          <Timeline.Item
-            key={event.id}
-            bullet={<Icon size={15} />}
-            color={meta.color}
-            title={t(`event.${event.type}` as MessageKey)}
-          >
+          <Timeline.Item key={event.id} bullet={<Icon size={14} />} color={meta.color}>
             <Stack gap={4}>
-              <Group gap='xs' wrap='wrap'>
-                <Text fw={600}>{event.wineName}</Text>
-                {event.vintageYear != null && <Badge variant='light'>{event.vintageYear}</Badge>}
-                {event.shelfName && (
-                  <Badge variant='outline' leftSection={<Archive size={12} />}>
-                    {event.shelfName}
+              <Group gap={6} wrap='wrap' align='center'>
+                <Text fw={600} size='sm' style={{ overflowWrap: 'anywhere' }}>
+                  {event.wineName}
+                </Text>
+                {event.vintageYear != null && (
+                  <Badge size='xs' variant='light'>
+                    {event.vintageYear}
                   </Badge>
                 )}
-                {event.cellLabel && <Badge variant='outline'>{event.cellLabel}</Badge>}
+              </Group>
+              <Group gap={6} wrap='wrap' align='center'>
+                <Badge size='xs' variant='light' color={meta.color} tt='none'>
+                  {t(`event.${event.type}` as MessageKey)}
+                </Badge>
+                {!compact && location && (
+                  <Text size='xs' c='dimmed' style={{ overflowWrap: 'anywhere' }}>
+                    {location}
+                  </Text>
+                )}
               </Group>
               {event.note && (
-                <Text size='sm' c='dimmed'>
+                <Text size='sm' c={compact ? 'dimmed' : undefined} lineClamp={compact ? 2 : undefined}>
                   {event.note}
                 </Text>
               )}

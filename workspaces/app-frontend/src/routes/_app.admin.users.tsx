@@ -2,21 +2,23 @@ import {
   Alert,
   Badge,
   Button,
-  Card,
   Group,
   Loader,
   Modal,
+  Paper,
   PasswordInput,
   Select,
+  SimpleGrid,
   Stack,
   Table,
   Text,
   TextInput,
-  Title,
 } from '@mantine/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { type FormEvent, useState } from 'react';
+import { InfoTile } from '../components/InfoTile';
+import { PageHeader } from '../components/PageHeader';
 import { KeyRound, Plus, UserCheck, UserX } from '../components/ui/icon';
 import { get, patch, post } from '../lib/api';
 import { formatDate } from '../lib/format';
@@ -86,31 +88,119 @@ function AdminUsersPage() {
   };
 
   const list = users.data ?? [];
+  const roleOptions = [
+    { value: 'user', label: t('settings.role.user') },
+    { value: 'admin', label: t('settings.role.admin') },
+  ];
 
   return (
     <Stack gap='lg'>
-      <Group justify='space-between' align='center' wrap='wrap'>
-        <Stack gap={2}>
-          <Title order={2}>{t('settings.admin')}</Title>
-          <Text size='sm' c='dimmed'>
-            {t('settings.usersHint')}
-          </Text>
-        </Stack>
-        <Button leftSection={<Plus size={16} />} onClick={() => setCreateOpened(true)}>
-          {t('settings.addUser')}
-        </Button>
-      </Group>
+      <PageHeader
+        title={t('settings.admin')}
+        description={t('settings.usersHint')}
+        actions={[
+          {
+            key: 'create',
+            primary: true,
+            node: (
+              <Button leftSection={<Plus size={16} />} onClick={() => setCreateOpened(true)}>
+                {t('settings.addUser')}
+              </Button>
+            ),
+          },
+        ]}
+      />
 
       {users.isLoading && (
-        <Group justify='center' p='xl'>
-          <Loader />
-        </Group>
+        <Paper withBorder p='xl' radius='md'>
+          <Group justify='center' gap='sm'>
+            <Loader size='sm' />
+            <Text c='dimmed'>{t('common.loading')}</Text>
+          </Group>
+        </Paper>
       )}
       {users.isError && <Alert color='red'>{t('errors.generic')}</Alert>}
+
       {list.length > 0 && (
-        <Card withBorder padding='md' radius='md'>
-          <Table.ScrollContainer minWidth={760}>
-            <Table striped highlightOnHover withTableBorder>
+        <>
+          <Stack gap='sm' hiddenFrom='sm'>
+            {list.map((user) => {
+              const isSelf = user.id === me.id;
+              return (
+                <Paper key={user.id} withBorder p='md' radius='md'>
+                  <Stack gap='sm'>
+                    <Group justify='space-between' align='flex-start' wrap='nowrap' gap='xs'>
+                      <Stack gap={2} miw={0} style={{ flex: 1 }}>
+                        <Text fw={600} style={{ overflowWrap: 'anywhere' }}>
+                          {user.email}
+                        </Text>
+                        <Text size='xs' c='dimmed'>
+                          {formatDate(user.createdAt.slice(0, 10), locale)}
+                        </Text>
+                      </Stack>
+                      <Badge
+                        color={user.isActive ? 'teal' : 'gray'}
+                        variant='light'
+                        tt='none'
+                        style={{ flexShrink: 0 }}
+                      >
+                        {user.isActive ? t('settings.active') : t('settings.inactive')}
+                      </Badge>
+                    </Group>
+                    <SimpleGrid cols={2} spacing='sm'>
+                      <InfoTile
+                        label={t('settings.role')}
+                        value={
+                          <Select
+                            size='xs'
+                            data={roleOptions}
+                            value={user.role}
+                            onChange={(value) =>
+                              value &&
+                              value !== user.role &&
+                              updateUser.mutate({ id: user.id, payload: { role: value } })
+                            }
+                            disabled={isSelf || updateUser.isPending}
+                            allowDeselect={false}
+                            mt={2}
+                          />
+                        }
+                      />
+                      <InfoTile
+                        label={`${t('common.language')} · ${t('settings.currency')}`}
+                        value={`${user.locale} · ${user.currency}`}
+                      />
+                    </SimpleGrid>
+                    <SimpleGrid cols={2} spacing='xs'>
+                      <Button
+                        size='xs'
+                        variant='light'
+                        leftSection={user.isActive ? <UserX size={14} /> : <UserCheck size={14} />}
+                        disabled={isSelf}
+                        onClick={() => updateUser.mutate({ id: user.id, payload: { isActive: !user.isActive } })}
+                      >
+                        {user.isActive ? t('settings.deactivate') : t('settings.activate')}
+                      </Button>
+                      <Button
+                        size='xs'
+                        variant='light'
+                        leftSection={<KeyRound size={14} />}
+                        onClick={() => {
+                          setResetTarget(user);
+                          setResetPassword('');
+                        }}
+                      >
+                        {t('settings.resetPassword')}
+                      </Button>
+                    </SimpleGrid>
+                  </Stack>
+                </Paper>
+              );
+            })}
+          </Stack>
+
+          <Paper withBorder radius='md' visibleFrom='sm' style={{ overflow: 'hidden' }}>
+            <Table highlightOnHover verticalSpacing='sm'>
               <Table.Thead>
                 <Table.Tr>
                   <Table.Th>{t('settings.email')}</Table.Th>
@@ -130,7 +220,7 @@ function AdminUsersPage() {
                         <Stack gap={0}>
                           <Text fw={600}>{user.email}</Text>
                           <Text size='xs' c='dimmed'>
-                            {formatDate(user.createdAt, locale)}
+                            {formatDate(user.createdAt.slice(0, 10), locale)}
                           </Text>
                         </Stack>
                       </Table.Td>
@@ -138,10 +228,7 @@ function AdminUsersPage() {
                         <Select
                           size='xs'
                           w={160}
-                          data={[
-                            { value: 'user', label: t('settings.role.user') },
-                            { value: 'admin', label: t('settings.role.admin') },
-                          ]}
+                          data={roleOptions}
                           value={user.role}
                           onChange={(value) =>
                             value && value !== user.role && updateUser.mutate({ id: user.id, payload: { role: value } })
@@ -151,7 +238,7 @@ function AdminUsersPage() {
                         />
                       </Table.Td>
                       <Table.Td>
-                        <Badge color={user.isActive ? 'teal' : 'gray'} variant='light'>
+                        <Badge color={user.isActive ? 'teal' : 'gray'} variant='light' tt='none'>
                           {user.isActive ? t('settings.active') : t('settings.inactive')}
                         </Badge>
                       </Table.Td>
@@ -186,11 +273,11 @@ function AdminUsersPage() {
                 })}
               </Table.Tbody>
             </Table>
-          </Table.ScrollContainer>
-        </Card>
+          </Paper>
+        </>
       )}
 
-      <Modal opened={createOpened} onClose={() => setCreateOpened(false)} title={t('settings.addUser')}>
+      <Modal opened={createOpened} onClose={() => setCreateOpened(false)} title={t('settings.addUser')} size='md'>
         <form onSubmit={submitCreate}>
           <Stack>
             <TextInput
@@ -209,22 +296,19 @@ function AdminUsersPage() {
             />
             <Select
               label={t('settings.role')}
-              data={[
-                { value: 'user', label: t('settings.role.user') },
-                { value: 'admin', label: t('settings.role.admin') },
-              ]}
+              data={roleOptions}
               value={createForm.role}
               onChange={(value) => setCreateForm({ ...createForm, role: (value ?? 'user') as 'user' | 'admin' })}
               allowDeselect={false}
             />
-            <Group justify='flex-end'>
-              <Button variant='default' onClick={() => setCreateOpened(false)}>
+            <SimpleGrid cols={2} spacing='xs'>
+              <Button variant='default' onClick={() => setCreateOpened(false)} fullWidth>
                 {t('common.cancel')}
               </Button>
-              <Button type='submit' loading={createUser.isPending}>
+              <Button type='submit' loading={createUser.isPending} fullWidth>
                 {t('common.create')}
               </Button>
-            </Group>
+            </SimpleGrid>
           </Stack>
         </form>
       </Modal>
@@ -233,6 +317,7 @@ function AdminUsersPage() {
         opened={resetTarget !== null}
         onClose={() => setResetTarget(null)}
         title={`${t('settings.resetPassword')} · ${resetTarget?.email ?? ''}`}
+        size='md'
       >
         <Stack>
           <PasswordInput
@@ -240,18 +325,19 @@ function AdminUsersPage() {
             value={resetPassword}
             onChange={(event) => setResetPassword(event.currentTarget.value)}
           />
-          <Group justify='flex-end'>
-            <Button variant='default' onClick={() => setResetTarget(null)}>
+          <SimpleGrid cols={2} spacing='xs'>
+            <Button variant='default' onClick={() => setResetTarget(null)} fullWidth>
               {t('common.cancel')}
             </Button>
             <Button
               loading={resetUserPassword.isPending}
               disabled={resetPassword.length < 8}
               onClick={() => resetUserPassword.mutate()}
+              fullWidth
             >
               {t('common.save')}
             </Button>
-          </Group>
+          </SimpleGrid>
         </Stack>
       </Modal>
     </Stack>

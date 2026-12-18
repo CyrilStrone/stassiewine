@@ -62,7 +62,12 @@ function AppProviders() {
   );
 
   return (
-    <MantineProvider theme={theme} defaultColorScheme='auto' colorSchemeManager={colorSchemeManager}>
+    <MantineProvider
+      theme={theme}
+      defaultColorScheme='auto'
+      colorSchemeManager={colorSchemeManager}
+      forceColorScheme={appearance.theme === 'auto' ? undefined : appearance.theme}
+    >
       <ThemeSync appearance={appearance}>
         <Notifications position='top-right' />
         <ModalsProvider>

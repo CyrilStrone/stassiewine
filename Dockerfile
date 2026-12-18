@@ -26,7 +26,7 @@ ENV FRONTEND_DIST=/app/frontend
 ENV PNPM_HOME=/pnpm
 ENV PATH=/pnpm:$PATH
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends python3 make g++ \
+  && apt-get install -y --no-install-recommends python3 make g++ curl \
   && rm -rf /var/lib/apt/lists/* \
   && corepack enable && corepack prepare pnpm@10.34.9 --activate
 WORKDIR /app

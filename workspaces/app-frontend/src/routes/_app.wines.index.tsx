@@ -2,6 +2,7 @@ import {
   ActionIcon,
   Alert,
   Anchor,
+  AspectRatio,
   Badge,
   Button,
   Card,
@@ -26,6 +27,8 @@ import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { CountrySelect } from '../components/CountrySelect';
+import { EmptyState } from '../components/EmptyState';
+import { PageHeader } from '../components/PageHeader';
 import { Filter, ImageUp, LayoutGrid, List, Plus, ScanLine, Search, Wine, X } from '../components/ui/icon';
 import { get, withQuery } from '../lib/api';
 import { countryName } from '../lib/countries';
@@ -113,31 +116,47 @@ function WinesPage() {
 
   return (
     <Stack gap='lg'>
-      <Group justify='space-between' align='center' wrap='wrap'>
-        <Title order={2}>{t('wines.title')}</Title>
-        <Group gap='xs' wrap='wrap'>
-          <Button component={Link as any} to='/wines/new' leftSection={<Plus size={16} />}>
-            {t('wines.add')}
-          </Button>
-          <Button component={Link as any} to='/scan' variant='light' leftSection={<ScanLine size={16} />}>
-            {t('nav.scan')}
-          </Button>
-          <Button component={Link as any} to='/import' variant='light' leftSection={<ImageUp size={16} />}>
-            {t('wines.aiImport')}
-          </Button>
-        </Group>
-      </Group>
+      <PageHeader
+        title={t('wines.title')}
+        actions={[
+          {
+            key: 'add',
+            primary: true,
+            node: (
+              <Button component={Link as any} to='/wines/new' leftSection={<Plus size={16} />}>
+                {t('wines.add')}
+              </Button>
+            ),
+          },
+          {
+            key: 'scan',
+            node: (
+              <Button component={Link as any} to='/scan' variant='light' leftSection={<ScanLine size={16} />}>
+                {t('nav.scan')}
+              </Button>
+            ),
+          },
+          {
+            key: 'ai',
+            node: (
+              <Button component={Link as any} to='/import' variant='light' leftSection={<ImageUp size={16} />}>
+                {t('nav.import')}
+              </Button>
+            ),
+          },
+        ]}
+      />
 
-      <Paper withBorder p='md' radius='md'>
+      <Paper withBorder p={{ base: 'sm', sm: 'md' }} radius='md'>
         <Stack gap='sm'>
-          <Group align='flex-end' wrap='wrap'>
-            <TextInput
-              label={t('wines.search')}
-              leftSection={<Search size={16} />}
-              value={filters.search}
-              onChange={(event) => update('search', event.currentTarget.value)}
-              style={{ flex: '1 1 240px' }}
-            />
+          <TextInput
+            placeholder={t('wines.search')}
+            aria-label={t('wines.search')}
+            leftSection={<Search size={16} />}
+            value={filters.search}
+            onChange={(event) => update('search', event.currentTarget.value)}
+          />
+          <SimpleGrid cols={{ base: 1, xs: 2 }} spacing='xs'>
             <Select
               label={t('wines.sort')}
               value={filters.sort}
@@ -150,31 +169,20 @@ function WinesPage() {
                 { value: 'rating', label: t('wines.sort.rating') },
               ]}
               allowDeselect={false}
-              w={190}
             />
-            <Button variant={opened ? 'filled' : 'light'} leftSection={<Filter size={16} />} onClick={toggle}>
+            <Button
+              variant={opened ? 'filled' : 'light'}
+              leftSection={<Filter size={16} />}
+              onClick={toggle}
+              style={{ alignSelf: 'flex-end' }}
+              h={36}
+            >
               {t('wines.filters')}
             </Button>
-            <Group gap={4}>
-              <ActionIcon
-                variant={view === 'grid' ? 'filled' : 'light'}
-                onClick={() => setView('grid')}
-                aria-label={t('wines.grid')}
-              >
-                <LayoutGrid size={18} />
-              </ActionIcon>
-              <ActionIcon
-                variant={view === 'list' ? 'filled' : 'light'}
-                onClick={() => setView('list')}
-                aria-label={t('wines.list')}
-              >
-                <List size={18} />
-              </ActionIcon>
-            </Group>
-          </Group>
+          </SimpleGrid>
 
           <Collapse expanded={opened}>
-            <SimpleGrid cols={{ base: 1, xs: 2, md: 3, lg: 4 }} mt='sm'>
+            <SimpleGrid cols={{ base: 1, xs: 2, md: 3, lg: 4 }} mt='sm' spacing='sm'>
               <Select
                 label={t('wines.availability')}
                 value={filters.availability}
@@ -263,39 +271,57 @@ function WinesPage() {
       </Paper>
 
       {wines.isLoading && (
-        <Group justify='center' p='xl'>
-          <Loader />
-        </Group>
+        <Paper withBorder p='xl' radius='md'>
+          <Group justify='center' gap='sm'>
+            <Loader size='sm' />
+            <Text c='dimmed'>{t('common.loading')}</Text>
+          </Group>
+        </Paper>
       )}
       {wines.isError && <Alert color='red'>{t('errors.generic')}</Alert>}
 
       {!wines.isLoading && !wines.isError && (
         <>
-          <Text size='sm' c='dimmed'>
-            {t('wines.total', { count: items.length })}
-          </Text>
+          <Group justify='space-between' align='center' wrap='wrap' gap='xs'>
+            <Text size='sm' c='dimmed'>
+              {t('wines.total', { count: items.length })}
+            </Text>
+            <Group gap={4}>
+              <ActionIcon
+                variant={view === 'grid' ? 'filled' : 'light'}
+                onClick={() => setView('grid')}
+                aria-label={t('wines.grid')}
+              >
+                <LayoutGrid size={18} />
+              </ActionIcon>
+              <ActionIcon
+                variant={view === 'list' ? 'filled' : 'light'}
+                onClick={() => setView('list')}
+                aria-label={t('wines.list')}
+              >
+                <List size={18} />
+              </ActionIcon>
+            </Group>
+          </Group>
+
           {items.length === 0 ? (
-            <Paper withBorder p='xl' radius='md'>
-              <Stack align='center' gap='sm'>
-                <ThemeIcon size={48} variant='light' radius='xl'>
-                  <Wine size={26} />
-                </ThemeIcon>
-                <Title order={4}>{t('wines.empty')}</Title>
-                <Text c='dimmed' ta='center'>
-                  {t('wines.emptyHint')}
-                </Text>
-                <Group>
+            <EmptyState
+              icon={<Wine size={26} />}
+              title={t('wines.empty')}
+              description={t('wines.emptyHint')}
+              actions={
+                <>
                   <Button component={Link as any} to='/wines/new' leftSection={<Plus size={16} />}>
                     {t('wines.add')}
                   </Button>
                   <Button component={Link as any} to='/import' variant='light' leftSection={<ImageUp size={16} />}>
                     {t('wines.aiImport')}
                   </Button>
-                </Group>
-              </Stack>
-            </Paper>
+                </>
+              }
+            />
           ) : view === 'grid' ? (
-            <SimpleGrid cols={columns}>
+            <SimpleGrid cols={columns} spacing='md'>
               {items.map((wine) => (
                 <Card
                   key={wine.id}
@@ -303,32 +329,39 @@ function WinesPage() {
                   to='/wines/$wineId'
                   params={{ wineId: wine.id }}
                   withBorder
-                  padding='md'
+                  padding={0}
                   radius='md'
-                  style={{ textDecoration: 'none', color: 'inherit' }}
+                  style={{ textDecoration: 'none', color: 'inherit', display: 'flex', flexDirection: 'column' }}
                 >
-                  <Card.Section>
+                  <AspectRatio ratio={16 / 10}>
                     {wine.primaryPhotoUrl ? (
-                      <Image src={wine.primaryPhotoUrl} h={170} alt={wine.name} className='wine-photo' />
+                      <Image src={wine.primaryPhotoUrl} alt={wine.name} className='wine-photo' />
                     ) : (
-                      <ThemeIcon variant='light' size={170} radius={0} w='100%' h={170}>
-                        <Wine size={56} />
-                      </ThemeIcon>
+                      <Stack
+                        align='center'
+                        justify='center'
+                        gap={0}
+                        style={{ background: 'var(--mantine-color-gray-0)' }}
+                      >
+                        <ThemeIcon variant='light' size={56} radius='xl'>
+                          <Wine size={28} />
+                        </ThemeIcon>
+                      </Stack>
                     )}
-                  </Card.Section>
-                  <Stack gap={6} mt='sm'>
-                    <Text fw={700} lineClamp={2}>
+                  </AspectRatio>
+                  <Stack gap={8} p='md' style={{ flex: 1 }}>
+                    <Text fw={700} size='md' lineClamp={2} lh={1.3} style={{ overflowWrap: 'anywhere' }}>
                       {wine.name}
                     </Text>
                     <Group gap={4} wrap='wrap'>
-                      <Badge size='xs' variant='light'>
+                      <Badge size='xs' variant='light' tt='none'>
                         {wineTypeLabel(wine.type, locale)}
                       </Badge>
-                      <Badge size='xs' variant='outline'>
+                      <Badge size='xs' variant='outline' tt='none'>
                         {sweetnessLabel(wine.sweetness, locale)}
                       </Badge>
                       {wine.countryCode && (
-                        <Badge size='xs' variant='outline'>
+                        <Badge size='xs' variant='outline' tt='none'>
                           {countryName(wine.countryCode, locale)}
                         </Badge>
                       )}
@@ -341,12 +374,12 @@ function WinesPage() {
                         : t('wines.noVintage')}
                       {wine.volumeMl ? ` · ${wine.volumeMl} ml` : ''}
                     </Text>
-                    <Group justify='space-between' mt={4}>
-                      <Badge color={wine.inStock > 0 ? 'teal' : 'gray'} variant='light'>
+                    <Group justify='space-between' mt='auto' pt={4} wrap='nowrap'>
+                      <Badge size='sm' color={wine.inStock > 0 ? 'teal' : 'gray'} variant='light' tt='none'>
                         {t('wines.stock', { count: wine.inStock })}
                       </Badge>
                       {wine.avgRating != null && (
-                        <Text size='xs' fw={600}>
+                        <Text size='xs' fw={700} style={{ flexShrink: 0 }}>
                           ★ {formatNumber(wine.avgRating, locale)}
                         </Text>
                       )}
@@ -361,52 +394,105 @@ function WinesPage() {
               ))}
             </SimpleGrid>
           ) : (
-            <Table.ScrollContainer minWidth={760}>
-              <Table striped highlightOnHover withTableBorder>
-                <Table.Thead>
-                  <Table.Tr>
-                    <Table.Th>{t('wineForm.name')}</Table.Th>
-                    <Table.Th>{t('wines.type')}</Table.Th>
-                    <Table.Th>{t('wines.country')}</Table.Th>
-                    <Table.Th>{t('wines.years')}</Table.Th>
-                    <Table.Th>{t('dashboard.bottles')}</Table.Th>
-                    <Table.Th>{t('wines.rating')}</Table.Th>
-                    <Table.Th>{t('wines.avgPrice')}</Table.Th>
-                  </Table.Tr>
-                </Table.Thead>
-                <Table.Tbody>
-                  {items.map((wine) => (
-                    <Table.Tr key={wine.id}>
-                      <Table.Td>
-                        <Anchor component={Link as any} to='/wines/$wineId' params={{ wineId: wine.id }} fw={600}>
+            <>
+              <Stack gap='xs' hiddenFrom='sm'>
+                {items.map((wine) => (
+                  <Card
+                    key={wine.id}
+                    component={Link as any}
+                    to='/wines/$wineId'
+                    params={{ wineId: wine.id }}
+                    withBorder
+                    padding='sm'
+                    radius='md'
+                    style={{ textDecoration: 'none', color: 'inherit' }}
+                  >
+                    <Stack gap={4}>
+                      <Group justify='space-between' align='flex-start' wrap='nowrap' gap='xs'>
+                        <Text fw={600} lineClamp={2} style={{ overflowWrap: 'anywhere' }}>
                           {wine.name}
-                        </Anchor>
-                      </Table.Td>
-                      <Table.Td>
-                        {wineTypeLabel(wine.type, locale)} · {sweetnessLabel(wine.sweetness, locale)}
-                      </Table.Td>
-                      <Table.Td>{wine.countryCode ? countryName(wine.countryCode, locale) : '—'}</Table.Td>
-                      <Table.Td>
-                        {wine.minYear
-                          ? wine.minYear === wine.maxYear
-                            ? wine.minYear
-                            : `${wine.minYear}–${wine.maxYear}`
-                          : '—'}
-                      </Table.Td>
-                      <Table.Td>
-                        <Badge color={wine.inStock > 0 ? 'teal' : 'gray'} variant='light'>
+                        </Text>
+                        <Badge
+                          size='sm'
+                          color={wine.inStock > 0 ? 'teal' : 'gray'}
+                          variant='light'
+                          tt='none'
+                          style={{ flexShrink: 0 }}
+                        >
                           {wine.inStock}
                         </Badge>
-                      </Table.Td>
-                      <Table.Td>{wine.avgRating != null ? formatNumber(wine.avgRating, locale) : '—'}</Table.Td>
-                      <Table.Td>
-                        {wine.avgPrice != null ? formatMoney(wine.avgPrice, user.currency, locale) : '—'}
-                      </Table.Td>
-                    </Table.Tr>
-                  ))}
-                </Table.Tbody>
-              </Table>
-            </Table.ScrollContainer>
+                      </Group>
+                      <Text size='xs' c='dimmed'>
+                        {wineTypeLabel(wine.type, locale)} · {sweetnessLabel(wine.sweetness, locale)}
+                        {wine.countryCode ? ` · ${countryName(wine.countryCode, locale)}` : ''}
+                      </Text>
+                      <Group justify='space-between' gap='xs' wrap='wrap'>
+                        <Text size='xs' c='dimmed'>
+                          {wine.minYear
+                            ? wine.minYear === wine.maxYear
+                              ? wine.minYear
+                              : `${wine.minYear}–${wine.maxYear}`
+                            : '—'}
+                          {wine.volumeMl ? ` · ${wine.volumeMl} ml` : ''}
+                        </Text>
+                        <Text size='xs' fw={600}>
+                          {wine.avgRating != null ? `★ ${formatNumber(wine.avgRating, locale)} · ` : ''}
+                          {wine.avgPrice != null ? formatMoney(wine.avgPrice, user.currency, locale) : '—'}
+                        </Text>
+                      </Group>
+                    </Stack>
+                  </Card>
+                ))}
+              </Stack>
+              <Paper withBorder radius='md' visibleFrom='sm' style={{ overflow: 'hidden' }}>
+                <Table.ScrollContainer minWidth={720}>
+                  <Table highlightOnHover verticalSpacing='sm'>
+                    <Table.Thead>
+                      <Table.Tr>
+                        <Table.Th>{t('wineForm.name')}</Table.Th>
+                        <Table.Th>{t('wines.type')}</Table.Th>
+                        <Table.Th>{t('wines.country')}</Table.Th>
+                        <Table.Th>{t('wines.years')}</Table.Th>
+                        <Table.Th>{t('dashboard.bottles')}</Table.Th>
+                        <Table.Th>{t('wines.rating')}</Table.Th>
+                        <Table.Th>{t('wines.avgPrice')}</Table.Th>
+                      </Table.Tr>
+                    </Table.Thead>
+                    <Table.Tbody>
+                      {items.map((wine) => (
+                        <Table.Tr key={wine.id}>
+                          <Table.Td>
+                            <Anchor component={Link as any} to='/wines/$wineId' params={{ wineId: wine.id }} fw={600}>
+                              {wine.name}
+                            </Anchor>
+                          </Table.Td>
+                          <Table.Td>
+                            {wineTypeLabel(wine.type, locale)} · {sweetnessLabel(wine.sweetness, locale)}
+                          </Table.Td>
+                          <Table.Td>{wine.countryCode ? countryName(wine.countryCode, locale) : '—'}</Table.Td>
+                          <Table.Td>
+                            {wine.minYear
+                              ? wine.minYear === wine.maxYear
+                                ? wine.minYear
+                                : `${wine.minYear}–${wine.maxYear}`
+                              : '—'}
+                          </Table.Td>
+                          <Table.Td>
+                            <Badge color={wine.inStock > 0 ? 'teal' : 'gray'} variant='light' tt='none'>
+                              {wine.inStock}
+                            </Badge>
+                          </Table.Td>
+                          <Table.Td>{wine.avgRating != null ? formatNumber(wine.avgRating, locale) : '—'}</Table.Td>
+                          <Table.Td>
+                            {wine.avgPrice != null ? formatMoney(wine.avgPrice, user.currency, locale) : '—'}
+                          </Table.Td>
+                        </Table.Tr>
+                      ))}
+                    </Table.Tbody>
+                  </Table>
+                </Table.ScrollContainer>
+              </Paper>
+            </>
           )}
         </>
       )}

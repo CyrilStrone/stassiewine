@@ -29,6 +29,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { type FormEvent, useEffect, useState } from 'react';
+import { PageHeader } from '../components/PageHeader';
 import { Bell, Bot, Palette, Shield, Users } from '../components/ui/icon';
 import { get, post, put } from '../lib/api';
 import { useI18n } from '../lib/i18n';
@@ -214,16 +215,16 @@ function SettingsPage() {
   ];
 
   return (
-    <Stack gap='lg'>
-      <Title order={2}>{t('settings.title')}</Title>
+    <Stack gap='lg' maw={920}>
+      <PageHeader title={t('settings.title')} />
 
-      <Card withBorder padding='lg' radius='md'>
+      <Card withBorder p={{ base: 'md', sm: 'lg' }} radius='md'>
         <Stack gap='md'>
           <Group gap='xs'>
             <Palette size={20} />
             <Title order={4}>{t('settings.preferences')}</Title>
           </Group>
-          <SimpleGrid cols={{ base: 1, sm: 2 }}>
+          <SimpleGrid cols={{ base: 1, sm: 2 }} spacing='sm'>
             <Select
               label={t('settings.locale')}
               data={[
@@ -236,7 +237,6 @@ function SettingsPage() {
             />
             <Select
               label={t('settings.currency')}
-              description={t('settings.currencyHint')}
               data={CURRENCIES.map((currency) => ({ value: currency, label: currency }))}
               value={user.currency}
               onChange={(value) => value && apply({ currency: value as Currency })}
@@ -262,21 +262,17 @@ function SettingsPage() {
                 </Group>
               )}
             />
-            <Select
-              label={t('settings.gridColumns')}
-              data={gridOptions}
-              value={user.gridColumns ? String(user.gridColumns) : 'auto'}
-              onChange={(value) => apply({ gridColumns: !value || value === 'auto' ? null : Number(value) })}
-              allowDeselect={false}
-            />
           </SimpleGrid>
+          <Text size='xs' c='dimmed'>
+            {t('settings.currencyHint')}
+          </Text>
           <Group gap='xs'>
             {MANTINE_PRIMARY_COLORS.map((color) => (
               <ColorSwatch
                 key={color}
                 component='button'
                 color={`var(--mantine-color-${color}-6)`}
-                size={24}
+                size={28}
                 style={{
                   cursor: 'pointer',
                   outline: user.primaryColor === color ? '2px solid var(--mantine-color-text)' : undefined,
@@ -286,15 +282,25 @@ function SettingsPage() {
               />
             ))}
           </Group>
-          <Switch
-            label={t('settings.compactList')}
-            checked={user.compactList}
-            onChange={(event) => apply({ compactList: event.currentTarget.checked })}
-          />
+          <SimpleGrid cols={{ base: 1, xs: 2 }} spacing='sm' style={{ alignItems: 'end' }}>
+            <Select
+              label={t('settings.gridColumns')}
+              data={gridOptions}
+              value={user.gridColumns ? String(user.gridColumns) : 'auto'}
+              onChange={(value) => apply({ gridColumns: !value || value === 'auto' ? null : Number(value) })}
+              allowDeselect={false}
+            />
+            <Switch
+              label={t('settings.compactList')}
+              checked={user.compactList}
+              onChange={(event) => apply({ compactList: event.currentTarget.checked })}
+              mb={8}
+            />
+          </SimpleGrid>
         </Stack>
       </Card>
 
-      <Card withBorder padding='lg' radius='md'>
+      <Card withBorder p={{ base: 'md', sm: 'lg' }} radius='md'>
         <Stack gap='md'>
           <Group gap='xs'>
             <Bell size={20} />
@@ -305,7 +311,7 @@ function SettingsPage() {
             checked={user.remindersEnabled}
             onChange={(event) => apply({ remindersEnabled: event.currentTarget.checked })}
           />
-          <SimpleGrid cols={{ base: 1, sm: 2 }}>
+          <SimpleGrid cols={{ base: 1, sm: 2 }} spacing='sm'>
             <TextInput
               label={t('settings.notifyEmail')}
               type='email'
@@ -319,12 +325,22 @@ function SettingsPage() {
               placeholder='UTC'
             />
           </SimpleGrid>
-          <Group>
-            <Button variant='light' loading={saveSettings.isPending} onClick={saveNotificationDetails}>
+          <Group gap='xs' w='100%'>
+            <Button
+              variant='light'
+              loading={saveSettings.isPending}
+              onClick={saveNotificationDetails}
+              w={{ base: '100%', xs: 'auto' }}
+            >
               {t('common.save')}
             </Button>
             {user.role === 'admin' && (
-              <Button variant='outline' loading={runReminders.isPending} onClick={() => runReminders.mutate()}>
+              <Button
+                variant='outline'
+                loading={runReminders.isPending}
+                onClick={() => runReminders.mutate()}
+                w={{ base: '100%', xs: 'auto' }}
+              >
                 {t('settings.runReminders')}
               </Button>
             )}
@@ -332,7 +348,7 @@ function SettingsPage() {
         </Stack>
       </Card>
 
-      <Card withBorder padding='lg' radius='md'>
+      <Card withBorder p={{ base: 'md', sm: 'lg' }} radius='md'>
         <Stack gap='md'>
           <Group gap='xs'>
             <Shield size={20} />
@@ -344,7 +360,7 @@ function SettingsPage() {
               changePassword.mutate();
             }}
           >
-            <SimpleGrid cols={{ base: 1, sm: 2 }}>
+            <SimpleGrid cols={{ base: 1, sm: 2 }} spacing='sm'>
               <PasswordInput
                 label={t('settings.currentPassword')}
                 required
@@ -366,6 +382,7 @@ function SettingsPage() {
               mt='md'
               loading={changePassword.isPending}
               disabled={!currentPassword || newPassword.length < 8}
+              w={{ base: '100%', xs: 'auto' }}
             >
               {t('settings.changePassword')}
             </Button>
@@ -373,15 +390,15 @@ function SettingsPage() {
         </Stack>
       </Card>
 
-      <Card withBorder padding='lg' radius='md'>
+      <Card withBorder p={{ base: 'md', sm: 'lg' }} radius='md'>
         <Stack gap='md'>
-          <Group justify='space-between' wrap='wrap'>
+          <Group justify='space-between' wrap='wrap' gap='xs'>
             <Group gap='xs'>
               <Bot size={20} />
               <Title order={4}>{t('settings.ai')}</Title>
             </Group>
             {aiSettings.data && (
-              <Badge color={aiSettings.data.configured ? 'teal' : 'gray'} variant='light'>
+              <Badge color={aiSettings.data.configured ? 'teal' : 'gray'} variant='light' tt='none'>
                 {aiSettings.data.configured ? t('settings.aiConfigured') : t('settings.aiNotConfigured')}
               </Badge>
             )}
@@ -405,7 +422,7 @@ function SettingsPage() {
                   {t(`settings.aiSource.${aiSettings.data.source}` as any)}
                 </Text>
               )}
-              <SimpleGrid cols={{ base: 1, sm: 2 }}>
+              <SimpleGrid cols={{ base: 1, sm: 2 }} spacing='sm'>
                 <Select
                   label={t('settings.aiPreset')}
                   data={AI_PRESETS.map((preset) => ({
@@ -432,7 +449,6 @@ function SettingsPage() {
                 />
                 <Autocomplete
                   label={t('settings.aiModel')}
-                  description={t('settings.aiModelsHint')}
                   placeholder={t('settings.aiModelPlaceholder')}
                   data={aiModels.slice(0, 100)}
                   value={aiModel}
@@ -443,7 +459,6 @@ function SettingsPage() {
                 />
                 <PasswordInput
                   label={t('settings.aiKey')}
-                  description={aiSettings.data.hasKey ? t('settings.aiKeyKeep') : undefined}
                   placeholder={aiSettings.data.hasKey ? '••••••••' : 'sk-...'}
                   value={aiKey}
                   onChange={(event) => {
@@ -452,6 +467,14 @@ function SettingsPage() {
                   }}
                 />
               </SimpleGrid>
+              {aiSettings.data.hasKey && (
+                <Text size='xs' c='dimmed'>
+                  {t('settings.aiKeyKeep')}
+                </Text>
+              )}
+              <Text size='xs' c='dimmed'>
+                {t('settings.aiModelsHint')}
+              </Text>
               {aiTest.status === 'ok' && (
                 <Alert color='teal' variant='light'>
                   {t('settings.aiConnected', { count: aiModels.length })}
@@ -462,12 +485,13 @@ function SettingsPage() {
                   {aiTest.message}
                 </Alert>
               )}
-              <Group>
+              <Group gap='xs' w='100%'>
                 <Button
                   variant='light'
                   loading={testAiConnection.isPending}
                   disabled={!aiBaseUrl.trim() || (!aiKey.trim() && !aiSettings.data.hasKey)}
                   onClick={() => testAiConnection.mutate()}
+                  w={{ base: '100%', xs: 'auto' }}
                 >
                   {testAiConnection.isPending ? t('settings.aiTesting') : t('settings.aiTest')}
                 </Button>
@@ -475,11 +499,17 @@ function SettingsPage() {
                   loading={saveAi.isPending}
                   disabled={!aiBaseUrl.trim() || !aiModel.trim()}
                   onClick={() => saveAi.mutate(aiKey.trim() ? aiKey.trim() : undefined)}
+                  w={{ base: '100%', xs: 'auto' }}
                 >
                   {t('settings.saveAi')}
                 </Button>
                 {aiSettings.data.hasKey && (
-                  <Button variant='subtle' color='red' onClick={() => saveAi.mutate('')}>
+                  <Button
+                    variant='subtle'
+                    color='red'
+                    onClick={() => saveAi.mutate('')}
+                    w={{ base: '100%', xs: 'auto' }}
+                  >
                     {t('wineDetail.deleteAiNotes')}
                   </Button>
                 )}
@@ -490,7 +520,7 @@ function SettingsPage() {
       </Card>
 
       {user.role === 'admin' && (
-        <Card withBorder padding='lg' radius='md'>
+        <Card withBorder p={{ base: 'md', sm: 'lg' }} radius='md'>
           <Stack gap='sm'>
             <Group gap='xs'>
               <Users size={20} />
@@ -499,7 +529,7 @@ function SettingsPage() {
             <Text size='sm' c='dimmed'>
               {t('settings.usersHint')}
             </Text>
-            <Button component={Link as any} to='/admin/users' variant='light' w='fit-content'>
+            <Button component={Link as any} to='/admin/users' variant='light' w={{ base: '100%', xs: 'fit-content' }}>
               {t('nav.admin')}
             </Button>
           </Stack>

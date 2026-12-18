@@ -1,4 +1,4 @@
-import { Button, Group, Modal, NumberInput, Stack, Textarea, TextInput } from '@mantine/core';
+import { Button, Modal, NumberInput, SimpleGrid, Stack, Textarea, TextInput } from '@mantine/core';
 import { DateInput } from '@mantine/dates';
 import { useForm } from '@mantine/form';
 import type { VintageInput } from '@stassiewine/contracts';
@@ -113,7 +113,7 @@ export function VintageModal({ opened: modalOpened, wineId, vintage, onClose, on
       size='lg'
     >
       <Stack>
-        <Group grow align='flex-start'>
+        <SimpleGrid cols={{ base: 2, xs: 3 }} spacing='sm'>
           <NumberInput
             label={t('wineForm.year')}
             required
@@ -139,8 +139,8 @@ export function VintageModal({ opened: modalOpened, wineId, vintage, onClose, on
             value={form.values.rating}
             onChange={(value) => form.setFieldValue('rating', typeof value === 'number' ? value : '')}
           />
-        </Group>
-        <Group grow align='flex-start'>
+        </SimpleGrid>
+        <SimpleGrid cols={{ base: 1, xs: 3 }} spacing='sm'>
           <NumberInput
             label={t('wineForm.price')}
             min={0}
@@ -156,17 +156,17 @@ export function VintageModal({ opened: modalOpened, wineId, vintage, onClose, on
             onChange={(value) => form.setFieldValue('drinkUntil', value || null)}
           />
           <TextInput label={t('wineForm.barcode')} {...form.getInputProps('barcode')} />
-        </Group>
+        </SimpleGrid>
         <Textarea label={t('wineForm.comment')} autosize minRows={2} {...form.getInputProps('comment')} />
         <Textarea label={t('wineForm.tastingNotes')} autosize minRows={3} {...form.getInputProps('tastingNotes')} />
-        <Group justify='flex-end'>
-          <Button variant='default' onClick={onClose}>
+        <SimpleGrid cols={2} spacing='xs'>
+          <Button variant='default' onClick={onClose} fullWidth>
             {t('common.cancel')}
           </Button>
-          <Button loading={save.isPending} onClick={submit}>
+          <Button loading={save.isPending} onClick={submit} fullWidth>
             {t('common.save')}
           </Button>
-        </Group>
+        </SimpleGrid>
       </Stack>
     </Modal>
   );

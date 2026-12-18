@@ -1,9 +1,10 @@
-import { Alert, Group, Loader, Paper, Select, Stack, Text, Title } from '@mantine/core';
+import { Alert, Group, Loader, Paper, Select, Stack, Text } from '@mantine/core';
 import { HISTORY_EVENT_TYPES } from '@stassiewine/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { useState } from 'react';
 import { HistoryFeed } from '../components/HistoryFeed';
+import { PageHeader } from '../components/PageHeader';
 import { get, withQuery } from '../lib/api';
 import { useI18n } from '../lib/i18n';
 import type { MessageKey } from '../lib/messages';
@@ -23,32 +24,35 @@ function HistoryPage() {
   });
 
   return (
-    <Stack gap='lg'>
-      <Group justify='space-between' align='center' wrap='wrap'>
-        <Title order={2}>{t('history.title')}</Title>
-        <Select
-          data={[
-            { value: '', label: t('history.allTypes') },
-            ...HISTORY_EVENT_TYPES.map((eventType) => ({
-              value: eventType,
-              label: t(`event.${eventType}` as MessageKey),
-            })),
-          ]}
-          value={type ?? ''}
-          onChange={(value) => setType(value || null)}
-          allowDeselect={false}
-          w={240}
-        />
-      </Group>
+    <Stack gap='lg' maw={960} w='100%'>
+      <PageHeader title={t('history.title')} />
+
+      <Select
+        aria-label={t('history.allTypes')}
+        data={[
+          { value: '', label: t('history.allTypes') },
+          ...HISTORY_EVENT_TYPES.map((eventType) => ({
+            value: eventType,
+            label: t(`event.${eventType}` as MessageKey),
+          })),
+        ]}
+        value={type ?? ''}
+        onChange={(value) => setType(value || null)}
+        allowDeselect={false}
+        w={{ base: '100%', xs: 260 }}
+      />
 
       {history.isLoading && (
-        <Group justify='center' p='xl'>
-          <Loader />
-        </Group>
+        <Paper withBorder p='xl' radius='md'>
+          <Group justify='center' gap='sm'>
+            <Loader size='sm' />
+            <Text c='dimmed'>{t('common.loading')}</Text>
+          </Group>
+        </Paper>
       )}
       {history.isError && <Alert color='red'>{t('errors.generic')}</Alert>}
       {history.data && (
-        <Paper withBorder p='lg' radius='md'>
+        <Paper withBorder p={{ base: 'md', sm: 'lg' }} radius='md'>
           <Stack gap='md'>
             <Text size='sm' c='dimmed'>
               {t('history.total', { count: history.data.total })}

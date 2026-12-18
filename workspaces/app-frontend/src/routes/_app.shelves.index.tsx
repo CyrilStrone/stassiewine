@@ -17,6 +17,7 @@ import { modals } from '@mantine/modals';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useState } from 'react';
+import { PageHeader } from '../components/PageHeader';
 import { ShelfFormModal } from '../components/ShelfFormModal';
 import { Archive, MapPin, Pencil, Plus, Trash2 } from '../components/ui/icon';
 import { ApiError, del, get } from '../lib/api';
@@ -66,17 +67,28 @@ function ShelvesPage() {
 
   return (
     <Stack gap='lg'>
-      <Group justify='space-between' align='center' wrap='wrap'>
-        <Title order={2}>{t('shelves.title')}</Title>
-        <Button leftSection={<Plus size={16} />} onClick={() => setModal({ opened: true, shelf: null })}>
-          {t('shelves.add')}
-        </Button>
-      </Group>
+      <PageHeader
+        title={t('shelves.title')}
+        actions={[
+          {
+            key: 'add',
+            primary: true,
+            node: (
+              <Button leftSection={<Plus size={16} />} onClick={() => setModal({ opened: true, shelf: null })}>
+                {t('shelves.add')}
+              </Button>
+            ),
+          },
+        ]}
+      />
 
       {shelves.isLoading && (
-        <Group justify='center' p='xl'>
-          <Loader />
-        </Group>
+        <Paper withBorder p='xl' radius='md'>
+          <Group justify='center' gap='sm'>
+            <Loader size='sm' />
+            <Text c='dimmed'>{t('common.loading')}</Text>
+          </Group>
+        </Paper>
       )}
       {shelves.isError && <Alert color='red'>{t('errors.generic')}</Alert>}
       {!shelves.isLoading && !shelves.isError && items.length === 0 && (

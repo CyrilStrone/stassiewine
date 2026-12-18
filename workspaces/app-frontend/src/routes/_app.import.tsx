@@ -22,6 +22,7 @@ import type { AiRecognizeDraft } from '@stassiewine/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useMemo, useState } from 'react';
+import { PageHeader } from '../components/PageHeader';
 import { ImageUp, Search, Sparkles } from '../components/ui/icon';
 import { draftToVintageInput, draftToWineInput } from '../lib/aiDraft';
 import { ApiError, api, get, post, put } from '../lib/api';
@@ -152,11 +153,11 @@ function ImportPage() {
   }, [draft, queryText]);
 
   return (
-    <Stack gap='lg'>
-      <Stack gap={4}>
-        <Title order={2}>{t('import.title')}</Title>
-        {existingWine && <Text c='dimmed'>{t('import.editingWine', { name: existingWine.name })}</Text>}
-      </Stack>
+    <Stack gap='lg' maw={860} w='100%'>
+      <PageHeader
+        title={t('import.title')}
+        description={existingWine ? t('import.editingWine', { name: existingWine.name }) : undefined}
+      />
 
       {aiSettings.data && !configured && (
         <Alert color='orange' title={t('settings.aiNotConfigured')}>
@@ -169,7 +170,7 @@ function ImportPage() {
         </Alert>
       )}
 
-      <Paper withBorder p='lg' radius='md'>
+      <Paper withBorder p={{ base: 'md', sm: 'lg' }} radius='md'>
         <Stack gap='md'>
           <Stack gap={4}>
             <Title order={4}>{t('import.queryLabel')}</Title>
@@ -179,13 +180,14 @@ function ImportPage() {
           </Stack>
           <TextInput
             placeholder={t('import.queryPlaceholder')}
+            aria-label={t('import.queryLabel')}
             value={queryText}
             onChange={(event) => setQueryText(event.currentTarget.value)}
             size='md'
             leftSection={<Search size={18} />}
           />
-          <Group justify='space-between' align='flex-start' wrap='wrap'>
-            <Stack gap={4}>
+          <Stack gap='xs'>
+            <Stack gap={2}>
               <Title order={5}>{t('import.upload')}</Title>
               <Text size='xs' c='dimmed'>
                 {t('import.aiNote')}
@@ -201,24 +203,29 @@ function ImportPage() {
               }}
             >
               {(props) => (
-                <Button {...props} variant='light' leftSection={<ImageUp size={16} />}>
+                <Button
+                  {...props}
+                  variant='light'
+                  leftSection={<ImageUp size={16} />}
+                  w={{ base: '100%', xs: 'fit-content' }}
+                >
                   {t('import.upload')}
                 </Button>
               )}
             </FileButton>
-          </Group>
+          </Stack>
 
           {previews.length > 0 && (
-            <SimpleGrid cols={{ base: 2, sm: 4 }}>
+            <SimpleGrid cols={{ base: 2, sm: 4 }} spacing='xs'>
               {previews.map((url, index) => (
-                <Image key={url} src={url} alt={`photo ${index + 1}`} h={140} radius='sm' className='wine-photo' />
+                <Image key={url} src={url} alt={`photo ${index + 1}`} h={120} radius='sm' className='wine-photo' />
               ))}
             </SimpleGrid>
           )}
 
           {errorText && <Alert color='red'>{errorText}</Alert>}
 
-          <Group>
+          <Group gap='xs' w='100%'>
             <Button
               size='md'
               leftSection={<Sparkles size={18} />}
@@ -228,11 +235,12 @@ function ImportPage() {
                 if (queryText.trim().length === 0 && files.length === 0) setErrorText(t('import.needPhoto'));
                 else recognize.mutate();
               }}
+              w={{ base: '100%', xs: 260 }}
             >
               {t('import.analyzeButton')}
             </Button>
             {(files.length > 0 || draft) && (
-              <Button variant='subtle' onClick={startOver}>
+              <Button variant='subtle' onClick={startOver} w={{ base: '100%', xs: 'auto' }}>
                 {t('import.startOver')}
               </Button>
             )}
@@ -261,7 +269,7 @@ function ImportPage() {
       )}
 
       {draft && (
-        <Card withBorder padding='lg' radius='md'>
+        <Card withBorder p={{ base: 'md', sm: 'lg' }} radius='md'>
           <Stack gap='md'>
             <Group justify='space-between' wrap='wrap'>
               <Title order={4}>
@@ -406,15 +414,21 @@ function ImportPage() {
               {t('import.resultHint')}
             </Alert>
 
-            <Group>
+            <Group gap='xs' w='100%'>
               {existingWine ? (
-                <Button loading={applyToWine.isPending} onClick={() => applyToWine.mutate()}>
+                <Button
+                  loading={applyToWine.isPending}
+                  onClick={() => applyToWine.mutate()}
+                  w={{ base: '100%', xs: 'auto' }}
+                >
                   {t('import.applyToWine')}
                 </Button>
               ) : (
-                <Button onClick={() => void applyDraft()}>{t('import.use')}</Button>
+                <Button onClick={() => void applyDraft()} w={{ base: '100%', xs: 'auto' }}>
+                  {t('import.use')}
+                </Button>
               )}
-              <Button variant='subtle' onClick={startOver}>
+              <Button variant='subtle' onClick={startOver} w={{ base: '100%', xs: 'auto' }}>
                 {t('import.startOver')}
               </Button>
             </Group>

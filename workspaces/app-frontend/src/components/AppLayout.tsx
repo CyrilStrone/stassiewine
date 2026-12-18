@@ -9,6 +9,7 @@ import {
   ScrollArea,
   Text,
   Title,
+  Tooltip,
   useComputedColorScheme,
 } from '@mantine/core';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -85,11 +86,24 @@ export function AppLayout({ user, children }: { user: User; children: ReactNode 
         notifyEmail: user.notifyEmail,
         timezone: user.timezone,
       }),
+    onMutate: (nextTheme) => {
+      const previous = queryClient.getQueryData<User | null>(ME_QUERY_KEY) ?? user;
+      const optimistic = { ...previous, theme: nextTheme };
+      queryClient.setQueryData(ME_QUERY_KEY, optimistic);
+      writeCachedAppearance(optimistic);
+      return { previous };
+    },
     onSuccess: (result) => {
       queryClient.setQueryData(ME_QUERY_KEY, result.user);
       writeCachedAppearance(result.user);
     },
-    onError: (error) => showError(error, t('errors.generic')),
+    onError: (error, _nextTheme, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(ME_QUERY_KEY, context.previous);
+        writeCachedAppearance(context.previous);
+      }
+      showError(error, t('errors.generic'));
+    },
   });
 
   const navItems =
@@ -123,15 +137,17 @@ export function AppLayout({ user, children }: { user: User; children: ReactNode 
             <Title order={3}>StassieWine</Title>
           </Group>
           <Group gap='xs' wrap='nowrap'>
-            <ActionIcon
-              variant='subtle'
-              size='lg'
-              aria-label={t('settings.theme')}
-              loading={toggleTheme.isPending}
-              onClick={() => toggleTheme.mutate(computed === 'dark' ? 'light' : 'dark')}
-            >
-              {computed === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
-            </ActionIcon>
+            <Tooltip label={computed === 'dark' ? t('settings.theme.light') : t('settings.theme.dark')} withArrow>
+              <ActionIcon
+                variant='subtle'
+                size='lg'
+                aria-label={t('settings.theme')}
+                loading={toggleTheme.isPending}
+                onClick={() => toggleTheme.mutate(computed === 'dark' ? 'light' : 'dark')}
+              >
+                {computed === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+              </ActionIcon>
+            </Tooltip>
             <Menu position='bottom-end' withinPortal>
               <Menu.Target>
                 <ActionIcon variant='subtle' size='lg' radius='xl' aria-label={user.email}>

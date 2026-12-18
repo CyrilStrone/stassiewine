@@ -271,6 +271,7 @@
   "shelves.bottleMoved": "Бутылка перемещена",
   "shelves.bottleAdded": "Бутылка добавлена",
   "shelves.emptyShelf": "На полке пока нет бутылок.",
+  "shelves.scrollHint": "Проведите по таблице в сторону, чтобы увидеть все ячейки",
   "shelves.labelsHint": "Через запятую или по одному в строке; пустые подписи заменяются номерами.",
   "shelves.noShelves": "Полок пока нет. Создайте первую.",
   "history.title": "История",

@@ -1,8 +1,9 @@
-import { Alert, Anchor, Badge, Button, Group, Paper, Stack, Text, Title } from '@mantine/core';
+import { Alert, Anchor, Badge, Button, Group, Paper, Stack, Text } from '@mantine/core';
 import type { AiRecognizeDraft, VintageInput, WineInput } from '@stassiewine/contracts';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useMemo, useState } from 'react';
+import { PageHeader } from '../components/PageHeader';
 import { WineForm } from '../components/WineForm';
 import { draftInitialVintage, draftToInitialWine } from '../lib/aiDraft';
 import { post } from '../lib/api';
@@ -64,13 +65,8 @@ function NewWinePage() {
   });
 
   return (
-    <Stack gap='lg'>
-      <Group justify='space-between' align='center'>
-        <Title order={2}>{t('wineForm.newTitle')}</Title>
-        <Button component={Link as any} to='/wines' variant='subtle'>
-          {t('common.back')}
-        </Button>
-      </Group>
+    <Stack gap='lg' maw={860} w='100%'>
+      <PageHeader title={t('wineForm.newTitle')} back={{ to: '/wines', label: t('common.back') }} />
 
       {draft && (
         <Alert
@@ -114,7 +110,7 @@ function NewWinePage() {
         </Alert>
       )}
 
-      <Paper withBorder p='lg' radius='md'>
+      <Paper withBorder p={{ base: 'md', sm: 'lg' }} radius='md'>
         <WineForm
           mode='create'
           initial={initialWine}

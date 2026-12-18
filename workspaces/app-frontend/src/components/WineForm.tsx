@@ -4,7 +4,9 @@ import {
   Button,
   Group,
   NumberInput,
+  Progress,
   Select,
+  SimpleGrid,
   Stack,
   Stepper,
   TagsInput,
@@ -215,12 +217,12 @@ export function WineForm({ initial, initialVintage, mode, submitting, onSubmit, 
   };
 
   const renderStep = () => {
-    const stepKey = mode === 'create' ? active : active === 0 ? 1 : active === 1 ? 2 : 4;
+    const stepKey = mode === 'create' ? active + 1 : active === 0 ? 1 : active === 1 ? 2 : 4;
     if (stepKey === 1) {
       return (
         <Stack>
           <TextInput label={t('wineForm.name')} required withAsterisk {...form.getInputProps('name')} />
-          <Group grow align='flex-start'>
+          <SimpleGrid cols={{ base: 1, xs: 2 }} spacing='sm'>
             <Select
               label={t('wineForm.type')}
               data={WINE_TYPES.map((type) => ({ value: type, label: wineTypeLabel(type, locale) }))}
@@ -238,7 +240,7 @@ export function WineForm({ initial, initialVintage, mode, submitting, onSubmit, 
               onChange={(value) => form.setFieldValue('sweetness', (value ?? 'dry') as Sweetness)}
               allowDeselect={false}
             />
-          </Group>
+          </SimpleGrid>
           <NumberInput
             label={t('wineForm.volumeMl')}
             min={50}
@@ -298,7 +300,7 @@ export function WineForm({ initial, initialVintage, mode, submitting, onSubmit, 
           <Text c='dimmed' size='sm'>
             {t('wineForm.vintageSection')}
           </Text>
-          <Group grow align='flex-start'>
+          <SimpleGrid cols={{ base: 2, sm: 3 }} spacing='sm'>
             <NumberInput
               label={t('wineForm.year')}
               min={1700}
@@ -322,8 +324,8 @@ export function WineForm({ initial, initialVintage, mode, submitting, onSubmit, 
               value={v.rating}
               onChange={(value) => vintageForm.setFieldValue('rating', typeof value === 'number' ? value : '')}
             />
-          </Group>
-          <Group grow align='flex-start'>
+          </SimpleGrid>
+          <SimpleGrid cols={{ base: 1, sm: 3 }} spacing='sm'>
             <NumberInput
               label={t('wineForm.price')}
               min={0}
@@ -339,7 +341,7 @@ export function WineForm({ initial, initialVintage, mode, submitting, onSubmit, 
               onChange={(value) => vintageForm.setFieldValue('drinkUntil', value || null)}
             />
             <TextInput label={t('wineForm.barcode')} {...vintageForm.getInputProps('barcode')} />
-          </Group>
+          </SimpleGrid>
           <Textarea label={t('wineForm.comment')} autosize minRows={2} {...vintageForm.getInputProps('comment')} />
           <Textarea
             label={t('wineForm.tastingNotes')}
@@ -375,35 +377,47 @@ export function WineForm({ initial, initialVintage, mode, submitting, onSubmit, 
 
   return (
     <Stack gap='lg'>
-      <Stepper active={active} onStepClick={setActive} size='sm' allowNextStepsSelect>
+      <Stack gap='xs' hiddenFrom='sm'>
+        <Group justify='space-between' align='center'>
+          <Text size='xs' c='dimmed'>
+            {active + 1} / {steps.length}
+          </Text>
+          <Text size='sm' fw={600}>
+            {steps[active].label}
+          </Text>
+        </Group>
+        <Progress value={((active + 1) / steps.length) * 100} size='sm' radius='xl' />
+      </Stack>
+      <Stepper visibleFrom='sm' active={active} onStepClick={setActive} size='sm' allowNextStepsSelect>
         {steps.map((step) => (
           <Stepper.Step key={step.label} label={step.label} />
         ))}
       </Stepper>
       {stepError && <Alert color='red'>{stepError}</Alert>}
       {renderStep()}
-      <Group justify='space-between' mt='md'>
-        <Group>
-          {active > 0 && (
+      <Group justify='space-between' mt='xs' gap='xs' wrap='nowrap'>
+        <Group gap='xs' style={{ flexShrink: 0 }}>
+          {active > 0 ? (
             <Button variant='default' onClick={() => setActive((value) => Math.max(value - 1, 0))}>
               {t('wineForm.back')}
             </Button>
-          )}
-          {onCancel && (
-            <Button variant='subtle' onClick={onCancel}>
-              {t('common.cancel')}
-            </Button>
-          )}
-        </Group>
-        <Group>
-          {!isLast ? (
-            <Button onClick={next}>{t('wineForm.next')}</Button>
           ) : (
-            <Button onClick={() => void submit()} loading={submitting}>
-              {mode === 'create' ? t('wineForm.create') : t('wineForm.save')}
-            </Button>
+            onCancel && (
+              <Button variant='subtle' px='xs' onClick={onCancel}>
+                {t('common.cancel')}
+              </Button>
+            )
           )}
         </Group>
+        {!isLast ? (
+          <Button onClick={next} style={{ flex: '0 1 220px' }}>
+            {t('wineForm.next')}
+          </Button>
+        ) : (
+          <Button onClick={() => void submit()} loading={submitting} style={{ flex: '1 1 auto' }}>
+            {mode === 'create' ? t('wineForm.create') : t('wineForm.save')}
+          </Button>
+        )}
       </Group>
     </Stack>
   );

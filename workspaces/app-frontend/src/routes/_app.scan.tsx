@@ -1,8 +1,22 @@
-import { Alert, Badge, Button, Card, Group, Loader, Paper, Stack, Text, TextInput, Title } from '@mantine/core';
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  Group,
+  Loader,
+  Paper,
+  SimpleGrid,
+  Stack,
+  Text,
+  TextInput,
+  Title,
+} from '@mantine/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { BrowserMultiFormatReader } from '@zxing/browser';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { PageHeader } from '../components/PageHeader';
 import { Camera, CameraOff, Plus, Search } from '../components/ui/icon';
 import { get, post } from '../lib/api';
 import { countryName } from '../lib/countries';
@@ -105,33 +119,46 @@ function ScanPage() {
   const list = matches.data ?? [];
 
   return (
-    <Stack gap='lg'>
-      <Title order={2}>{t('scan.title')}</Title>
+    <Stack gap='lg' maw={760} w='100%'>
+      <PageHeader title={t('scan.title')} />
 
-      <Paper withBorder p='lg' radius='md'>
+      <Paper withBorder p={{ base: 'md', sm: 'lg' }} radius='md'>
         <Stack gap='md'>
           <form onSubmit={submit}>
-            <Group align='flex-end' wrap='wrap'>
+            <Stack gap='sm'>
               <TextInput
                 label={t('scan.manual')}
                 placeholder={t('scan.placeholder')}
                 value={input}
                 onChange={(event) => setInput(event.currentTarget.value)}
-                style={{ flex: '1 1 260px' }}
+                size='md'
               />
-              <Button type='submit' leftSection={<Search size={16} />}>
-                {t('scan.search')}
-              </Button>
-              {scanning ? (
-                <Button variant='light' color='red' leftSection={<CameraOff size={16} />} onClick={stopCamera}>
-                  {t('scan.stopCamera')}
+              <SimpleGrid cols={{ base: 1, xs: 2 }} spacing='xs'>
+                <Button type='submit' leftSection={<Search size={16} />} fullWidth>
+                  {t('scan.search')}
                 </Button>
-              ) : (
-                <Button variant='light' leftSection={<Camera size={16} />} onClick={() => void startCamera()}>
-                  {t('scan.startCamera')}
-                </Button>
-              )}
-            </Group>
+                {scanning ? (
+                  <Button
+                    variant='light'
+                    color='red'
+                    leftSection={<CameraOff size={16} />}
+                    onClick={stopCamera}
+                    fullWidth
+                  >
+                    {t('scan.stopCamera')}
+                  </Button>
+                ) : (
+                  <Button
+                    variant='light'
+                    leftSection={<Camera size={16} />}
+                    onClick={() => void startCamera()}
+                    fullWidth
+                  >
+                    {t('scan.startCamera')}
+                  </Button>
+                )}
+              </SimpleGrid>
+            </Stack>
           </form>
 
           <video

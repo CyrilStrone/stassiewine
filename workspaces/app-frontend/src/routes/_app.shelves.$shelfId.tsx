@@ -20,6 +20,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { MoveBottleModal, OpenBottleModal } from '../components/BottleDialogs';
+import { PageHeader } from '../components/PageHeader';
 import { ShelfFormModal } from '../components/ShelfFormModal';
 import { ArrowLeft, Pencil, Plus, Trash2 } from '../components/ui/icon';
 import { ApiError, del, get, post } from '../lib/api';
@@ -202,59 +203,63 @@ function ShelfDetailPage() {
 
   return (
     <Stack gap='lg'>
-      <Stack gap='xs'>
-        <Button
-          component={Link as any}
-          to='/shelves'
-          variant='subtle'
-          size='xs'
-          w='fit-content'
-          px={0}
-          leftSection={<ArrowLeft size={14} />}
-        >
-          {t('common.back')}
-        </Button>
-        <Group justify='space-between' align='flex-start' wrap='wrap'>
-          <Stack gap={4}>
-            <Title order={2}>{shelf.name}</Title>
-            {shelf.location && (
-              <Text c='dimmed' size='sm'>
-                {shelf.location}
-              </Text>
-            )}
-            {shelf.description && <Text size='sm'>{shelf.description}</Text>}
-            <Group gap='xs' wrap='wrap'>
-              {hasGrid ? (
-                <Badge variant='outline'>
-                  {shelf.rows} × {shelf.cols} · {t('shelves.capacity', { count: shelf.rows * shelf.cols })}
-                </Badge>
-              ) : (
-                <Badge variant='outline'>{t('shelves.noGrid')}</Badge>
-              )}
-              <Badge variant='light' color='teal'>
-                {t('shelves.occupied', { count: shelf.bottles.length })}
-              </Badge>
-            </Group>
-          </Stack>
-          <Group gap='xs'>
-            <Button variant='light' leftSection={<Pencil size={16} />} onClick={() => setEditOpened(true)}>
-              {t('shelves.edit')}
-            </Button>
-            <Button
-              color='red'
-              variant='light'
-              leftSection={<Trash2 size={16} />}
-              onClick={confirmDelete}
-              loading={removeShelf.isPending}
-            >
-              {t('shelves.delete')}
-            </Button>
-          </Group>
-        </Group>
-      </Stack>
+      <PageHeader
+        title={shelf.name}
+        description={
+          shelf.location || shelf.description ? (
+            <Stack gap={2}>
+              {shelf.location && <span>{shelf.location}</span>}
+              {shelf.description && <span>{shelf.description}</span>}
+            </Stack>
+          ) : undefined
+        }
+        back={{ to: '/shelves', label: t('common.back') }}
+        actions={[
+          {
+            key: 'edit',
+            primary: true,
+            node: (
+              <Button variant='light' leftSection={<Pencil size={16} />} onClick={() => setEditOpened(true)}>
+                {t('shelves.edit')}
+              </Button>
+            ),
+          },
+          {
+            key: 'delete',
+            node: (
+              <Button
+                color='red'
+                variant='light'
+                leftSection={<Trash2 size={16} />}
+                onClick={confirmDelete}
+                loading={removeShelf.isPending}
+              >
+                {t('shelves.delete')}
+              </Button>
+            ),
+          },
+        ]}
+      />
+      <Group gap='xs' wrap='wrap' mt={-8}>
+        {hasGrid ? (
+          <Badge variant='outline' tt='none'>
+            {shelf.rows} × {shelf.cols} · {t('shelves.capacity', { count: shelf.rows * shelf.cols })}
+          </Badge>
+        ) : (
+          <Badge variant='outline' tt='none'>
+            {t('shelves.noGrid')}
+          </Badge>
+        )}
+        <Badge variant='light' color='teal' tt='none'>
+          {t('shelves.occupied', { count: shelf.bottles.length })}
+        </Badge>
+      </Group>
 
       {hasGrid ? (
-        <Card withBorder padding='md' radius='md'>
+        <Card withBorder p={{ base: 'xs', sm: 'md' }} radius='md'>
+          <Text size='xs' c='dimmed' mb='xs' hiddenFrom='sm'>
+            {t('shelves.scrollHint')}
+          </Text>
           <Table.ScrollContainer minWidth={Math.max(520, (shelf.transpose ? shelf.rows : shelf.cols) * 120 + 120)}>
             <Table withTableBorder withColumnBorders>
               {shelf.transpose ? (
