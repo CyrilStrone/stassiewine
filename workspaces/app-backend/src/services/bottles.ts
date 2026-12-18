@@ -391,7 +391,18 @@ export function deleteBottle(db: Db, userId: string, bottleId: string, note?: st
 
 export function updateBottle(db: Db, userId: string, bottleId: string, input: BottleUpdate) {
   const row = getBottleContext(db, userId, bottleId);
+  if (input.openedDrinkBy !== undefined && row.status !== 'opened') {
+    throw conflict('INVALID_BOTTLE_STATE', 'Only an opened bottle can have a finish date');
+  }
   db.transaction(() => {
+    if (input.openedDrinkBy !== undefined) {
+      db.prepare('UPDATE bottles SET opened_drink_by = ?, updated_at = ? WHERE id = ? AND user_id = ?').run(
+        input.openedDrinkBy,
+        nowIso(),
+        bottleId,
+        userId,
+      );
+    }
     db.prepare(
       `UPDATE bottles SET purchase_price = ?, drink_until = ?, source_note = ?, updated_at = ?
        WHERE id = ? AND user_id = ?`,

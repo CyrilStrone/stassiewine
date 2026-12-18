@@ -227,6 +227,7 @@
   "wineDetail.consumeBottle": "Finish",
   "wineDetail.goToWine": "Wine details",
   "wineDetail.openedDrinkBy": "Finish by",
+  "wineDetail.openedDrinkByHint": "When to finish the opened bottle.",
   "wineDetail.cancelOpen": "Cancel opening",
   "wineDetail.deleteBottle": "Delete bottle",
   "wineDetail.moveBottle": "Move",

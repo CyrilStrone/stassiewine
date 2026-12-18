@@ -249,6 +249,55 @@ describe('wine inventory rules', () => {
     expect(getShelfDetail(ctx.db, ctx.userId, shelf.id).bottles).toHaveLength(2);
   });
 
+  it('updates the finish date of an opened bottle and preserves it when omitted', () => {
+    const wine = createWine(ctx.db, ctx.userId, baseWine({ name: 'Opened Edit Wine' }));
+    const detail = createVintage(ctx.db, ctx.userId, wine.id, baseVintage());
+    const bottle = addBottle(ctx.db, ctx.userId, {
+      vintageId: detail.vintages[0].id,
+      shelfId: null,
+      rowIndex: null,
+      colIndex: null,
+      purchasePrice: null,
+      drinkUntil: null,
+    });
+    const opened = openBottle(ctx.db, ctx.userId, bottle.id, { reason: 'Dinner', days: 3, openedOn: null });
+    const newFinishDate = addDaysToDateOnly(opened.openedDrinkBy as string, 5);
+    const updated = updateBottle(ctx.db, ctx.userId, bottle.id, {
+      purchasePrice: null,
+      drinkUntil: null,
+      openedDrinkBy: newFinishDate,
+      sources: [],
+      sourceNote: null,
+    });
+    expect(updated.openedDrinkBy).toBe(newFinishDate);
+    const unchanged = updateBottle(ctx.db, ctx.userId, bottle.id, {
+      purchasePrice: 500,
+      drinkUntil: null,
+      sources: [],
+      sourceNote: null,
+    });
+    expect(unchanged.openedDrinkBy).toBe(newFinishDate);
+
+    const closedDetail = createVintage(ctx.db, ctx.userId, wine.id, baseVintage({ year: 2021 }));
+    const closedBottle = addBottle(ctx.db, ctx.userId, {
+      vintageId: closedDetail.vintages.find((v) => v.year === 2021)!.id,
+      shelfId: null,
+      rowIndex: null,
+      colIndex: null,
+      purchasePrice: null,
+      drinkUntil: null,
+    });
+    expect(() =>
+      updateBottle(ctx.db, ctx.userId, closedBottle.id, {
+        purchasePrice: null,
+        drinkUntil: null,
+        openedDrinkBy: newFinishDate,
+        sources: [],
+        sourceNote: null,
+      }),
+    ).toThrowError(/opened bottle/);
+  });
+
   it('exposes effective drink-until on shelf bottles with vintage fallback and bottle override', () => {
     const wine = createWine(ctx.db, ctx.userId, baseWine({ name: 'Shelf Deadline' }));
     const detail = createVintage(ctx.db, ctx.userId, wine.id, baseVintage({ drinkUntil: '2032-03-15' }));

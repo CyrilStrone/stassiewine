@@ -227,6 +227,7 @@
   "wineDetail.consumeBottle": "Допить",
   "wineDetail.goToWine": "Карточка вина",
   "wineDetail.openedDrinkBy": "Допить до",
+  "wineDetail.openedDrinkByHint": "Когда нужно допить открытую бутылку.",
   "wineDetail.cancelOpen": "Отменить открытие",
   "wineDetail.deleteBottle": "Удалить бутылку",
   "wineDetail.moveBottle": "Переместить",

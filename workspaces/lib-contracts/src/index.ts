@@ -84,6 +84,13 @@ const isoDateNullish = isoDate
   .transform((value) => value ?? null)
   .nullable()
   .transform((value) => (value === '' ? null : value));
+const optionalIsoDate = z
+  .string()
+  .trim()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Expected YYYY-MM-DD')
+  .nullable()
+  .transform((value) => (value === '' ? null : value))
+  .optional();
 
 export const loginSchema = z.object({
   email: z.string().trim().email().max(200),
@@ -268,6 +275,7 @@ export type BottleInput = z.infer<typeof bottleInputSchema>;
 export const bottleUpdateSchema = z.object({
   purchasePrice: bottleInputSchema.shape.purchasePrice,
   drinkUntil: bottleInputSchema.shape.drinkUntil,
+  openedDrinkBy: optionalIsoDate,
   sources: bottleInputSchema.shape.sources,
   sourceNote: bottleInputSchema.shape.sourceNote,
 });

@@ -466,6 +466,8 @@ export interface EditableBottle {
   purchasePrice: number | null;
   drinkUntil: string | null;
   effectiveDrinkUntil?: string | null;
+  status?: 'closed' | 'opened' | 'consumed' | 'deleted';
+  openedDrinkBy?: string | null;
   sources?: string[];
   sourceNote?: string | null;
 }
@@ -485,6 +487,7 @@ export function EditBottleModal({ opened: modalOpened, bottle, onClose, onDone }
     initialValues: {
       purchasePrice: '' as number | '',
       drinkUntil: null as string | null,
+      openedDrinkBy: null as string | null,
       sources: [] as string[],
       sourceNote: '',
     },
@@ -495,6 +498,7 @@ export function EditBottleModal({ opened: modalOpened, bottle, onClose, onDone }
     form.setValues({
       purchasePrice: bottle.purchasePrice ?? '',
       drinkUntil: bottle.drinkUntil ?? bottle.effectiveDrinkUntil ?? null,
+      openedDrinkBy: bottle.openedDrinkBy ?? null,
       sources: bottle.sources ?? [],
       sourceNote: bottle.sourceNote ?? '',
     });
@@ -506,6 +510,7 @@ export function EditBottleModal({ opened: modalOpened, bottle, onClose, onDone }
     mutationFn: (payload: {
       purchasePrice: number | null;
       drinkUntil: string | null;
+      openedDrinkBy?: string | null;
       sources: string[];
       sourceNote: string | null;
     }) => patch(`/api/bottles/${bottle?.id}`, payload),
@@ -534,6 +539,16 @@ export function EditBottleModal({ opened: modalOpened, bottle, onClose, onDone }
             value={form.values.purchasePrice}
             onChange={(value) => form.setFieldValue('purchasePrice', value ?? '')}
           />
+          {bottle?.status === 'opened' && (
+            <DateInput
+              label={t('wineDetail.openedDrinkBy')}
+              description={t('wineDetail.openedDrinkByHint')}
+              valueFormat='YYYY-MM-DD'
+              clearable
+              value={form.values.openedDrinkBy}
+              onChange={(value) => form.setFieldValue('openedDrinkBy', value || null)}
+            />
+          )}
           <DateInput
             label={t('wineForm.drinkUntil')}
             description={
@@ -574,6 +589,7 @@ export function EditBottleModal({ opened: modalOpened, bottle, onClose, onDone }
               save.mutate({
                 purchasePrice: form.values.purchasePrice === '' ? null : Number(form.values.purchasePrice),
                 drinkUntil,
+                openedDrinkBy: bottle?.status === 'opened' ? form.values.openedDrinkBy || null : undefined,
                 sources: form.values.sources,
                 sourceNote: form.values.sourceNote.trim() || null,
               });
