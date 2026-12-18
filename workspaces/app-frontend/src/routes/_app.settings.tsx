@@ -30,7 +30,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { type FormEvent, useEffect, useState } from 'react';
 import { PageHeader } from '../components/PageHeader';
-import { Bell, Bot, Palette, Shield, Users } from '../components/ui/icon';
+import { Bell, Bot, MapPin, Palette, Shield, Users } from '../components/ui/icon';
 import { get, post, put } from '../lib/api';
 import { useI18n } from '../lib/i18n';
 import { ME_QUERY_KEY, useMe, writeCachedAppearance } from '../lib/queries';
@@ -50,6 +50,41 @@ const AI_PRESETS: Array<{ id: AiPreset; baseUrl: string }> = [
   { id: 'ollama', baseUrl: 'http://localhost:11434/v1' },
   { id: 'custom', baseUrl: '' },
 ];
+
+function detectedTimeZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  } catch {
+    return 'UTC';
+  }
+}
+
+const DETECTED_TIMEZONE = detectedTimeZone();
+
+function timeZoneOffsetLabel(zone: string): string {
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', { timeZone: zone, timeZoneName: 'shortOffset' }).formatToParts(
+      new Date(),
+    );
+    const name = parts.find((part) => part.type === 'timeZoneName')?.value?.replace('GMT', 'UTC') ?? '';
+    return name && name !== zone ? ` (${name})` : '';
+  } catch {
+    return '';
+  }
+}
+
+const TIMEZONE_OPTIONS: Array<{ value: string; label: string }> = (() => {
+  const intl = Intl as typeof Intl & { supportedValuesOf?: (key: 'timeZone') => string[] };
+  const zones = intl.supportedValuesOf?.('timeZone') ?? [];
+  const all = [...new Set(['UTC', ...zones])];
+  return all
+    .map((zone) => ({ value: zone, label: `${zone.replaceAll('_', ' ')}${timeZoneOffsetLabel(zone)}` }))
+    .sort((a, b) => {
+      if (a.value === 'UTC') return -1;
+      if (b.value === 'UTC') return 1;
+      return a.label.localeCompare(b.label);
+    });
+})();
 
 function settingsPayload(user: User, patch: Partial<SettingsInput> = {}): SettingsInput {
   return {
@@ -106,18 +141,21 @@ function SettingsPage() {
     });
   };
 
-  const saveNotificationDetails = () => {
-    saveSettings.mutate(
-      settingsPayload(user, { notifyEmail: notifyEmail.trim() || null, timezone: timezone.trim() || 'UTC' }),
-      {
-        onSuccess: (result) => {
-          queryClient.setQueryData(ME_QUERY_KEY, result.user);
-          writeCachedAppearance(result.user);
-          showSuccess(t('settings.saved'));
-        },
+  const saveNotificationDetails = (timezoneOverride?: string) => {
+    const nextTimeZone = (timezoneOverride ?? timezone).trim() || 'UTC';
+    saveSettings.mutate(settingsPayload(user, { notifyEmail: notifyEmail.trim() || null, timezone: nextTimeZone }), {
+      onSuccess: (result) => {
+        setTimezone(result.user.timezone);
+        queryClient.setQueryData(ME_QUERY_KEY, result.user);
+        writeCachedAppearance(result.user);
+        showSuccess(t('settings.saved'));
       },
-    );
+    });
   };
+
+  const timezoneOptions = TIMEZONE_OPTIONS.some((option) => option.value === timezone)
+    ? TIMEZONE_OPTIONS
+    : [{ value: timezone, label: timezone }, ...TIMEZONE_OPTIONS];
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -318,18 +356,35 @@ function SettingsPage() {
               value={notifyEmail}
               onChange={(event) => setNotifyEmail(event.currentTarget.value)}
             />
-            <TextInput
+            <Select
               label={t('settings.timezone')}
-              value={timezone}
-              onChange={(event) => setTimezone(event.currentTarget.value)}
-              placeholder='UTC'
+              data={timezoneOptions}
+              value={timezone || null}
+              onChange={(value) => setTimezone(value || 'UTC')}
+              searchable
+              placeholder={t('settings.timezonePlaceholder')}
+              nothingFoundMessage={t('common.none')}
             />
           </SimpleGrid>
+          <Group gap='xs' wrap='wrap'>
+            <Button
+              size='xs'
+              variant='subtle'
+              leftSection={<MapPin size={14} />}
+              loading={saveSettings.isPending}
+              onClick={() => saveNotificationDetails(DETECTED_TIMEZONE)}
+            >
+              {t('settings.timezoneDetect')}
+            </Button>
+            <Text size='xs' c='dimmed' pt={6}>
+              {t('settings.timezoneDetected', { zone: DETECTED_TIMEZONE })}
+            </Text>
+          </Group>
           <Group gap='xs' w='100%'>
             <Button
               variant='light'
               loading={saveSettings.isPending}
-              onClick={saveNotificationDetails}
+              onClick={() => saveNotificationDetails()}
               w={{ base: '100%', xs: 'auto' }}
             >
               {t('common.save')}
