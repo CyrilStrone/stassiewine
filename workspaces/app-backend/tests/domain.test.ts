@@ -21,6 +21,8 @@ import {
   openBottle,
   updateBottle,
 } from '../src/services/bottles';
+import { addDays, dateInTimeZone } from '../src/services/common';
+import { getDashboard } from '../src/services/dashboard';
 import { createDictionary, listDictionaries } from '../src/services/dictionaries';
 import { listHistory } from '../src/services/history';
 import { runReminders } from '../src/services/reminders';
@@ -560,6 +562,41 @@ describe('filters, dictionaries and isolation', () => {
       }),
     ).toThrowError(AppError);
     expect(listDictionaries(ctx.db, ctx.adminId).some((d) => d.name === 'Private Wine')).toBe(false);
+  });
+});
+
+describe('dashboard', () => {
+  it('includes an opened bottle finish deadline in the drink-soon list', () => {
+    const today = dateInTimeZone(new Date(), 'UTC');
+    const wine = createWine(ctx.db, ctx.userId, baseWine({ name: 'Opened Soon' }));
+    const detail = createVintage(ctx.db, ctx.userId, wine.id, baseVintage({ year: 2022, drinkUntil: null }));
+    const vintageId = detail.vintages[0].id;
+    const bottle = addBottle(ctx.db, ctx.userId, {
+      vintageId,
+      shelfId: null,
+      rowIndex: null,
+      colIndex: null,
+      purchasePrice: null,
+      drinkUntil: null,
+    });
+    addBottle(ctx.db, ctx.userId, {
+      vintageId,
+      shelfId: null,
+      rowIndex: null,
+      colIndex: null,
+      purchasePrice: null,
+      drinkUntil: null,
+    });
+    openBottle(ctx.db, ctx.userId, bottle.id, { reason: null, days: 3, openedOn: today });
+
+    const dashboard = getDashboard(ctx.db, ctx.userId, 'UTC');
+    expect(dashboard.soon).toHaveLength(1);
+    expect(dashboard.soon[0]).toMatchObject({
+      bottleId: bottle.id,
+      status: 'opened',
+      drinkUntil: addDays(today, 3),
+      daysLeft: 3,
+    });
   });
 });
 

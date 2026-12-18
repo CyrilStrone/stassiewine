@@ -45,17 +45,20 @@ export function getDashboard(db: Db, userId: string, timezone = 'UTC') {
       .get(userId) as { year: number; wine_id: string; wine_name: string } | undefined;
   const oldest = extreme('ASC');
   const youngest = extreme('DESC');
+  // Для открытой бутылки актуальный дедлайн — «допить до», а не дата винтажа.
+  const deadline =
+    "CASE WHEN b.status = 'opened' AND b.opened_drink_by IS NOT NULL THEN b.opened_drink_by ELSE COALESCE(b.drink_until, v.drink_until) END";
   const soon = db
     .prepare(
       `SELECT b.id AS bottle_id, v.id AS vintage_id, w.id AS wine_id, w.name AS wine_name, v.year,
-              COALESCE(b.drink_until, v.drink_until) AS drink_until, b.status,
+              ${deadline} AS drink_until, b.status,
               b.opened_drink_by, b.open_reason, s.name AS shelf_name, b.row_index, b.col_index, s.row_labels, s.col_labels
        FROM bottles b JOIN vintages v ON v.id = b.vintage_id JOIN wines w ON w.id = v.wine_id
        LEFT JOIN shelves s ON s.id = b.shelf_id
        WHERE b.user_id = ? AND b.status IN ('closed','opened') AND v.deleted_at IS NULL AND w.deleted_at IS NULL
-         AND COALESCE(b.drink_until, v.drink_until) IS NOT NULL
-         AND COALESCE(b.drink_until, v.drink_until) <= ?
-       ORDER BY COALESCE(b.drink_until, v.drink_until) ASC LIMIT 100`,
+         AND (${deadline}) IS NOT NULL
+         AND (${deadline}) <= ?
+       ORDER BY (${deadline}) ASC LIMIT 100`,
     )
     .all(userId, soonLimit) as Array<Record<string, any>>;
   const opened = db

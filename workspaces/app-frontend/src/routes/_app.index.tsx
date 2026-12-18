@@ -188,7 +188,9 @@ function DashboardPage() {
                               {item.wineName} · {item.year}
                             </Text>
                             <Text size='xs' c='dimmed' lineClamp={2}>
-                              {formatDate(item.drinkUntil, locale)}
+                              {item.status === 'opened'
+                                ? t('wineDetail.openedUntil', { date: formatDate(item.drinkUntil, locale) })
+                                : formatDate(item.drinkUntil, locale)}
                               {item.shelfName ? ` · ${item.shelfName}` : ''}
                               {item.cellLabel ? ` · ${item.cellLabel}` : ''}
                             </Text>
