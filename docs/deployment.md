@@ -14,6 +14,13 @@
 | Автодеплой        | Coolify webhook / auto-deploy при push в `main`                          |
 | TLS               | терминирует Coolify/Traefik (Let's Encrypt), контейнер слушает HTTP:3000 |
 
+Фактические ресурсы Coolify (созданы 2026-12-18):
+
+- проект **StassieWine** — `eouj8rivlwy230wo4qpgik7v`, окружение `production` — `dxrmj9shnmyh7632rbw2zzp6`;
+- приложение **StassieWine** — `stsgplnx4vcm9vyw6p2injta`, сервер **Fluttershy** (`dg4r71wpyzbipmv0qmh2daev`), source — публичный GitHub `https://github.com/CyrilStrone/stassiewine`, ветка `main`;
+- постоянный volume `stsgplnx4vcm9vyw6p2injta-stassiewine-data` → `/data`;
+- начальный администратор: `cyrilstrone@gmail.com`; пароль задан в `ADMIN_PASSWORD` окружения Coolify (в репозитории и документации не хранится).
+
 Важно: `stassiewine.jenesei.ru` на момент подготовки документа не имеет DNS-записи (NXDOMAIN). Перед первым деплоем нужно создать A-запись на `191.44.51.157` (или CNAME, если так принято для зоны `jenesei.ru`).
 
 ## 1. DNS
