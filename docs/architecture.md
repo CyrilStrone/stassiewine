@@ -149,7 +149,7 @@ stassiewine/
 | `_app.import.tsx`           | `/import`, `?wineId=` | AI-заполнение по названию и/или фото: веб-поиск → проверяемый черновик → `/wines/new` или применение к вину.                          |
 | `_app.map.tsx`              | `/map`                | SVG-карта мира (d3-geo + world-atlas), маркеры стран, статистика; контраст для светлой и тёмной темы (`.wine-map`, `.wine-map-land`). |
 | `_app.history.tsx`          | `/history`            | Лента событий с фильтром по типу.                                                                                                     |
-| `_app.dictionaries.tsx`     | `/dictionaries`       | Справочники по вкладкам, CRUD.                                                                                                        |
+| `_app.dictionaries.tsx`     | `/dictionaries`       | Справочники как в настройках телефона: список разделов → раздел с кнопкой «Назад» и CRUD (`?kind=…`), без горизонтальных вкладок и скролла.                                                                                                        |
 | `_app.settings.tsx`         | `/settings`           | Интерфейс/тема/цвет, напоминания, пароль, AI, переход к пользователям.                                                                |
 | `_app.admin.users.tsx`      | `/admin/users`        | Управление пользователями (только админ).                                                                                             |
 
