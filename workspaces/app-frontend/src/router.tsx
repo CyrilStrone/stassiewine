@@ -1,14 +1,36 @@
+import { Button, Center, Stack, Text, Title } from '@mantine/core';
 import { createRouter } from '@tanstack/react-router';
+import { useEffect } from 'react';
+import { isStaleChunkError, reloadForStaleChunk, reloadPage } from './lib/chunkReload';
 import { useI18n } from './lib/i18n';
 import { routeTree } from './routeTree.gen';
 
 function RouteError({ error }: { error: unknown }) {
   const { t } = useI18n();
+  const staleChunk = isStaleChunkError(error);
+
+  useEffect(() => {
+    if (staleChunk) {
+      reloadForStaleChunk();
+    } else {
+      console.error(error);
+    }
+  }, [error, staleChunk]);
+
   return (
-    <div style={{ padding: 24 }}>
-      <h2>{t('errors.generic')}</h2>
-      <pre style={{ whiteSpace: 'pre-wrap' }}>{error instanceof Error ? error.message : String(error)}</pre>
-    </div>
+    <Center mih='60vh' p='xl'>
+      <Stack align='center' gap='sm' maw={460}>
+        <Title order={2} ta='center'>
+          {staleChunk ? t('errors.staleVersion') : t('errors.generic')}
+        </Title>
+        <Text c='dimmed' ta='center'>
+          {staleChunk ? t('errors.staleVersionHint') : t('errors.genericHint')}
+        </Text>
+        <Button variant='light' onClick={reloadPage}>
+          {t('errors.reload')}
+        </Button>
+      </Stack>
+    </Center>
   );
 }
 

@@ -594,6 +594,12 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     if (url.startsWith('/api/') || url === '/api') {
       return reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'Route not found' } });
     }
+    // Missing hashed build assets must be a real 404, not index.html with text/html:
+    // otherwise stale tabs fail with a cryptic MIME type error on module scripts.
+    if (url.startsWith('/assets/')) {
+      reply.header('cache-control', 'no-store');
+      return reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'Asset not found' } });
+    }
     if (hasFrontend && (request.method === 'GET' || request.method === 'HEAD')) {
       reply.header('cache-control', 'no-cache');
       return reply.type('text/html').sendFile('index.html');
