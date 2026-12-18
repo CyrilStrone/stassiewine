@@ -156,7 +156,7 @@ function WinesPage() {
             value={filters.search}
             onChange={(event) => update('search', event.currentTarget.value)}
           />
-          <SimpleGrid cols={{ base: 1, xs: 2 }} spacing='xs'>
+          <Group align='flex-end' gap='xs' wrap='wrap'>
             <Select
               label={t('wines.sort')}
               value={filters.sort}
@@ -169,17 +169,17 @@ function WinesPage() {
                 { value: 'rating', label: t('wines.sort.rating') },
               ]}
               allowDeselect={false}
+              w={{ base: '100%', xs: 220 }}
             />
             <Button
               variant={opened ? 'filled' : 'light'}
               leftSection={<Filter size={16} />}
               onClick={toggle}
-              style={{ alignSelf: 'flex-end' }}
-              h={36}
+              w={{ base: '100%', xs: 'auto' }}
             >
               {t('wines.filters')}
             </Button>
-          </SimpleGrid>
+          </Group>
 
           <Collapse expanded={opened}>
             <SimpleGrid cols={{ base: 1, xs: 2, md: 3, lg: 4 }} mt='sm' spacing='sm'>
