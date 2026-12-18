@@ -7,6 +7,7 @@ import type {
 } from '@stassiewine/contracts';
 import { type Db, newId, nowIso } from '../db';
 import { badRequest, conflict, notFound } from '../errors';
+
 import { addDays, dateInTimeZone, parseJsonArray } from './common';
 import { recordEvent } from './history';
 import type { ShelfRow } from './shelves';
@@ -22,6 +23,8 @@ interface BottleContext {
   col_index: number | null;
   purchase_price: number | null;
   drink_until: string | null;
+  source: string | null;
+  source_note: string | null;
   status: 'closed' | 'opened' | 'consumed' | 'deleted';
   opened_at: string | null;
   open_reason: string | null;
@@ -70,6 +73,8 @@ export function mapBottle(row: BottleContext) {
     cellLabel: cellLabelFromRaw(row.row_labels, row.col_labels, row.row_index, row.col_index),
     purchasePrice: row.purchase_price,
     drinkUntil: row.drink_until,
+    source: row.source ?? null,
+    sourceNote: row.source_note ?? null,
     effectivePrice: row.purchase_price ?? row.vintage_price,
     effectiveDrinkUntil: row.drink_until ?? row.vintage_drink_until,
     status: row.status,
@@ -159,7 +164,7 @@ function insertBottleRow(
   db: Db,
   userId: string,
   vintage: { id: string; year: number; price: number | null; wine_id: string; wine_name: string },
-  input: Pick<BottleInput, 'purchasePrice' | 'drinkUntil'>,
+  input: Pick<BottleInput, 'purchasePrice' | 'drinkUntil' | 'source' | 'sourceNote'>,
   cell: CellResult,
   type: 'bottle_added',
   note?: string | null,
@@ -168,8 +173,8 @@ function insertBottleRow(
   const now = nowIso();
   try {
     db.prepare(
-      `INSERT INTO bottles (id, vintage_id, user_id, shelf_id, row_index, col_index, purchase_price, drink_until, status, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'closed', ?, ?)`,
+      `INSERT INTO bottles (id, vintage_id, user_id, shelf_id, row_index, col_index, purchase_price, drink_until, source, source_note, status, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'closed', ?, ?)`,
     ).run(
       id,
       vintage.id,
@@ -179,6 +184,8 @@ function insertBottleRow(
       cell.colIndex,
       input.purchasePrice ?? null,
       input.drinkUntil ?? null,
+      input.source ?? null,
+      input.sourceNote ?? null,
       now,
       now,
     );
@@ -215,7 +222,12 @@ export function addBottle(db: Db, userId: string, input: BottleInput) {
 export function bulkAddBottles(db: Db, userId: string, input: BulkBottlesInput) {
   const vintage = activeVintage(db, userId, input.vintageId);
   const createdIds: string[] = [];
-  const bottleDetails = { purchasePrice: input.purchasePrice ?? null, drinkUntil: input.drinkUntil ?? null };
+  const bottleDetails = {
+    purchasePrice: input.purchasePrice ?? null,
+    drinkUntil: input.drinkUntil ?? null,
+    source: input.source ?? null,
+    sourceNote: input.sourceNote ?? null,
+  };
   db.transaction(() => {
     let shelf: ShelfRow | undefined;
     if (input.shelfId) {
@@ -276,12 +288,15 @@ export function openBottle(db: Db, userId: string, bottleId: string, input: Open
   if (row.status !== 'closed') throw conflict('INVALID_BOTTLE_STATE', 'Only a closed bottle can be opened');
   const user = getUserRow(db, userId);
   const today = dateInTimeZone(new Date(), user.timezone);
+  const openedOn = input.openedOn ?? today;
+  if (openedOn > today) throw badRequest('Bottle cannot be opened in the future');
   const now = nowIso();
-  const drinkBy = addDays(today, input.days ?? 3);
+  const openedAt = openedOn === today ? now : `${openedOn}T12:00:00.000Z`;
+  const drinkBy = addDays(openedOn, input.days ?? 3);
   db.transaction(() => {
     db.prepare(
       `UPDATE bottles SET status = 'opened', opened_at = ?, open_reason = ?, opened_drink_by = ?, updated_at = ? WHERE id = ?`,
-    ).run(now, input.reason, drinkBy, now, bottleId);
+    ).run(openedAt, input.reason, drinkBy, now, bottleId);
     recordEvent(db, userId, 'bottle_opened', {
       ...eventContextFor(row),
       note: input.reason ? `${input.reason} (допить до ${drinkBy})` : `Допить до ${drinkBy}`,
@@ -338,10 +353,15 @@ export function deleteBottle(db: Db, userId: string, bottleId: string, note?: st
 }
 
 export function updateBottle(db: Db, userId: string, bottleId: string, input: BottleUpdate) {
-  getBottleContext(db, userId, bottleId);
-  db.prepare('UPDATE bottles SET purchase_price = ?, drink_until = ?, updated_at = ? WHERE id = ? AND user_id = ?').run(
+  const row = getBottleContext(db, userId, bottleId);
+  db.prepare(
+    `UPDATE bottles SET purchase_price = ?, drink_until = ?, source = ?, source_note = ?, updated_at = ?
+     WHERE id = ? AND user_id = ?`,
+  ).run(
     input.purchasePrice,
     input.drinkUntil,
+    input.source !== undefined ? input.source : (row.source ?? null),
+    input.sourceNote !== undefined ? input.sourceNote : (row.source_note ?? null),
     nowIso(),
     bottleId,
     userId,

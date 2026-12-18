@@ -11,6 +11,7 @@ import {
   Stack,
   Table,
   Text,
+  TextInput,
   Title,
 } from '@mantine/core';
 import { DateInput } from '@mantine/dates';
@@ -18,7 +19,7 @@ import { modals } from '@mantine/modals';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
-import { MoveBottleModal, OpenBottleModal } from '../components/BottleDialogs';
+import { EditBottleModal, MoveBottleModal, OpenBottleModal } from '../components/BottleDialogs';
 import { PageHeader } from '../components/PageHeader';
 import { ShelfFormModal } from '../components/ShelfFormModal';
 import { ArrowLeft, Pencil, Plus, Trash2 } from '../components/ui/icon';
@@ -53,6 +54,7 @@ function ShelfDetailPage() {
   const [addCell, setAddCell] = useState<{ row: number; col: number } | null>(null);
   const [selectedBottle, setSelectedBottle] = useState<ShelfBottle | null>(null);
   const [openBottle, setOpenBottle] = useState<ShelfBottle | null>(null);
+  const [editBottle, setEditBottle] = useState<ShelfBottle | null>(null);
   const [moveBottle, setMoveBottle] = useState<ShelfBottle | null>(null);
 
   const refresh = async () => {
@@ -400,6 +402,19 @@ function ShelfDetailPage() {
                 {selectedBottle.openReason ? ` — ${selectedBottle.openReason}` : ''}
               </Alert>
             )}
+            {selectedBottle.source && (
+              <Text size='sm' style={{ overflowWrap: 'anywhere' }}>
+                <Text span c='dimmed' size='xs'>
+                  {t('bottleDialog.source')}:{' '}
+                </Text>
+                {selectedBottle.source}
+              </Text>
+            )}
+            {selectedBottle.sourceNote && (
+              <Text size='xs' c='dimmed' style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+                {selectedBottle.sourceNote}
+              </Text>
+            )}
             <Stack gap='xs'>
               {selectedBottle.status === 'closed' && (
                 <Button
@@ -423,6 +438,17 @@ function ShelfDetailPage() {
               )}
               <Button variant='light' color='grape' onClick={() => confirmConsume(selectedBottle)}>
                 {t('wineDetail.consumeBottle')}
+              </Button>
+              <Button
+                variant='light'
+                leftSection={<Pencil size={14} />}
+                onClick={() => {
+                  const target = selectedBottle;
+                  setSelectedBottle(null);
+                  setEditBottle(target);
+                }}
+              >
+                {t('common.edit')}
               </Button>
               <Button
                 variant='light'
@@ -470,6 +496,12 @@ function ShelfDetailPage() {
         onClose={() => setOpenBottle(null)}
         onDone={() => void refresh()}
       />
+      <EditBottleModal
+        opened={editBottle !== null}
+        bottle={editBottle}
+        onClose={() => setEditBottle(null)}
+        onDone={() => void refresh()}
+      />
       <MoveBottleModal
         opened={moveBottle !== null}
         bottle={moveBottle}
@@ -494,12 +526,16 @@ function AddBottleToCellModal({ opened, shelfId, cell, onClose, onDone }: AddBot
   const [wineId, setWineId] = useState<string | null>(null);
   const [vintageId, setVintageId] = useState<string | null>(null);
   const [drinkUntil, setDrinkUntil] = useState<string | null>(null);
+  const [source, setSource] = useState('');
+  const [sourceNote, setSourceNote] = useState('');
 
   useEffect(() => {
     if (!opened) return;
     setWineId(null);
     setVintageId(null);
     setDrinkUntil(null);
+    setSource('');
+    setSourceNote('');
   }, [opened]);
 
   const wines = useQuery({
@@ -530,6 +566,8 @@ function AddBottleToCellModal({ opened, shelfId, cell, onClose, onDone }: AddBot
         colIndex: cell?.col ?? null,
         purchasePrice: null,
         drinkUntil,
+        source: source.trim() || null,
+        sourceNote: sourceNote.trim() || null,
       }),
     onSuccess: () => {
       showSuccess(t('shelves.bottleAdded'));
@@ -576,6 +614,16 @@ function AddBottleToCellModal({ opened, shelfId, cell, onClose, onDone }: AddBot
               clearable
               value={drinkUntil}
               onChange={setDrinkUntil}
+            />
+            <TextInput
+              label={t('bottleDialog.source')}
+              value={source}
+              onChange={(event) => setSource(event.currentTarget.value)}
+            />
+            <TextInput
+              label={t('bottleDialog.sourceNote')}
+              value={sourceNote}
+              onChange={(event) => setSourceNote(event.currentTarget.value)}
             />
             <Text size='xs' c='dimmed'>
               {t('wineDetail.addBottleHint')}

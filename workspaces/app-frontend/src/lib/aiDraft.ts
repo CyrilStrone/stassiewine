@@ -27,8 +27,6 @@ export function draftToInitialWine(draft: AiRecognizeDraft): Partial<WineInput> 
     foods: wine.foods,
     attributes: wine.attributes,
     vineyards: wine.vineyards,
-    sources: wine.boughtAt,
-    sourceNote: wine.sourceNote ?? '',
     note: wine.note ?? '',
   };
 }
@@ -43,6 +41,8 @@ export function draftInitialVintage(draft: AiRecognizeDraft): InitialVintageForm
     drinkUntil: vintage.drinkUntil,
     comment: vintage.comment ?? undefined,
     tastingNotes: vintage.tastingNotes ?? undefined,
+    purchaseSource: draft.wine.boughtAt.length > 0 ? draft.wine.boughtAt.join(', ') : undefined,
+    purchaseNote: draft.wine.sourceNote ?? undefined,
   };
 }
 
@@ -60,9 +60,9 @@ export function draftToWineInput(draft: AiRecognizeDraft, existing: WineDetail):
     grapes: wine.grapes.length > 0 ? wine.grapes : existing.grapes,
     foods: wine.foods.length > 0 ? wine.foods : existing.foods,
     attributes: wine.attributes.length > 0 ? wine.attributes : existing.attributes,
-    sources: wine.boughtAt.length > 0 ? wine.boughtAt : existing.sources,
+    sources: existing.sources,
     vineyards: wine.vineyards.length > 0 ? wine.vineyards : existing.vineyards,
-    sourceNote: wine.sourceNote ?? existing.sourceNote,
+    sourceNote: existing.sourceNote,
     note: wine.note ?? existing.note,
   };
 }

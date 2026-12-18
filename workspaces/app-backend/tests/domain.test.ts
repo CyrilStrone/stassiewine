@@ -18,6 +18,7 @@ import {
   deleteBottle,
   moveBottle,
   openBottle,
+  updateBottle,
 } from '../src/services/bottles';
 import { createDictionary, listDictionaries } from '../src/services/dictionaries';
 import { listHistory } from '../src/services/history';
@@ -101,7 +102,7 @@ describe('wine inventory rules', () => {
     expect(detail.grapes).toEqual(['Merlot']);
     expect(detail.foods).toEqual(['Steak']);
 
-    const opened = openBottle(ctx.db, ctx.userId, first.id, { reason: 'Dinner', days: 2 });
+    const opened = openBottle(ctx.db, ctx.userId, first.id, { reason: 'Dinner', days: 2, openedOn: null });
     expect(opened.status).toBe('opened');
     expect(opened.openReason).toBe('Dinner');
     expect(opened.openedDrinkBy).toBeTruthy();
@@ -115,7 +116,7 @@ describe('wine inventory rules', () => {
     expect(cancelled.openReason).toBeNull();
     expect(cancelled.openedDrinkBy).toBeNull();
 
-    openBottle(ctx.db, ctx.userId, first.id, { reason: null, days: 3 });
+    openBottle(ctx.db, ctx.userId, first.id, { reason: null, days: 3, openedOn: null });
     const consumed = consumeBottle(ctx.db, ctx.userId, first.id, 'Finished');
     expect(consumed.status).toBe('consumed');
     detail = getWineDetail(ctx.db, ctx.userId, wine.id);
@@ -262,6 +263,89 @@ describe('wine inventory rules', () => {
     ]);
     const after = getWineDetail(ctx.db, ctx.userId, wine.id);
     expect(after.vintages[0].bottles.every((b) => b.purchasePrice === 900 && b.drinkUntil === '2030-01-01')).toBe(true);
+  });
+
+  it('allows opening a bottle with a past date and computes due date from it', () => {
+    const wine = createWine(ctx.db, ctx.userId, baseWine({ name: 'Opened Yesterday' }));
+    const detail = createVintage(ctx.db, ctx.userId, wine.id, baseVintage());
+    const bottle = addBottle(ctx.db, ctx.userId, {
+      vintageId: detail.vintages[0].id,
+      shelfId: null,
+      rowIndex: null,
+      colIndex: null,
+      purchasePrice: null,
+      drinkUntil: null,
+    });
+    const today = formatDateOnly(new Date());
+    const yesterday = addDaysToDateOnly(today, -1);
+    const opened = openBottle(ctx.db, ctx.userId, bottle.id, {
+      reason: 'Dinner',
+      days: 2,
+      openedOn: yesterday,
+    });
+    expect(opened.openedAt?.startsWith(yesterday)).toBe(true);
+    expect(opened.openedDrinkBy).toBe(addDaysToDateOnly(yesterday, 2));
+    const futureBottle = addBottle(ctx.db, ctx.userId, {
+      vintageId: detail.vintages[0].id,
+      shelfId: null,
+      rowIndex: null,
+      colIndex: null,
+      purchasePrice: null,
+      drinkUntil: null,
+    });
+    expect(() =>
+      openBottle(ctx.db, ctx.userId, futureBottle.id, {
+        reason: null,
+        days: 3,
+        openedOn: addDaysToDateOnly(today, 1),
+      }),
+    ).toThrowError(/future/);
+  });
+
+  it('stores purchase source on bottles, updates bottle details and applies them to bulk bottles', () => {
+    const wine = createWine(ctx.db, ctx.userId, baseWine({ name: 'Source Wine' }));
+    const detail = createVintage(ctx.db, ctx.userId, wine.id, baseVintage());
+    const vintageId = detail.vintages[0].id;
+    const bottle = addBottle(ctx.db, ctx.userId, {
+      vintageId,
+      shelfId: null,
+      rowIndex: null,
+      colIndex: null,
+      purchasePrice: 1000,
+      drinkUntil: null,
+      source: 'Shop A',
+      sourceNote: 'First bottle',
+    });
+    expect(bottle.source).toBe('Shop A');
+    expect(bottle.sourceNote).toBe('First bottle');
+    const updated = updateBottle(ctx.db, ctx.userId, bottle.id, {
+      purchasePrice: 1100,
+      drinkUntil: '2030-01-01',
+      source: 'Shop B',
+      sourceNote: 'Updated',
+    });
+    expect(updated.purchasePrice).toBe(1100);
+    expect(updated.source).toBe('Shop B');
+    expect(updated.sourceNote).toBe('Updated');
+    const legacyUpdate = updateBottle(ctx.db, ctx.userId, bottle.id, {
+      purchasePrice: 1200,
+      drinkUntil: null,
+    });
+    expect(legacyUpdate.source).toBe('Shop B');
+    const bulk = bulkAddBottles(ctx.db, ctx.userId, {
+      vintageId,
+      count: 2,
+      shelfId: null,
+      purchasePrice: 900,
+      drinkUntil: null,
+      source: 'Bulk Shop',
+      sourceNote: 'Bulk note',
+    });
+    expect(bulk.created).toBe(2);
+    const after = getWineDetail(ctx.db, ctx.userId, wine.id);
+    const bulkBottles = after.vintages[0].bottles.filter((b) => b.id !== bottle.id);
+    expect(bulkBottles.every((b) => b.source === 'Bulk Shop' && b.sourceNote === 'Bulk note')).toBe(true);
+    expect(bulkBottles.every((b) => b.purchasePrice === 900)).toBe(true);
   });
 
   it('supports shelves: last shelf cannot be deleted, deleting a shelf unassigns bottles and logs history', () => {
@@ -465,7 +549,7 @@ describe('reminders', () => {
       purchasePrice: null,
       drinkUntil: null,
     });
-    openBottle(ctx.db, ctx.userId, second.id, { reason: 'Dinner', days: 3 });
+    openBottle(ctx.db, ctx.userId, second.id, { reason: 'Dinner', days: 3, openedOn: null });
     ctx.db.prepare('UPDATE bottles SET opened_drink_by = ? WHERE id = ?').run(today, second.id);
     summary = await runReminders(ctx.db, ctx.mailer, now);
     expect(summary.emailsSent).toBe(1);

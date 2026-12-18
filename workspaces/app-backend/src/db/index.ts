@@ -198,6 +198,13 @@ CREATE TABLE IF NOT EXISTS reminder_deliveries (
 );
 `,
   },
+  {
+    id: '002_bottle_purchase_source',
+    sql: `
+ALTER TABLE bottles ADD COLUMN source TEXT;
+ALTER TABLE bottles ADD COLUMN source_note TEXT;
+`,
+  },
 ];
 
 export function openDatabase(databasePath: string): Db {

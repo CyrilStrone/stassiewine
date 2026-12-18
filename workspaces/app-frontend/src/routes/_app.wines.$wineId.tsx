@@ -28,7 +28,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { ActionBar } from '../components/ActionBar';
-import { AddBottleModal, MoveBottleModal, OpenBottleModal } from '../components/BottleDialogs';
+import { AddBottleModal, EditBottleModal, MoveBottleModal, OpenBottleModal } from '../components/BottleDialogs';
 import { InfoTile } from '../components/InfoTile';
 import { PageHeader } from '../components/PageHeader';
 import { Bot, ImagePlus, Pencil, Plus, Sparkles, Trash2, Wine } from '../components/ui/icon';
@@ -83,6 +83,7 @@ function WineDetailPage() {
     vintageId: null,
   });
   const [openBottle, setOpenBottle] = useState<Bottle | null>(null);
+  const [editBottle, setEditBottle] = useState<Bottle | null>(null);
   const [moveBottle, setMoveBottle] = useState<Bottle | null>(null);
   const [photoKind, setPhotoKind] = useState<PhotoKind>('face');
   const [uploading, setUploading] = useState(false);
@@ -389,20 +390,6 @@ function WineDetailPage() {
                   </Group>
                 </Stack>
               )}
-              {wine.sources.length > 0 && (
-                <Stack gap={4}>
-                  <Text size='xs' c='dimmed' fw={600}>
-                    {t('wineForm.sources')}
-                  </Text>
-                  <Group gap={6} wrap='wrap'>
-                    {wine.sources.map((source) => (
-                      <Badge key={source} variant='outline' color='grape' tt='none'>
-                        {source}
-                      </Badge>
-                    ))}
-                  </Group>
-                </Stack>
-              )}
               {wine.vineyards.length > 0 && (
                 <Stack gap={4}>
                   <Text size='xs' c='dimmed' fw={600}>
@@ -415,14 +402,6 @@ function WineDetailPage() {
                       </Badge>
                     ))}
                   </Group>
-                </Stack>
-              )}
-              {wine.sourceNote && (
-                <Stack gap={2}>
-                  <Text size='xs' c='dimmed' fw={600}>
-                    {t('wineForm.sourceNote')}
-                  </Text>
-                  <Text size='sm'>{wine.sourceNote}</Text>
                 </Stack>
               )}
               {wine.note && (
@@ -630,6 +609,7 @@ function WineDetailPage() {
             onMoveBottle={setMoveBottle}
             onConsume={confirmConsume}
             onCancelOpen={(bottle) => bottleAction.mutate({ action: 'cancel-open', bottleId: bottle.id })}
+            onEditBottle={setEditBottle}
             onDeleteBottle={confirmDeleteBottle}
             onUploadPhotos={(files) => void uploadPhotos(files, { vintageId: vintage.id })}
             onDeletePhoto={(photoId) => deletePhoto.mutate(photoId)}
@@ -693,6 +673,12 @@ function WineDetailPage() {
         opened={openBottle !== null}
         bottle={openBottle}
         onClose={() => setOpenBottle(null)}
+        onDone={() => void refresh()}
+      />
+      <EditBottleModal
+        opened={editBottle !== null}
+        bottle={editBottle}
+        onClose={() => setEditBottle(null)}
         onDone={() => void refresh()}
       />
       <MoveBottleModal
@@ -770,6 +756,7 @@ interface VintageCardProps {
   onMoveBottle: (bottle: Bottle) => void;
   onConsume: (bottle: Bottle) => void;
   onCancelOpen: (bottle: Bottle) => void;
+  onEditBottle: (bottle: Bottle) => void;
   onDeleteBottle: (bottle: Bottle) => void;
   onUploadPhotos: (files: File[]) => void;
   onDeletePhoto: (photoId: string) => void;
@@ -788,6 +775,7 @@ function VintageCard(props: VintageCardProps) {
     onMoveBottle,
     onConsume,
     onCancelOpen,
+    onEditBottle,
     onDeleteBottle,
     onUploadPhotos,
     onDeletePhoto,
@@ -951,7 +939,20 @@ function VintageCard(props: VintageCardProps) {
                       {t('wineDetail.openReason')}: {bottle.openReason}
                     </Text>
                   )}
-                  <SimpleGrid cols={{ base: 2, sm: 4 }} spacing='xs'>
+                  {bottle.source && (
+                    <Text size='sm' style={{ overflowWrap: 'anywhere' }}>
+                      <Text span c='dimmed' size='xs'>
+                        {t('bottleDialog.source')}:{' '}
+                      </Text>
+                      {bottle.source}
+                    </Text>
+                  )}
+                  {bottle.sourceNote && (
+                    <Text size='xs' c='dimmed' style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+                      {bottle.sourceNote}
+                    </Text>
+                  )}
+                  <SimpleGrid cols={{ base: 2, sm: 5 }} spacing='xs'>
                     {bottle.status === 'closed' ? (
                       <Button size='xs' fullWidth onClick={() => onOpenBottle(bottle)}>
                         {t('wineDetail.openBottle')}
@@ -963,6 +964,9 @@ function VintageCard(props: VintageCardProps) {
                     )}
                     <Button size='xs' fullWidth variant='light' color='grape' onClick={() => onConsume(bottle)}>
                       {t('wineDetail.consumeBottle')}
+                    </Button>
+                    <Button size='xs' fullWidth variant='light' onClick={() => onEditBottle(bottle)}>
+                      {t('common.edit')}
                     </Button>
                     <Button size='xs' fullWidth variant='light' onClick={() => onMoveBottle(bottle)}>
                       {t('wineDetail.moveBottle')}

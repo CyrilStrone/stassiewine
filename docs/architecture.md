@@ -60,7 +60,7 @@ stassiewine/
 | `vintages`              | Год, ABV, штрихкод (не unique), цена, «выпить до», рейтинг 0–10, комментарий, дегустационные заметки, AI-заметки, `deleted_at`. Unique `(wine_id, year) WHERE deleted_at IS NULL`.                           |
 | `wine_food_suggestions` | AI-предложения сочетаний; принимаются в справочник или удаляются.                                                                                                                                            |
 | `shelves`               | Название, описание, локация, `rows`, `cols`, JSON-подписи рядов/колонок, `transpose`.                                                                                                                        |
-| `bottles`               | Принадлежит винтажу и (опционально) полке/ячейке; своя цена и дата; статус `closed/opened/consumed/deleted`; поля открытия (`opened_at`, `open_reason`, `opened_drink_by`), `consumed_at`, `deleted_at`.     |
+| `bottles`               | Принадлежит винтажу и (опционально) полке/ячейке; своя цена покупки, дата, место покупки и заметка (`purchase_price`, `source`, `source_note`); статус `closed/opened/consumed/deleted`; поля открытия (`opened_at`, `open_reason`, `opened_drink_by`), `consumed_at`, `deleted_at`. Миграция `002_bottle_purchase_source`. |
 | `history_events`        | Снапшоты названия вина/года/полки/ячейки + тип события + заметка. Не зависит от удаления сущностей.                                                                                                          |
 | `reminder_deliveries`   | Журнал отправок, unique `(kind, entity_id, due_date)` — защита от дублей.                                                                                                                                    |
 

@@ -457,6 +457,8 @@ export function getWineDetail(db: Db, userId: string, wineId: string) {
       col_index: number | null;
       purchase_price: number | null;
       drink_until: string | null;
+      source: string | null;
+      source_note: string | null;
       status: string;
       opened_at: string | null;
       open_reason: string | null;
@@ -498,6 +500,8 @@ export function getWineDetail(db: Db, userId: string, wineId: string) {
           cellLabel: cellLabelFromRaw(bottle.row_labels, bottle.col_labels, bottle.row_index, bottle.col_index),
           purchasePrice: bottle.purchase_price,
           drinkUntil: bottle.drink_until,
+          source: bottle.source ?? null,
+          sourceNote: bottle.source_note ?? null,
           effectivePrice,
           effectiveDrinkUntil: bottle.drink_until ?? vintage.drink_until,
           status: bottle.status,

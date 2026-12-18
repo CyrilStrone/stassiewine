@@ -74,6 +74,8 @@ export interface Bottle {
   cellLabel: string | null;
   purchasePrice: number | null;
   drinkUntil: string | null;
+  source: string | null;
+  sourceNote: string | null;
   effectivePrice: number | null;
   effectiveDrinkUntil: string | null;
   status: BottleStatus;
@@ -171,6 +173,10 @@ export interface ShelfBottle {
   status: BottleStatus;
   rowIndex: number | null;
   colIndex: number | null;
+  purchasePrice: number | null;
+  drinkUntil: string | null;
+  source: string | null;
+  sourceNote: string | null;
   openedAt: string | null;
   openReason: string | null;
   openedDrinkBy: string | null;

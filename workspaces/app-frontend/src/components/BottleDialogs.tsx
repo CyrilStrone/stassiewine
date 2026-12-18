@@ -9,6 +9,7 @@ import {
   Stack,
   Text,
   Textarea,
+  TextInput,
 } from '@mantine/core';
 import { DateInput } from '@mantine/dates';
 import { useForm } from '@mantine/form';
@@ -42,6 +43,8 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
       col: '' as number | '',
       purchasePrice: '' as number | '',
       drinkUntil: null as string | null,
+      source: '',
+      sourceNote: '',
     },
   });
   const bulkForm = useForm({
@@ -51,6 +54,8 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
       shelfId: null as string | null,
       purchasePrice: '' as number | '',
       drinkUntil: null as string | null,
+      source: '',
+      sourceNote: '',
     },
   });
 
@@ -66,8 +71,18 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
       col: '',
       purchasePrice: '',
       drinkUntil: null,
+      source: '',
+      sourceNote: '',
     });
-    bulkForm.setValues({ vintageId, count: 1, shelfId: null, purchasePrice: '', drinkUntil: null });
+    bulkForm.setValues({
+      vintageId,
+      count: 1,
+      shelfId: null,
+      purchasePrice: '',
+      drinkUntil: null,
+      source: '',
+      sourceNote: '',
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modalOpened, initialVintageId, wine.id]);
 
@@ -118,6 +133,8 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
         colIndex: singleHasGrid && !colEmpty ? Number(values.col) - 1 : null,
         purchasePrice: values.purchasePrice === '' ? null : Number(values.purchasePrice),
         drinkUntil: values.drinkUntil || null,
+        source: values.source.trim() || null,
+        sourceNote: values.sourceNote.trim() || null,
       });
     } else {
       const values = bulkForm.values;
@@ -128,6 +145,8 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
         shelfId: values.shelfId,
         purchasePrice: values.purchasePrice === '' ? null : Number(values.purchasePrice),
         drinkUntil: values.drinkUntil || null,
+        source: values.source.trim() || null,
+        sourceNote: values.sourceNote.trim() || null,
       });
     }
   };
@@ -214,6 +233,18 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
                     />
                   </SimpleGrid>
                 )}
+                <SimpleGrid cols={{ base: 1, xs: 2 }} spacing='sm'>
+                  <TextInput
+                    label={t('bottleDialog.source')}
+                    value={singleForm.values.source}
+                    onChange={(event) => singleForm.setFieldValue('source', event.currentTarget.value)}
+                  />
+                  <TextInput
+                    label={t('bottleDialog.sourceNote')}
+                    value={singleForm.values.sourceNote}
+                    onChange={(event) => singleForm.setFieldValue('sourceNote', event.currentTarget.value)}
+                  />
+                </SimpleGrid>
                 <Text size='xs' c='dimmed'>
                   {t('wineDetail.addBottleHint')}
                 </Text>
@@ -261,6 +292,18 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
                   value={bulkForm.values.shelfId}
                   onChange={(value) => bulkForm.setFieldValue('shelfId', value || null)}
                 />
+                <SimpleGrid cols={{ base: 1, xs: 2 }} spacing='sm'>
+                  <TextInput
+                    label={t('bottleDialog.source')}
+                    value={bulkForm.values.source}
+                    onChange={(event) => bulkForm.setFieldValue('source', event.currentTarget.value)}
+                  />
+                  <TextInput
+                    label={t('bottleDialog.sourceNote')}
+                    value={bulkForm.values.sourceNote}
+                    onChange={(event) => bulkForm.setFieldValue('sourceNote', event.currentTarget.value)}
+                  />
+                </SimpleGrid>
                 <Text size='xs' c='dimmed'>
                   {t('bottleDialog.bulkHint')}
                 </Text>
@@ -408,6 +451,118 @@ export function MoveBottleModal({ opened: modalOpened, bottle, shelves, onClose,
   );
 }
 
+export interface EditableBottle {
+  id: string;
+  wineName?: string;
+  year?: number;
+  purchasePrice: number | null;
+  drinkUntil: string | null;
+  source?: string | null;
+  sourceNote?: string | null;
+}
+
+interface EditProps {
+  opened: boolean;
+  bottle: EditableBottle | null;
+  onClose: () => void;
+  onDone: () => void;
+}
+
+export function EditBottleModal({ opened: modalOpened, bottle, onClose, onDone }: EditProps) {
+  const { t } = useI18n();
+  const form = useForm({
+    initialValues: {
+      purchasePrice: '' as number | '',
+      drinkUntil: null as string | null,
+      source: '',
+      sourceNote: '',
+    },
+  });
+
+  useEffect(() => {
+    if (!modalOpened || !bottle) return;
+    form.setValues({
+      purchasePrice: bottle.purchasePrice ?? '',
+      drinkUntil: bottle.drinkUntil,
+      source: bottle.source ?? '',
+      sourceNote: bottle.sourceNote ?? '',
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modalOpened, bottle?.id]);
+
+  const save = useMutation({
+    mutationFn: (payload: {
+      purchasePrice: number | null;
+      drinkUntil: string | null;
+      source: string | null;
+      sourceNote: string | null;
+    }) => patch(`/api/bottles/${bottle?.id}`, payload),
+    onSuccess: () => {
+      showSuccess(t('wineDetail.bottleUpdated'));
+      onDone();
+      onClose();
+    },
+    onError: (error) => showError(error, t('errors.generic')),
+  });
+
+  return (
+    <Modal opened={modalOpened} onClose={onClose} title={t('wineDetail.editBottle')} size='md'>
+      <Stack>
+        {bottle?.wineName && (
+          <Text fw={600}>
+            {bottle.wineName}
+            {bottle.year != null ? ` · ${bottle.year}` : ''}
+          </Text>
+        )}
+        <SimpleGrid cols={{ base: 1, xs: 2 }} spacing='sm'>
+          <NumberField
+            label={t('wineDetail.purchasePrice')}
+            min={0}
+            decimalScale={2}
+            value={form.values.purchasePrice}
+            onChange={(value) => form.setFieldValue('purchasePrice', value ?? '')}
+          />
+          <DateInput
+            label={t('wineForm.drinkUntil')}
+            valueFormat='YYYY-MM-DD'
+            clearable
+            value={form.values.drinkUntil}
+            onChange={(value) => form.setFieldValue('drinkUntil', value || null)}
+          />
+        </SimpleGrid>
+        <TextInput
+          label={t('bottleDialog.source')}
+          value={form.values.source}
+          onChange={(event) => form.setFieldValue('source', event.currentTarget.value)}
+        />
+        <TextInput
+          label={t('bottleDialog.sourceNote')}
+          value={form.values.sourceNote}
+          onChange={(event) => form.setFieldValue('sourceNote', event.currentTarget.value)}
+        />
+        <Group justify='flex-end'>
+          <Button variant='default' onClick={onClose}>
+            {t('common.cancel')}
+          </Button>
+          <Button
+            loading={save.isPending}
+            onClick={() =>
+              save.mutate({
+                purchasePrice: form.values.purchasePrice === '' ? null : Number(form.values.purchasePrice),
+                drinkUntil: form.values.drinkUntil || null,
+                source: form.values.source.trim() || null,
+                sourceNote: form.values.sourceNote.trim() || null,
+              })
+            }
+          >
+            {t('common.save')}
+          </Button>
+        </Group>
+      </Stack>
+    </Modal>
+  );
+}
+
 interface OpenProps {
   opened: boolean;
   bottle: { id: string; wineName?: string; year?: number } | null;
@@ -415,18 +570,28 @@ interface OpenProps {
   onDone: () => void;
 }
 
+function todayDateOnly(): string {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${now.getFullYear()}-${month}-${day}`;
+}
+
 export function OpenBottleModal({ opened: modalOpened, bottle, onClose, onDone }: OpenProps) {
   const { t } = useI18n();
-  const form = useForm({ initialValues: { reason: '', days: 3 as number | '' } });
+  const form = useForm({
+    initialValues: { reason: '', days: 3 as number | '', openedOn: todayDateOnly() },
+  });
 
   useEffect(() => {
     if (!modalOpened) return;
-    form.setValues({ reason: '', days: 3 });
+    form.setValues({ reason: '', days: 3, openedOn: todayDateOnly() });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modalOpened, bottle?.id]);
 
   const open = useMutation({
-    mutationFn: (payload: { reason: string | null; days: number }) => post(`/api/bottles/${bottle?.id}/open`, payload),
+    mutationFn: (payload: { reason: string | null; days: number; openedOn: string }) =>
+      post(`/api/bottles/${bottle?.id}/open`, payload),
     onSuccess: () => {
       showSuccess(t('bottleDialog.openedSuccess'));
       onDone();
@@ -444,15 +609,24 @@ export function OpenBottleModal({ opened: modalOpened, bottle, onClose, onDone }
             {bottle.year != null ? ` · ${bottle.year}` : ''}
           </Text>
         )}
+        <SimpleGrid cols={{ base: 1, xs: 2 }} spacing='sm'>
+          <DateInput
+            label={t('wineDetail.openedOn')}
+            valueFormat='YYYY-MM-DD'
+            maxDate={new Date()}
+            value={form.values.openedOn}
+            onChange={(value) => form.setFieldValue('openedOn', value || todayDateOnly())}
+          />
+          <NumberField
+            label={t('wineDetail.openDays')}
+            min={1}
+            max={365}
+            allowDecimal={false}
+            value={form.values.days}
+            onChange={(value) => form.setFieldValue('days', value ?? '')}
+          />
+        </SimpleGrid>
         <Textarea label={t('wineDetail.openReason')} autosize minRows={2} {...form.getInputProps('reason')} />
-        <NumberField
-          label={t('wineDetail.openDays')}
-          min={1}
-          max={365}
-          allowDecimal={false}
-          value={form.values.days}
-          onChange={(value) => form.setFieldValue('days', value ?? '')}
-        />
         <Group justify='flex-end'>
           <Button variant='default' onClick={onClose}>
             {t('common.cancel')}
@@ -460,7 +634,11 @@ export function OpenBottleModal({ opened: modalOpened, bottle, onClose, onDone }
           <Button
             loading={open.isPending}
             onClick={() =>
-              open.mutate({ reason: form.values.reason.trim() || null, days: Number(form.values.days || 3) })
+              open.mutate({
+                reason: form.values.reason.trim() || null,
+                days: Number(form.values.days || 3),
+                openedOn: form.values.openedOn || todayDateOnly(),
+              })
             }
           >
             {t('wineDetail.openBottle')}
