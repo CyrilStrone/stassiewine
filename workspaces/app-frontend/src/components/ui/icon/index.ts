@@ -12,6 +12,7 @@ export {
   CalendarClock,
   Camera,
   CameraOff,
+  ChevronRight,
   CircleDot,
   Filter,
   GlassWater,

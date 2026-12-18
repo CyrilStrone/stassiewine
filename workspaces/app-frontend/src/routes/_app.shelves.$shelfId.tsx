@@ -260,7 +260,10 @@ function ShelfDetailPage() {
           <Text size='xs' c='dimmed' mb='xs' hiddenFrom='sm'>
             {t('shelves.scrollHint')}
           </Text>
-          <Table.ScrollContainer minWidth={Math.max(520, (shelf.transpose ? shelf.rows : shelf.cols) * 120 + 120)}>
+          <Table.ScrollContainer
+            minWidth={Math.max(520, (shelf.transpose ? shelf.rows : shelf.cols) * 120 + 120)}
+            className='hide-scrollbar'
+          >
             <Table withTableBorder withColumnBorders>
               {shelf.transpose ? (
                 <>

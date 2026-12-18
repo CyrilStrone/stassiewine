@@ -41,6 +41,15 @@ a {
   stroke-width: 0.6;
 }
 
+.hide-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 [data-mantine-color-scheme="dark"] .wine-map-land {
   fill: var(--mantine-color-dark-3);
   stroke: var(--mantine-color-dark-8);
