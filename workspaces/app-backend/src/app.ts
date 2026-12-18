@@ -235,7 +235,11 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   // --- Push notifications ---
   app.get('/api/push/status', async (request) => {
     const user = requireAuth(request);
-    return { publicKey: push.getPublicKey(), subscriptions: push.countSubscriptions(user.id) };
+    return {
+      publicKey: push.getPublicKey(),
+      subscriptions: push.countSubscriptions(user.id),
+      emailConfigured: mailer.configured,
+    };
   });
 
   app.post('/api/push/subscriptions', async (request) => {

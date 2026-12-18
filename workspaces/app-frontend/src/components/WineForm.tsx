@@ -610,7 +610,12 @@ export function WineForm({
             {t('wineForm.next')}
           </Button>
         ) : (
-          <Button onClick={() => void submit()} loading={submitting} style={{ flex: '1 1 auto' }}>
+          <Button
+            onClick={() => void submit()}
+            loading={submitting}
+            disabled={mode === 'edit' && !form.isDirty() && photoFiles.length === 0}
+            style={{ flex: '1 1 auto' }}
+          >
             {mode === 'create' ? t('wineForm.create') : t('wineForm.save')}
           </Button>
         )}

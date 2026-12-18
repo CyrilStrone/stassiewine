@@ -360,6 +360,7 @@ export function MoveBottleModal({ opened: modalOpened, bottle, shelves, onClose,
       row: bottle.rowIndex != null ? bottle.rowIndex + 1 : '',
       col: bottle.colIndex != null ? bottle.colIndex + 1 : '',
     });
+    form.resetDirty();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modalOpened, bottle?.id]);
 
@@ -446,7 +447,7 @@ export function MoveBottleModal({ opened: modalOpened, bottle, shelves, onClose,
           <Button variant='default' onClick={onClose}>
             {t('common.cancel')}
           </Button>
-          <Button loading={move.isPending} onClick={submit}>
+          <Button loading={move.isPending} disabled={!form.isDirty()} onClick={submit}>
             {t('common.save')}
           </Button>
         </Group>
@@ -493,6 +494,7 @@ export function EditBottleModal({ opened: modalOpened, bottle, onClose, onDone }
       sources: bottle.sources ?? [],
       sourceNote: bottle.sourceNote ?? '',
     });
+    form.resetDirty();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modalOpened, bottle?.id]);
 
@@ -556,6 +558,7 @@ export function EditBottleModal({ opened: modalOpened, bottle, onClose, onDone }
           </Button>
           <Button
             loading={save.isPending}
+            disabled={!form.isDirty()}
             onClick={() => {
               const selectedDrinkUntil = form.values.drinkUntil || null;
               const inheritedDrinkUntil = bottle?.drinkUntil == null ? (bottle?.effectiveDrinkUntil ?? null) : null;

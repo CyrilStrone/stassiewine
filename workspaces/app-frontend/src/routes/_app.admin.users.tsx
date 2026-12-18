@@ -305,7 +305,12 @@ function AdminUsersPage() {
               <Button variant='default' onClick={() => setCreateOpened(false)} fullWidth>
                 {t('common.cancel')}
               </Button>
-              <Button type='submit' loading={createUser.isPending} fullWidth>
+              <Button
+                type='submit'
+                loading={createUser.isPending}
+                disabled={!createForm.email.trim() || createForm.password.length < 8}
+                fullWidth
+              >
                 {t('common.create')}
               </Button>
             </SimpleGrid>

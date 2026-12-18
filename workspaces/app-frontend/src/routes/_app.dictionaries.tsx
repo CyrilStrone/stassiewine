@@ -304,6 +304,7 @@ function DictionaryModal({ opened, kind, item, onClose, onSaved }: DictionaryMod
     } else {
       form.setValues({ name: '', countryCode: null, region: '', website: '' });
     }
+    form.resetDirty();
     form.clearErrors();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [opened, item?.id, kind]);
@@ -364,7 +365,12 @@ function DictionaryModal({ opened, kind, item, onClose, onSaved }: DictionaryMod
           <Button variant='default' onClick={onClose} fullWidth>
             {t('common.cancel')}
           </Button>
-          <Button loading={save.isPending} onClick={submit} fullWidth>
+          <Button
+            loading={save.isPending}
+            disabled={!form.isDirty() || !form.values.name.trim()}
+            onClick={submit}
+            fullWidth
+          >
             {t('common.save')}
           </Button>
         </SimpleGrid>

@@ -5,6 +5,7 @@ import {
   Button,
   Card,
   ColorSwatch,
+  Divider,
   Group,
   Loader,
   PasswordInput,
@@ -169,6 +170,9 @@ function SettingsPage() {
     }
   };
 
+  const notificationDetailsDirty =
+    notifyEmail.trim() !== (user.notifyEmail ?? '').trim() || timezone.trim() !== user.timezone.trim();
+
   const saveNotificationDetails = (timezoneOverride?: string) => {
     const nextTimeZone = (timezoneOverride ?? timezone).trim() || 'UTC';
     saveSettings.mutate(settingsPayload(user, { notifyEmail: notifyEmail.trim() || null, timezone: nextTimeZone }), {
@@ -261,21 +265,6 @@ function SettingsPage() {
     onError: (error) => showError(error, t('errors.generic')),
   });
 
-  const runReminders = useMutation({
-    mutationFn: () => post<{ summary: { emailsSent: number; pushesSent: number } }>('/api/admin/reminders/run', {}),
-    onSuccess: async (result) => {
-      showSuccess(
-        t('settings.remindersRun', {
-          emails: result.summary.emailsSent,
-          pushes: result.summary.pushesSent,
-        }),
-      );
-      await queryClient.invalidateQueries({ queryKey: ['dashboard'] });
-      await queryClient.invalidateQueries({ queryKey: ['history'] });
-    },
-    onError: (error) => showError(error, t('errors.generic')),
-  });
-
   const pushSupport = useMemo(() => getPushSupport(), []);
   const [pushClient, setPushClient] = useState<PushClientState | null>(null);
   const [pushBusy, setPushBusy] = useState(false);
@@ -283,9 +272,9 @@ function SettingsPage() {
   const pushStatus = useQuery({
     queryKey: ['push-status'],
     queryFn: () => get<PushStatusResponse>('/api/push/status'),
-    enabled: pushSupport.supported,
     staleTime: 60_000,
   });
+  const emailConfigured = Boolean(pushStatus.data?.emailConfigured);
 
   useEffect(() => {
     let active = true;
@@ -364,6 +353,13 @@ function SettingsPage() {
     if (code === 'denied') return t('settings.pushDenied');
     return t('settings.pushEnableError');
   };
+
+  const aiDirty = Boolean(
+    aiSettings.data &&
+      (aiBaseUrl.trim() !== aiSettings.data.baseUrl.trim() ||
+        aiModel.trim() !== aiSettings.data.model.trim() ||
+        aiKey.trim().length > 0),
+  );
 
   const colorOptions = MANTINE_PRIMARY_COLORS.map((color) => ({
     value: color,
@@ -501,17 +497,23 @@ function SettingsPage() {
                 {t('settings.pushTest')}
               </Button>
             </Group>
+          </Stack>
+          <Divider />
+          <Stack gap='xs'>
+            <Title order={5}>{emailConfigured ? t('settings.deliveryTitle') : t('settings.timezoneSection')}</Title>
             <Text size='xs' c='dimmed'>
-              {t('settings.emailFallbackHint')}
+              {emailConfigured ? t('settings.emailFallbackHint') : t('settings.timezoneHint')}
             </Text>
           </Stack>
           <SimpleGrid cols={{ base: 1, sm: 2 }} spacing='sm'>
-            <TextInput
-              label={t('settings.notifyEmail')}
-              type='email'
-              value={notifyEmail}
-              onChange={(event) => setNotifyEmail(event.currentTarget.value)}
-            />
+            {emailConfigured && (
+              <TextInput
+                label={t('settings.notifyEmail')}
+                type='email'
+                value={notifyEmail}
+                onChange={(event) => setNotifyEmail(event.currentTarget.value)}
+              />
+            )}
             <Select
               label={t('settings.timezone')}
               data={timezoneOptions}
@@ -540,21 +542,12 @@ function SettingsPage() {
             <Button
               variant='light'
               loading={saveSettings.isPending}
+              disabled={!notificationDetailsDirty}
               onClick={() => saveNotificationDetails()}
               w={{ base: '100%', xs: 'auto' }}
             >
               {t('common.save')}
             </Button>
-            {user.role === 'admin' && (
-              <Button
-                variant='outline'
-                loading={runReminders.isPending}
-                onClick={() => runReminders.mutate()}
-                w={{ base: '100%', xs: 'auto' }}
-              >
-                {t('settings.runReminders')}
-              </Button>
-            )}
           </Group>
         </Stack>
       </Card>
@@ -708,7 +701,7 @@ function SettingsPage() {
                 </Button>
                 <Button
                   loading={saveAi.isPending}
-                  disabled={!aiBaseUrl.trim() || !aiModel.trim()}
+                  disabled={!aiBaseUrl.trim() || !aiModel.trim() || !aiDirty}
                   onClick={() => saveAi.mutate(aiKey.trim() ? aiKey.trim() : undefined)}
                   w={{ base: '100%', xs: 'auto' }}
                 >

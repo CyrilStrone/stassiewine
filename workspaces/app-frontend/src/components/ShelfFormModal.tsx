@@ -60,6 +60,7 @@ export function ShelfFormModal({ opened, shelf, onClose, onSaved }: ShelfFormMod
         transpose: false,
       });
     }
+    form.resetDirty();
     form.clearErrors();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [opened, shelf?.id]);
@@ -153,7 +154,7 @@ export function ShelfFormModal({ opened, shelf, onClose, onSaved }: ShelfFormMod
           <Button variant='default' onClick={onClose}>
             {t('common.cancel')}
           </Button>
-          <Button loading={save.isPending} onClick={submit}>
+          <Button loading={save.isPending} disabled={!form.isDirty() || !form.values.name.trim()} onClick={submit}>
             {t('common.save')}
           </Button>
         </Group>

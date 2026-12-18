@@ -88,7 +88,7 @@ stassiewine/
 
 - **Auth:** `POST /auth/login` (rate limit 20/мин), `POST /auth/logout`, `GET /auth/me`, `POST /auth/password`.
 - **Settings:** `PUT /settings` (язык, валюта, тема, цвет, сетка, напоминания, email, timezone).
-- **Push:** `GET /push/status` (VAPID public key и число подписок пользователя), `POST /push/subscriptions` (сохранить/обновить подписку устройства), `DELETE /push/subscriptions` (удалить подписку по `endpoint` или все подписки пользователя), `POST /push/test` (тестовое уведомление; `400`, если подписок нет).
+- **Push:** `GET /push/status` (VAPID public key, число подписок пользователя и `emailConfigured` — настроен ли SMTP), `POST /push/subscriptions` (сохранить/обновить подписку устройства), `DELETE /push/subscriptions` (удалить подписку по `endpoint` или все подписки пользователя), `POST /push/test` (тестовое уведомление; `400`, если подписок нет).
 - **Admin:** `GET/POST /admin/users`, `PATCH /admin/users/:id`, `POST /admin/reminders/run`.
 - **Dictionaries:** `GET/POST /dictionaries`, `PATCH/DELETE /dictionaries/:id`.
 - **Wines:** `GET/POST /wines`, `GET/PUT/DELETE /wines/:id`, `POST /wines/:id/vintages`, `PUT/DELETE /vintages/:id`, `PATCH /vintages/:id/ai-notes`, фото: `POST /wines/:id/photos?kind=`, `POST /vintages/:id/photos`, `GET /photos/:id/file`, `DELETE /photos/:id`.
@@ -134,7 +134,7 @@ stassiewine/
 - Для каждого активного пользователя с `reminders_enabled = 1`, у которого есть push-подписки или настроен email:
   - **«Выпить до»**: активные бутылки, у которых эффективная дата (`bottle.drink_until ?? vintage.drink_until`) ровно через 14 дней;
   - **Открытая бутылка**: статус `opened` и `opened_drink_by <= сегодня` (локальная дата пользователя по `timezone`).
-- Один дайджест на пользователя: push уходит на все подписки пользователя, письмо — если настроен `SMTP_HOST` и заполнен `notify_email`. Записи в `reminder_deliveries` создаются, только если доставлен хотя бы один канал; повторные запуски не дублируют напоминания. При отсутствии SMTP push продолжает работать (`summary.skippedNoSmtp: true` относится только к письмам). Ручной запуск: `POST /api/admin/reminders/run` (кнопка в настройках администратора).
+- Один дайджест на пользователя: push уходит на все подписки пользователя, письмо — если настроен `SMTP_HOST` и заполнен `notify_email`. Записи в `reminder_deliveries` создаются, только если доставлен хотя бы один канал; повторные запуски не дублируют напоминания. При отсутствии SMTP push продолжает работать (`summary.skippedNoSmtp: true` относится только к письмам). Ручной запуск проверки для отладки: `POST /api/admin/reminders/run` (только через API, без кнопки в интерфейсе).
 
 ## 7. Frontend
 
@@ -179,6 +179,7 @@ stassiewine/
 - `WineForm` — пошаговый (`Stepper`) мастер: основное → происхождение → винтаж (только создание) → заметки. Справочники подставляются в `Autocomplete`/`TagsInput`; новые значения создаются на сервере при сохранении.
 - `VintageModal`, `AddBottleModal` (одна/несколько бутылок), `MoveBottleModal`, `OpenBottleModal`, `ShelfFormModal`.
 - Селекты в модалках и формах на мобилке — через `AdaptiveSelect`: на экранах ≤48em рендерится `NativeSelect` (системный picker, без прыжков layout и перекрытия полей), на десктопе — `Select` Mantine с поиском.
+- Кнопки «Сохранить» в формах редактирования (настройки уведомлений и AI, вино, винтаж, бутылка, перемещение, полка, справочник) неактивны, пока значения не отличаются от исходных; в формах создания они дополнительно требуют обязательные поля.
 - Подтверждения — `@mantine/modals` (`modals.openConfirmModal`), уведомления — `@mantine/notifications`.
 
 ## 8. Ограничения и осознанные компромиссы

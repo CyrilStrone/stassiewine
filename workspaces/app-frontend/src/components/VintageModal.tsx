@@ -154,7 +154,12 @@ export function VintageModal({ opened: modalOpened, wineId, vintage, onClose, on
           <Button variant='default' onClick={onClose} fullWidth>
             {t('common.cancel')}
           </Button>
-          <Button loading={save.isPending} onClick={submit} fullWidth>
+          <Button
+            loading={save.isPending}
+            disabled={!form.isDirty() || (!vintage && form.values.year === '')}
+            onClick={submit}
+            fullWidth
+          >
             {t('common.save')}
           </Button>
         </SimpleGrid>

@@ -750,6 +750,7 @@ describe('reminders', () => {
     });
     expect(status.statusCode).toBe(200);
     expect(status.json().subscriptions).toBe(0);
+    expect(status.json().emailConfigured).toBe(true);
     expect(status.json().publicKey.length).toBeGreaterThan(20);
 
     const saved = await ctx.app.inject({

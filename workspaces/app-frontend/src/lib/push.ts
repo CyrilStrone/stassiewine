@@ -23,6 +23,7 @@ export interface PushClientState {
 export interface PushStatusResponse {
   publicKey: string;
   subscriptions: number;
+  emailConfigured: boolean;
 }
 
 function isIos(): boolean {
