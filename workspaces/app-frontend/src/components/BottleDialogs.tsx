@@ -1,15 +1,4 @@
-import {
-  Alert,
-  Button,
-  Group,
-  Modal,
-  NumberInput,
-  SegmentedControl,
-  Select,
-  Stack,
-  Text,
-  Textarea,
-} from '@mantine/core';
+import { Alert, Button, Group, Modal, SegmentedControl, Select, Stack, Text, Textarea } from '@mantine/core';
 import { DateInput } from '@mantine/dates';
 import { useForm } from '@mantine/form';
 import { useMutation } from '@tanstack/react-query';
@@ -19,6 +8,7 @@ import { useI18n } from '../lib/i18n';
 import type { ShelfListItem, WineDetail } from '../lib/types';
 
 import { showError, showSuccess } from '../lib/ui';
+import { NumberField } from './NumberField';
 
 interface AddProps {
   opened: boolean;
@@ -149,14 +139,12 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
                     value={singleForm.values.vintageId}
                     onChange={(value) => singleForm.setFieldValue('vintageId', value ?? '')}
                   />
-                  <NumberInput
+                  <NumberField
                     label={t('wineDetail.purchasePrice')}
                     min={0}
                     decimalScale={2}
                     value={singleForm.values.purchasePrice}
-                    onChange={(value) =>
-                      singleForm.setFieldValue('purchasePrice', typeof value === 'number' ? value : '')
-                    }
+                    onChange={(value) => singleForm.setFieldValue('purchasePrice', value ?? '')}
                   />
                 </Group>
                 <Group grow align='flex-start'>
@@ -182,19 +170,21 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
                 </Group>
                 {singleHasGrid && selectedSingleShelf && (
                   <Group grow align='flex-start'>
-                    <NumberInput
+                    <NumberField
                       label={`${t('shelves.row')} (1–${selectedSingleShelf.rows})`}
                       min={1}
                       max={selectedSingleShelf.rows}
+                      allowDecimal={false}
                       value={singleForm.values.row}
-                      onChange={(value) => singleForm.setFieldValue('row', typeof value === 'number' ? value : '')}
+                      onChange={(value) => singleForm.setFieldValue('row', value ?? '')}
                     />
-                    <NumberInput
+                    <NumberField
                       label={`${t('shelves.col')} (1–${selectedSingleShelf.cols})`}
                       min={1}
                       max={selectedSingleShelf.cols}
+                      allowDecimal={false}
                       value={singleForm.values.col}
-                      onChange={(value) => singleForm.setFieldValue('col', typeof value === 'number' ? value : '')}
+                      onChange={(value) => singleForm.setFieldValue('col', value ?? '')}
                     />
                   </Group>
                 )}
@@ -212,12 +202,13 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
                     value={bulkForm.values.vintageId}
                     onChange={(value) => bulkForm.setFieldValue('vintageId', value ?? '')}
                   />
-                  <NumberInput
+                  <NumberField
                     label={t('wineDetail.count')}
                     min={1}
                     max={500}
+                    allowDecimal={false}
                     value={bulkForm.values.count}
-                    onChange={(value) => bulkForm.setFieldValue('count', typeof value === 'number' ? value : '')}
+                    onChange={(value) => bulkForm.setFieldValue('count', value ?? '')}
                   />
                 </Group>
                 <Select
@@ -343,19 +334,21 @@ export function MoveBottleModal({ opened: modalOpened, bottle, shelves, onClose,
               {t('bottleDialog.cellOptional')}
             </Text>
             <Group grow align='flex-start'>
-              <NumberInput
+              <NumberField
                 label={`${t('shelves.row')} (1–${selectedShelf.rows})`}
                 min={1}
                 max={selectedShelf.rows}
+                allowDecimal={false}
                 value={form.values.row}
-                onChange={(value) => form.setFieldValue('row', typeof value === 'number' ? value : '')}
+                onChange={(value) => form.setFieldValue('row', value ?? '')}
               />
-              <NumberInput
+              <NumberField
                 label={`${t('shelves.col')} (1–${selectedShelf.cols})`}
                 min={1}
                 max={selectedShelf.cols}
+                allowDecimal={false}
                 value={form.values.col}
-                onChange={(value) => form.setFieldValue('col', typeof value === 'number' ? value : '')}
+                onChange={(value) => form.setFieldValue('col', value ?? '')}
               />
             </Group>
           </>
@@ -410,12 +403,13 @@ export function OpenBottleModal({ opened: modalOpened, bottle, onClose, onDone }
           </Text>
         )}
         <Textarea label={t('wineDetail.openReason')} autosize minRows={2} {...form.getInputProps('reason')} />
-        <NumberInput
+        <NumberField
           label={t('wineDetail.openDays')}
           min={1}
           max={365}
+          allowDecimal={false}
           value={form.values.days}
-          onChange={(value) => form.setFieldValue('days', typeof value === 'number' ? value : '')}
+          onChange={(value) => form.setFieldValue('days', value ?? '')}
         />
         <Group justify='flex-end'>
           <Button variant='default' onClick={onClose}>

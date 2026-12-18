@@ -1,4 +1,4 @@
-import { Button, Group, Modal, NumberInput, Stack, Switch, TagsInput, Text, Textarea, TextInput } from '@mantine/core';
+import { Button, Group, Modal, Stack, Switch, TagsInput, Text, Textarea, TextInput } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import type { ShelfInput } from '@stassiewine/contracts';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -7,6 +7,7 @@ import { post, put } from '../lib/api';
 import { useI18n } from '../lib/i18n';
 import type { Shelf, ShelfListItem } from '../lib/types';
 import { showError, showSuccess } from '../lib/ui';
+import { NumberField } from './NumberField';
 
 interface ShelfFormModalProps {
   opened: boolean;
@@ -110,19 +111,21 @@ export function ShelfFormModal({ opened, shelf, onClose, onSaved }: ShelfFormMod
         <Textarea label={t('shelves.description')} autosize minRows={2} {...form.getInputProps('description')} />
         <TextInput label={t('shelves.location')} {...form.getInputProps('location')} />
         <Group grow align='flex-start'>
-          <NumberInput
+          <NumberField
             label={t('shelves.rows')}
             min={0}
             max={100}
+            allowDecimal={false}
             value={form.values.rows}
-            onChange={(value) => form.setFieldValue('rows', typeof value === 'number' ? value : '')}
+            onChange={(value) => form.setFieldValue('rows', value ?? '')}
           />
-          <NumberInput
+          <NumberField
             label={t('shelves.cols')}
             min={0}
             max={100}
+            allowDecimal={false}
             value={form.values.cols}
-            onChange={(value) => form.setFieldValue('cols', typeof value === 'number' ? value : '')}
+            onChange={(value) => form.setFieldValue('cols', value ?? '')}
             error={form.errors.cols}
           />
         </Group>

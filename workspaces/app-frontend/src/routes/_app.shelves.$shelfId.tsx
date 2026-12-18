@@ -6,7 +6,6 @@ import {
   Group,
   Loader,
   Modal,
-  NumberInput,
   Paper,
   Select,
   Stack,
@@ -20,6 +19,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { MoveBottleModal, OpenBottleModal } from '../components/BottleDialogs';
+import { NumberField } from '../components/NumberField';
 import { PageHeader } from '../components/PageHeader';
 import { ShelfFormModal } from '../components/ShelfFormModal';
 import { ArrowLeft, Pencil, Plus, Trash2 } from '../components/ui/icon';
@@ -564,12 +564,12 @@ function AddBottleToCellModal({ opened, shelfId, cell, onClose, onDone }: AddBot
               allowDeselect={false}
             />
             <Group grow align='flex-start'>
-              <NumberInput
+              <NumberField
                 label={t('wineDetail.purchasePrice')}
                 min={0}
                 decimalScale={2}
                 value={price}
-                onChange={(value) => setPrice(typeof value === 'number' ? value : '')}
+                onChange={(value) => setPrice(value ?? '')}
               />
               <DateInput
                 label={t('wineForm.drinkUntil')}

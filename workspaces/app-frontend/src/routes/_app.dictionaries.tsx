@@ -7,7 +7,6 @@ import {
   Loader,
   Modal,
   NavLink,
-  NumberInput,
   Paper,
   SimpleGrid,
   Stack,
@@ -22,6 +21,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { CountrySelect } from '../components/CountrySelect';
+import { NumberField } from '../components/NumberField';
 import { PageHeader } from '../components/PageHeader';
 import {
   Archive,
@@ -369,11 +369,12 @@ function DictionaryModal({ opened, kind, item, onClose, onSaved }: DictionaryMod
         )}
         {kind === 'vineyard' && <TextInput label={t('dict.website')} {...form.getInputProps('website')} />}
         {kind === 'volume' && (
-          <NumberInput
+          <NumberField
             label={t('dict.volumeMl')}
             min={1}
+            allowDecimal={false}
             value={form.values.volumeMl}
-            onChange={(value) => form.setFieldValue('volumeMl', typeof value === 'number' ? value : '')}
+            onChange={(value) => form.setFieldValue('volumeMl', value ?? '')}
           />
         )}
         <SimpleGrid cols={2} spacing='xs'>

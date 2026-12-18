@@ -1,4 +1,4 @@
-import { Button, Modal, NumberInput, SimpleGrid, Stack, Textarea, TextInput } from '@mantine/core';
+import { Button, Modal, SimpleGrid, Stack, Textarea, TextInput } from '@mantine/core';
 import { DateInput } from '@mantine/dates';
 import { useForm } from '@mantine/form';
 import type { VintageInput } from '@stassiewine/contracts';
@@ -8,6 +8,7 @@ import { post, put } from '../lib/api';
 import { useI18n } from '../lib/i18n';
 import type { Vintage, WineDetail } from '../lib/types';
 import { showError, showSuccess } from '../lib/ui';
+import { NumberField } from './NumberField';
 
 interface VintageFormValues {
   year: number | '';
@@ -114,39 +115,40 @@ export function VintageModal({ opened: modalOpened, wineId, vintage, onClose, on
     >
       <Stack>
         <SimpleGrid cols={{ base: 2, xs: 3 }} spacing='sm'>
-          <NumberInput
+          <NumberField
             label={t('wineForm.year')}
             required
             min={1700}
             max={2200}
+            allowDecimal={false}
             value={form.values.year}
-            onChange={(value) => form.setFieldValue('year', typeof value === 'number' ? value : '')}
+            onChange={(value) => form.setFieldValue('year', value ?? '')}
             error={form.errors.year}
           />
-          <NumberInput
+          <NumberField
             label={t('wineForm.abv')}
             min={0}
             max={100}
             decimalScale={1}
             value={form.values.abv}
-            onChange={(value) => form.setFieldValue('abv', typeof value === 'number' ? value : '')}
+            onChange={(value) => form.setFieldValue('abv', value ?? '')}
           />
-          <NumberInput
+          <NumberField
             label={t('wineForm.rating')}
             min={0}
             max={10}
             decimalScale={1}
             value={form.values.rating}
-            onChange={(value) => form.setFieldValue('rating', typeof value === 'number' ? value : '')}
+            onChange={(value) => form.setFieldValue('rating', value ?? '')}
           />
         </SimpleGrid>
         <SimpleGrid cols={{ base: 1, xs: 3 }} spacing='sm'>
-          <NumberInput
+          <NumberField
             label={t('wineForm.price')}
             min={0}
             decimalScale={2}
             value={form.values.price}
-            onChange={(value) => form.setFieldValue('price', typeof value === 'number' ? value : '')}
+            onChange={(value) => form.setFieldValue('price', value ?? '')}
           />
           <DateInput
             label={t('wineForm.drinkUntil')}

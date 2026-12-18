@@ -10,7 +10,6 @@ import {
   Group,
   Image,
   Loader,
-  NumberInput,
   Paper,
   Select,
   SimpleGrid,
@@ -28,6 +27,7 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { CountrySelect } from '../components/CountrySelect';
 import { EmptyState } from '../components/EmptyState';
+import { NumberField } from '../components/NumberField';
 import { PageHeader } from '../components/PageHeader';
 import { Filter, ImageUp, LayoutGrid, List, Plus, ScanLine, Search, Wine, X } from '../components/ui/icon';
 import { get, withQuery } from '../lib/api';
@@ -220,45 +220,51 @@ function WinesPage() {
                 value={filters.attribute}
                 onChange={(e) => update('attribute', e.currentTarget.value)}
               />
-              <NumberInput
+              <NumberField
                 label={t('wines.abvMin')}
-                value={filters.abvMin ?? ''}
-                onChange={(v) => update('abvMin', typeof v === 'number' ? v : null)}
+                value={filters.abvMin}
+                onChange={(v) => update('abvMin', v)}
                 min={0}
                 max={100}
+                decimalScale={1}
               />
-              <NumberInput
+              <NumberField
                 label={t('wines.abvMax')}
-                value={filters.abvMax ?? ''}
-                onChange={(v) => update('abvMax', typeof v === 'number' ? v : null)}
+                value={filters.abvMax}
+                onChange={(v) => update('abvMax', v)}
                 min={0}
                 max={100}
+                decimalScale={1}
               />
-              <NumberInput
+              <NumberField
                 label={t('wines.ratingMin')}
-                value={filters.ratingMin ?? ''}
-                onChange={(v) => update('ratingMin', typeof v === 'number' ? v : null)}
+                value={filters.ratingMin}
+                onChange={(v) => update('ratingMin', v)}
                 min={0}
                 max={10}
+                decimalScale={1}
               />
-              <NumberInput
+              <NumberField
                 label={t('wines.priceMin')}
-                value={filters.priceMin ?? ''}
-                onChange={(v) => update('priceMin', typeof v === 'number' ? v : null)}
+                value={filters.priceMin}
+                onChange={(v) => update('priceMin', v)}
                 min={0}
+                decimalScale={2}
               />
-              <NumberInput
+              <NumberField
                 label={t('wines.priceMax')}
-                value={filters.priceMax ?? ''}
-                onChange={(v) => update('priceMax', typeof v === 'number' ? v : null)}
+                value={filters.priceMax}
+                onChange={(v) => update('priceMax', v)}
                 min={0}
+                decimalScale={2}
               />
-              <NumberInput
+              <NumberField
                 label={t('wines.year')}
-                value={filters.year ?? ''}
-                onChange={(v) => update('year', typeof v === 'number' ? v : null)}
+                value={filters.year}
+                onChange={(v) => update('year', v)}
                 min={1700}
                 max={2200}
+                allowDecimal={false}
               />
             </SimpleGrid>
             <Group mt='md'>

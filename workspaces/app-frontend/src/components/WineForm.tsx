@@ -3,7 +3,6 @@ import {
   Autocomplete,
   Button,
   Group,
-  NumberInput,
   Progress,
   Select,
   SimpleGrid,
@@ -31,6 +30,7 @@ import { sweetnessLabel, wineTypeLabel } from '../lib/format';
 import { useI18n } from '../lib/i18n';
 import type { DictionaryItem } from '../lib/types';
 import { CountrySelect } from './CountrySelect';
+import { NumberField } from './NumberField';
 
 export const EMPTY_WINE_FORM: WineInput = {
   name: '',
@@ -241,13 +241,14 @@ export function WineForm({ initial, initialVintage, mode, submitting, onSubmit, 
               allowDeselect={false}
             />
           </SimpleGrid>
-          <NumberInput
+          <NumberField
             label={t('wineForm.volumeMl')}
             min={50}
             max={100000}
             step={50}
+            allowDecimal={false}
             value={form.values.volumeMl ?? ''}
-            onChange={(value) => form.setFieldValue('volumeMl', typeof value === 'number' ? value : null)}
+            onChange={(value) => form.setFieldValue('volumeMl', value)}
           />
         </Stack>
       );
@@ -301,37 +302,38 @@ export function WineForm({ initial, initialVintage, mode, submitting, onSubmit, 
             {t('wineForm.vintageSection')}
           </Text>
           <SimpleGrid cols={{ base: 2, sm: 3 }} spacing='sm'>
-            <NumberInput
+            <NumberField
               label={t('wineForm.year')}
               min={1700}
               max={2200}
+              allowDecimal={false}
               value={v.year}
-              onChange={(value) => vintageForm.setFieldValue('year', typeof value === 'number' ? value : '')}
+              onChange={(value) => vintageForm.setFieldValue('year', value ?? '')}
             />
-            <NumberInput
+            <NumberField
               label={t('wineForm.abv')}
               min={0}
               max={100}
               decimalScale={1}
               value={v.abv}
-              onChange={(value) => vintageForm.setFieldValue('abv', typeof value === 'number' ? value : '')}
+              onChange={(value) => vintageForm.setFieldValue('abv', value ?? '')}
             />
-            <NumberInput
+            <NumberField
               label={t('wineForm.rating')}
               min={0}
               max={10}
               decimalScale={1}
               value={v.rating}
-              onChange={(value) => vintageForm.setFieldValue('rating', typeof value === 'number' ? value : '')}
+              onChange={(value) => vintageForm.setFieldValue('rating', value ?? '')}
             />
           </SimpleGrid>
           <SimpleGrid cols={{ base: 1, sm: 3 }} spacing='sm'>
-            <NumberInput
+            <NumberField
               label={t('wineForm.price')}
               min={0}
               decimalScale={2}
               value={v.price}
-              onChange={(value) => vintageForm.setFieldValue('price', typeof value === 'number' ? value : '')}
+              onChange={(value) => vintageForm.setFieldValue('price', value ?? '')}
             />
             <DateInput
               label={t('wineForm.drinkUntil')}
