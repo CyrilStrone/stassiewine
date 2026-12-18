@@ -24,7 +24,7 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useMemo, useState } from 'react';
 import { PageHeader } from '../components/PageHeader';
 import { ImageUp, Search, Sparkles } from '../components/ui/icon';
-import { draftToVintageInput, draftToWineInput } from '../lib/aiDraft';
+import { draftToVintageInput, draftToWineInput, parseAiDraft } from '../lib/aiDraft';
 import { ApiError, api, get, post, put } from '../lib/api';
 import { countryName } from '../lib/countries';
 import { formatDate, formatMoney, sweetnessLabel, wineTypeLabel } from '../lib/format';
@@ -85,8 +85,8 @@ function ImportPage() {
       const formData = new FormData();
       if (queryText.trim()) formData.append('query', queryText.trim());
       for (const file of files) formData.append('files', file);
-      return api<{ draft: AiRecognizeDraft }>('/api/ai/autofill', { method: 'POST', body: formData }).then(
-        (result) => result.draft,
+      return api<{ draft: unknown }>('/api/ai/autofill', { method: 'POST', body: formData }).then((result) =>
+        parseAiDraft(result.draft),
       );
     },
     onSuccess: (result) => {

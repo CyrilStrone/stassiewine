@@ -170,7 +170,7 @@
   "wineForm.duplicateOpen": "Open existing",
   "wineForm.aiMissing": "AI could not determine: {fields}",
   "wineForm.aiDisabled": "AI is not configured. Set provider, model and API key in Settings.",
-  "wineForm.fromAi": "Data from photo recognition",
+  "wineForm.fromAi": "Data from AI fill",
   "wineDetail.addVintage": "Add vintage",
   "wineDetail.editVintage": "Edit vintage",
   "wineDetail.deleteVintage": "Delete vintage",

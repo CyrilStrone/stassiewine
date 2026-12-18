@@ -170,7 +170,7 @@
   "wineForm.duplicateOpen": "Открыть существующее",
   "wineForm.aiMissing": "AI не смог определить поля: {fields}",
   "wineForm.aiDisabled": "AI не настроен. Укажите провайдера, модель и ключ в настройках.",
-  "wineForm.fromAi": "Данные из распознавания фото",
+  "wineForm.fromAi": "Данные из AI-заполнения",
   "wineDetail.addVintage": "Добавить винтаж",
   "wineDetail.editVintage": "Редактировать винтаж",
   "wineDetail.deleteVintage": "Удалить винтаж",

@@ -1,6 +1,8 @@
 import {
   type AiRecognizeDraft,
   type AiSettingsInput,
+  aiAutofillResultSchema,
+  aiFoodPairingsResponseSchema,
   normalizedName,
   SWEETNESS_LEVELS,
   type Sweetness,
@@ -840,14 +842,24 @@ type must be one of: ${ALLOWED_TYPES_TEXT}. sweetness must be one of: ${ALLOWED_
   };
   const missingFields = computeMissingFields(draft);
   const duplicate = findDuplicate(db, userId, draft.wine.name);
-  return {
+  // Единый контракт AI-заполнения: наружу уходит только провалидированный и нормализованный объект.
+  const parsedDraft = aiAutofillResultSchema.safeParse({
     ...draft,
     missingFields,
     webSources,
     webSearchUsed: research.results.length > 0,
     duplicateWineId: duplicate?.id ?? null,
     duplicateWineName: duplicate?.name ?? null,
-  };
+  });
+  if (!parsedDraft.success) {
+    throw new AppError(
+      502,
+      'AI_BAD_RESPONSE',
+      'AI autofill result does not match the contract',
+      parsedDraft.error.issues,
+    );
+  }
+  return parsedDraft.data;
 }
 
 export async function recognizeWinePhoto(
@@ -904,14 +916,11 @@ Return ONLY JSON: {"pairings":["...","..."]}`;
     ],
     true,
   );
-  const parsed = parseJsonLoose(content) as { pairings?: unknown };
-  const pairings = Array.isArray(parsed?.pairings)
-    ? parsed.pairings
-        .filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
-        .map((item) => item.trim().slice(0, 120))
-        .slice(0, 8)
-    : [];
-  if (pairings.length === 0) throw new AppError(502, 'AI_BAD_RESPONSE', 'AI returned no food pairings');
+  const validated = aiFoodPairingsResponseSchema.safeParse(parseJsonLoose(content));
+  if (!validated.success) {
+    throw new AppError(502, 'AI_BAD_RESPONSE', 'AI returned no food pairings', validated.error.issues);
+  }
+  const pairings = [...new Set(validated.data.pairings)].slice(0, 8);
   const now = nowIso();
   db.transaction(() => {
     db.prepare('DELETE FROM wine_food_suggestions WHERE wine_id = ? AND user_id = ?').run(wineId, userId);

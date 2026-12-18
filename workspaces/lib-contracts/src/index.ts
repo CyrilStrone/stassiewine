@@ -357,6 +357,14 @@ export const aiRecognizeDraftSchema = z.object({
   duplicateWineName: z.string().nullable().optional(),
 });
 export type AiRecognizeDraft = z.infer<typeof aiRecognizeDraftSchema>;
+/** Единый контракт результата AI-заполнения: одинаково валидируется на сервере и клиенте. */
+export const aiAutofillResultSchema = aiRecognizeDraftSchema;
+export type AiAutofillResult = AiRecognizeDraft;
+
+export const aiFoodPairingsResponseSchema = z.object({
+  pairings: z.array(z.string().trim().min(1).max(120)).min(1).max(12),
+});
+export type AiFoodPairingsResponse = z.infer<typeof aiFoodPairingsResponseSchema>;
 
 export const aiModelsRequestSchema = z.object({
   baseUrl: z.string().trim().url().max(500),

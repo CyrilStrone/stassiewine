@@ -2,10 +2,10 @@ import { Alert, Anchor, Badge, Button, Group, Paper, Stack, Text } from '@mantin
 import type { AiRecognizeDraft, VintageInput, WineInput } from '@stassiewine/contracts';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { PageHeader } from '../components/PageHeader';
 import { WineForm } from '../components/WineForm';
-import { draftInitialVintage, draftToInitialWine } from '../lib/aiDraft';
+import { draftInitialVintage, draftToInitialWine, parseAiDraft } from '../lib/aiDraft';
 import { post } from '../lib/api';
 import { useI18n } from '../lib/i18n';
 import type { WineDetail } from '../lib/types';
@@ -18,22 +18,28 @@ export const Route = createFileRoute('/_app/wines/new')({
   component: NewWinePage,
 });
 
+/**
+ * Черновик читается синхронно при первом рендере: WineForm инициализирует useForm один раз
+ * при монтировании, поэтому асинхронный useEffect с setDraft уже не заполнил бы поля.
+ */
+function readStoredDraft(): AiRecognizeDraft | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.sessionStorage.getItem('sw_ai_draft');
+    return raw ? parseAiDraft(JSON.parse(raw)) : null;
+  } catch {
+    window.sessionStorage.removeItem('sw_ai_draft');
+    return null;
+  }
+}
+
 function NewWinePage() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const search = Route.useSearch();
   const barcode = search.barcode ?? '';
-  const [draft, setDraft] = useState<AiRecognizeDraft | null>(null);
-
-  useEffect(() => {
-    try {
-      const raw = window.sessionStorage.getItem('sw_ai_draft');
-      if (raw) setDraft(JSON.parse(raw) as AiRecognizeDraft);
-    } catch {
-      setDraft(null);
-    }
-  }, []);
+  const [draft] = useState<AiRecognizeDraft | null>(readStoredDraft);
 
   const initialWine = useMemo<Partial<WineInput> | undefined>(() => {
     if (!draft) return undefined;
@@ -112,6 +118,7 @@ function NewWinePage() {
 
       <Paper withBorder p={{ base: 'md', sm: 'lg' }} radius='md'>
         <WineForm
+          key={draft ? 'ai-draft' : 'manual'}
           mode='create'
           initial={initialWine}
           initialVintage={initialVintage}

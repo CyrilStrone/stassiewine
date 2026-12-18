@@ -1,6 +1,16 @@
-import type { AiRecognizeDraft, VintageInput, WineInput } from '@stassiewine/contracts';
+import {
+  type AiRecognizeDraft,
+  aiAutofillResultSchema,
+  type VintageInput,
+  type WineInput,
+} from '@stassiewine/contracts';
 import type { InitialVintageFormValues } from '../components/WineForm';
 import type { Vintage, WineDetail } from './types';
+
+/** Единая точка проверки AI-черновика на клиенте: никакие поля не читаются из ответа без этой схемы. */
+export function parseAiDraft(value: unknown): AiRecognizeDraft {
+  return aiAutofillResultSchema.parse(value);
+}
 
 /** Значения для мастера создания вина из AI-черновика. */
 export function draftToInitialWine(draft: AiRecognizeDraft): Partial<WineInput> {
@@ -11,15 +21,15 @@ export function draftToInitialWine(draft: AiRecognizeDraft): Partial<WineInput> 
     sweetness: wine.sweetness ?? 'dry',
     volumeMl: wine.volumeMl ?? 750,
     countryCode: wine.countryCode,
-    region: wine.region,
-    appellation: wine.appellation,
+    region: wine.region ?? '',
+    appellation: wine.appellation ?? '',
     grapes: wine.grapes,
     foods: wine.foods,
     attributes: wine.attributes,
     vineyards: wine.vineyards,
     sources: wine.boughtAt,
-    sourceNote: wine.sourceNote,
-    note: wine.note,
+    sourceNote: wine.sourceNote ?? '',
+    note: wine.note ?? '',
   };
 }
 
