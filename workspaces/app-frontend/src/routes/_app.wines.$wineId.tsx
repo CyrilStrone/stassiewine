@@ -11,6 +11,7 @@ import {
   Group,
   Image,
   Loader,
+  Modal,
   Paper,
   Select,
   SimpleGrid,
@@ -20,6 +21,7 @@ import {
   ThemeIcon,
   Title,
 } from '@mantine/core';
+import { useMediaQuery } from '@mantine/hooks';
 import { modals } from '@mantine/modals';
 import { type Currency, PHOTO_KIND_LABELS, PHOTO_KINDS, type PhotoKind } from '@stassiewine/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -71,6 +73,7 @@ function WineDetailPage() {
   const shelves = shelvesQuery.data ?? [];
 
   const [editOpened, setEditOpened] = useState(false);
+  const isMobile = useMediaQuery('(max-width: 48em)');
   const [vintageModal, setVintageModal] = useState<{ opened: boolean; vintage: Vintage | null }>({
     opened: false,
     vintage: null,
@@ -251,15 +254,19 @@ function WineDetailPage() {
         title={wine.name}
         back={{ to: '/wines', label: t('common.back') }}
         actions={[
-          {
-            key: 'edit',
-            primary: true,
-            node: (
-              <Button variant='light' leftSection={<Pencil size={16} />} onClick={() => setEditOpened(true)}>
-                {t('common.edit')}
-              </Button>
-            ),
-          },
+          ...(editOpened
+            ? []
+            : [
+                {
+                  key: 'edit',
+                  primary: true,
+                  node: (
+                    <Button variant='light' leftSection={<Pencil size={16} />} onClick={() => setEditOpened(true)}>
+                      {t('common.edit')}
+                    </Button>
+                  ),
+                },
+              ]),
           {
             key: 'ai',
             node: (
@@ -616,44 +623,41 @@ function WineDetailPage() {
         ))
       )}
 
-      {editOpened && (
-        <Paper withBorder p={{ base: 'md', sm: 'lg' }} radius='md'>
-          <Stack>
-            <Group justify='space-between' align='center'>
-              <Title order={4}>{t('wineForm.editTitle')}</Title>
-              <Button variant='subtle' onClick={() => setEditOpened(false)}>
-                {t('common.cancel')}
-              </Button>
-            </Group>
-            <WineForm
-              mode='edit'
-              initial={{
-                name: wine.name,
-                type: wine.type,
-                sweetness: wine.sweetness,
-                volumeMl: wine.volumeMl,
-                countryCode: wine.countryCode,
-                region: wine.regionName,
-                appellation: wine.appellationName,
-                grapes: wine.grapes,
-                foods: wine.foods,
-                attributes: wine.attributes,
-                sources: wine.sources,
-                vineyards: wine.vineyards,
-                sourceNote: wine.sourceNote,
-                note: wine.note,
-              }}
-              existingPhotos={wine.photos}
-              onDeleteExistingPhoto={(photoId) => deletePhoto.mutate(photoId)}
-              submitting={updateWine.isPending}
-              onSubmit={async (input, _vintage, extras) => {
-                await updateWine.mutateAsync({ input, extras });
-              }}
-              onCancel={() => setEditOpened(false)}
-            />
-          </Stack>
-        </Paper>
-      )}
+      <Modal
+        opened={editOpened}
+        onClose={() => setEditOpened(false)}
+        title={t('wineForm.editTitle')}
+        size='xl'
+        fullScreen={Boolean(isMobile)}
+        closeOnClickOutside={false}
+      >
+        <WineForm
+          mode='edit'
+          initial={{
+            name: wine.name,
+            type: wine.type,
+            sweetness: wine.sweetness,
+            volumeMl: wine.volumeMl,
+            countryCode: wine.countryCode,
+            region: wine.regionName,
+            appellation: wine.appellationName,
+            grapes: wine.grapes,
+            foods: wine.foods,
+            attributes: wine.attributes,
+            sources: wine.sources,
+            vineyards: wine.vineyards,
+            sourceNote: wine.sourceNote,
+            note: wine.note,
+          }}
+          existingPhotos={wine.photos}
+          onDeleteExistingPhoto={(photoId) => deletePhoto.mutate(photoId)}
+          submitting={updateWine.isPending}
+          onSubmit={async (input, _vintage, extras) => {
+            await updateWine.mutateAsync({ input, extras });
+          }}
+          onCancel={() => setEditOpened(false)}
+        />
+      </Modal>
 
       <VintageModal
         opened={vintageModal.opened}
