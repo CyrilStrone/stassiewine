@@ -1,9 +1,9 @@
-import { Select, type SelectProps } from '@mantine/core';
 import { useMemo } from 'react';
 import { COUNTRY_OPTIONS } from '../lib/countries';
 import { useI18n } from '../lib/i18n';
+import { AdaptiveSelect, type AdaptiveSelectProps } from './AdaptiveSelect';
 
-interface CountrySelectProps extends Omit<SelectProps, 'data'> {
+interface CountrySelectProps extends Omit<AdaptiveSelectProps, 'data'> {
   value: string | null;
   onChange: (value: string | null) => void;
 }
@@ -19,7 +19,7 @@ export function CountrySelect({ value, onChange, ...props }: CountrySelectProps)
     [locale],
   );
   return (
-    <Select
+    <AdaptiveSelect
       data={data}
       value={value}
       onChange={(next) => onChange(next || null)}

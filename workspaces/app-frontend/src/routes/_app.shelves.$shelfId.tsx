@@ -8,7 +8,6 @@ import {
   Modal,
   Paper,
   SegmentedControl,
-  Select,
   Stack,
   Table,
   TagsInput,
@@ -20,6 +19,7 @@ import { modals } from '@mantine/modals';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
+import { AdaptiveSelect } from '../components/AdaptiveSelect';
 import { EditBottleModal, MoveBottleModal, OpenBottleModal } from '../components/BottleDialogs';
 import { PageHeader } from '../components/PageHeader';
 import { ShelfFormModal } from '../components/ShelfFormModal';
@@ -658,7 +658,7 @@ function AddBottleToCellModal({ opened, shelfId, cell, onClose, onDone }: AddBot
                 <Text size='xs' c='dimmed'>
                   {t('shelves.modeExistingHint', { count: availableBottles.length })}
                 </Text>
-                <Select
+                <AdaptiveSelect
                   label={t('shelves.pickBottle')}
                   searchable
                   data={availableBottles.map((bottle) => ({
@@ -674,7 +674,7 @@ function AddBottleToCellModal({ opened, shelfId, cell, onClose, onDone }: AddBot
         )}
         {mode === 'new' && (
           <>
-            <Select
+            <AdaptiveSelect
               label={t('shelves.chooseVintage')}
               searchable
               data={(wines.data ?? []).map((wine) => ({
@@ -690,7 +690,7 @@ function AddBottleToCellModal({ opened, shelfId, cell, onClose, onDone }: AddBot
             )}
             {vintages.length > 0 && (
               <>
-                <Select
+                <AdaptiveSelect
                   label={t('wineDetail.chooseVintage')}
                   data={vintages.map((vintage) => ({
                     value: vintage.id,

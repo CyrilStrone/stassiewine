@@ -173,6 +173,7 @@ stassiewine/
 
 - `WineForm` — пошаговый (`Stepper`) мастер: основное → происхождение → винтаж (только создание) → заметки. Справочники подставляются в `Autocomplete`/`TagsInput`; новые значения создаются на сервере при сохранении.
 - `VintageModal`, `AddBottleModal` (одна/несколько бутылок), `MoveBottleModal`, `OpenBottleModal`, `ShelfFormModal`.
+- Селекты в модалках и формах на мобилке — через `AdaptiveSelect`: на экранах ≤48em рендерится `NativeSelect` (системный picker, без прыжков layout и перекрытия полей), на десктопе — `Select` Mantine с поиском.
 - Подтверждения — `@mantine/modals` (`modals.openConfirmModal`), уведомления — `@mantine/notifications`.
 
 ## 8. Ограничения и осознанные компромиссы

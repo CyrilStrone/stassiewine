@@ -4,7 +4,6 @@ import {
   Group,
   Modal,
   SegmentedControl,
-  Select,
   SimpleGrid,
   Stack,
   TagsInput,
@@ -18,8 +17,8 @@ import { useEffect, useState } from 'react';
 import { get, patch, post } from '../lib/api';
 import { useI18n } from '../lib/i18n';
 import type { DictionaryItem, ShelfListItem, WineDetail } from '../lib/types';
-
 import { showError, showSuccess } from '../lib/ui';
+import { AdaptiveSelect } from './AdaptiveSelect';
 import { NumberField } from './NumberField';
 
 function useSourceDictionary(enabled: boolean): string[] {
@@ -195,7 +194,7 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
             {mode === 'single' ? (
               <Stack gap='sm'>
                 <SimpleGrid cols={{ base: 1, xs: 2 }} spacing='sm'>
-                  <Select
+                  <AdaptiveSelect
                     label={t('wineDetail.chooseVintage')}
                     data={vintageOptions}
                     allowDeselect={false}
@@ -210,7 +209,7 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
                     onChange={(value) => singleForm.setFieldValue('purchasePrice', value ?? '')}
                   />
                 </SimpleGrid>
-                <Select
+                <AdaptiveSelect
                   label={t('wineDetail.selectShelf')}
                   data={shelfOptions}
                   clearable
@@ -261,7 +260,7 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
             ) : (
               <Stack gap='sm'>
                 <SimpleGrid cols={{ base: 1, xs: 2 }} spacing='sm'>
-                  <Select
+                  <AdaptiveSelect
                     label={t('wineDetail.chooseVintage')}
                     data={vintageOptions}
                     allowDeselect={false}
@@ -284,7 +283,7 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
                   value={bulkForm.values.purchasePrice}
                   onChange={(value) => bulkForm.setFieldValue('purchasePrice', value ?? '')}
                 />
-                <Select
+                <AdaptiveSelect
                   label={t('wineDetail.selectShelf')}
                   data={shelfOptions}
                   clearable
@@ -402,7 +401,7 @@ export function MoveBottleModal({ opened: modalOpened, bottle, shelves, onClose,
           </Text>
         )}
         {formError && <Alert color='red'>{formError}</Alert>}
-        <Select
+        <AdaptiveSelect
           label={t('shelves.selectShelf')}
           data={shelves.map((shelf) => ({
             value: shelf.id,

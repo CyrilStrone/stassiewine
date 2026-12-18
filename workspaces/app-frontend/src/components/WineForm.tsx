@@ -9,7 +9,6 @@ import {
   Group,
   Image,
   Progress,
-  Select,
   SimpleGrid,
   Stack,
   Stepper,
@@ -37,6 +36,7 @@ import { get } from '../lib/api';
 import { sweetnessLabel, wineTypeLabel } from '../lib/format';
 import { useI18n } from '../lib/i18n';
 import type { DictionaryItem, Photo } from '../lib/types';
+import { AdaptiveSelect } from './AdaptiveSelect';
 import { CountrySelect } from './CountrySelect';
 import { NumberField } from './NumberField';
 import { ImagePlus, Trash2 } from './ui/icon';
@@ -297,14 +297,14 @@ export function WineForm({
         <Stack>
           <TextInput label={t('wineForm.name')} required withAsterisk {...form.getInputProps('name')} />
           <SimpleGrid cols={{ base: 1, xs: 2 }} spacing='sm'>
-            <Select
+            <AdaptiveSelect
               label={t('wineForm.type')}
               data={WINE_TYPES.map((type) => ({ value: type, label: wineTypeLabel(type, locale) }))}
               value={form.values.type}
               onChange={(value) => form.setFieldValue('type', (value ?? 'red') as WineType)}
               allowDeselect={false}
             />
-            <Select
+            <AdaptiveSelect
               label={t('wineForm.sweetness')}
               data={SWEETNESS_LEVELS.map((sweetness) => ({
                 value: sweetness,
@@ -504,7 +504,7 @@ export function WineForm({
             </SimpleGrid>
           )}
           <SimpleGrid cols={{ base: 1, xs: 2 }} spacing='xs'>
-            <Select
+            <AdaptiveSelect
               label={t('wineDetail.photoKind')}
               data={WINE_PHOTO_KINDS.map((kind) => ({ value: kind, label: PHOTO_KIND_LABELS[kind] }))}
               value={photoKind}

@@ -7,7 +7,6 @@ import {
   Modal,
   Paper,
   PasswordInput,
-  Select,
   SimpleGrid,
   Stack,
   Table,
@@ -17,6 +16,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { type FormEvent, useState } from 'react';
+import { AdaptiveSelect } from '../components/AdaptiveSelect';
 import { InfoTile } from '../components/InfoTile';
 import { PageHeader } from '../components/PageHeader';
 import { KeyRound, Plus, UserCheck, UserX } from '../components/ui/icon';
@@ -151,7 +151,7 @@ function AdminUsersPage() {
                       <InfoTile
                         label={t('settings.role')}
                         value={
-                          <Select
+                          <AdaptiveSelect
                             size='xs'
                             data={roleOptions}
                             value={user.role}
@@ -225,7 +225,7 @@ function AdminUsersPage() {
                         </Stack>
                       </Table.Td>
                       <Table.Td>
-                        <Select
+                        <AdaptiveSelect
                           size='xs'
                           w={160}
                           data={roleOptions}
@@ -294,7 +294,7 @@ function AdminUsersPage() {
               value={createForm.password}
               onChange={(event) => setCreateForm({ ...createForm, password: event.currentTarget.value })}
             />
-            <Select
+            <AdaptiveSelect
               label={t('settings.role')}
               data={roleOptions}
               value={createForm.role}
