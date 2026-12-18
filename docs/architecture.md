@@ -168,6 +168,7 @@ stassiewine/
 - **Тексты интерфейса:** только в `src/locales/en.json` и `src/locales/ru.json` (плоские ключи); `src/lib/messages.ts` — типизированный импорт этих JSON. Заголовки, подписи, ошибки и подсказки не пишутся inline-объектами `{ ru, en }` в компонентах; подписи типов/сладости/статусов в `format.ts` берутся из тех же JSON по ключам `wine.type.*`, `wine.sweetness.*`, `bottle.status.*`.
 - **Паритет переводов:** `pnpm locales:check` (`scripts/check-locales.mjs`) — эталон `en.json`; в `ru.json` должен быть тот же набор ключей и непустые строковые значения. Новый текст добавляется сразу в оба файла.
 - **Кэширование статики:** `index.html`, `manifest.webmanifest`, `favicon.ico` и `/assets/icons/*` отдаются с `Cache-Control: no-cache`, хешированные `/assets/*` — `public, max-age=31536000, immutable`. Отсутствующий `/assets/*` возвращает `404` (не SPA `index.html`). Если старый таб после деплоя пытается загрузить удалённый чанк, модуль `src/lib/chunkReload.ts` ловит `vite:preloadError`/ошибку динамического импорта и один раз перезагружает страницу (с защитой от цикла), а fallback ошибки показывает понятное сообщение «Вышла новая версия сайта» с кнопкой обновления.
+- **Переходы между страницами:** пункты меню заранее подгружают чанки маршрутов (`preload='render'`), а при ожидании любого lazy-маршрута сразу показывается `RoutePending` (loader), а не старый экран (`defaultPendingMs: 0`, `defaultPendingMinMs: 0`).
 
 ### Формы
 

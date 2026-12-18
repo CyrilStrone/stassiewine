@@ -176,6 +176,7 @@ export function AppLayout({ user, children }: { user: User; children: ReactNode 
                 key={item.to}
                 component={LinkComponent}
                 to={item.to}
+                preload='render'
                 active={isActive(item)}
                 label={t(item.label)}
                 leftSection={<Icon size={18} />}
