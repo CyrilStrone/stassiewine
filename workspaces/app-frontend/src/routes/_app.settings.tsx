@@ -410,7 +410,6 @@ function SettingsPage() {
             />
             <AdaptiveSelect
               label={t('settings.themePreset')}
-              description={t('settings.themePresetHint')}
               data={THEME_PRESETS.map((preset) => ({
                 value: preset,
                 label: t(`settings.themePreset.${preset}` as any),
@@ -420,6 +419,9 @@ function SettingsPage() {
               allowDeselect={false}
             />
           </SimpleGrid>
+          <Text size='xs' c='dimmed'>
+            {t('settings.themePresetHint')}
+          </Text>
           <AdaptiveSelect
             label={t('settings.primaryColor')}
             data={colorOptions}
