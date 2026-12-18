@@ -486,8 +486,7 @@ export function EditBottleModal({ opened: modalOpened, bottle, onClose, onDone }
     mode: 'controlled',
     initialValues: {
       purchasePrice: '' as number | '',
-      drinkUntil: null as string | null,
-      openedDrinkBy: null as string | null,
+      deadline: null as string | null,
       sources: [] as string[],
       sourceNote: '',
     },
@@ -497,8 +496,10 @@ export function EditBottleModal({ opened: modalOpened, bottle, onClose, onDone }
     if (!modalOpened || !bottle) return;
     form.setValues({
       purchasePrice: bottle.purchasePrice ?? '',
-      drinkUntil: bottle.drinkUntil ?? bottle.effectiveDrinkUntil ?? null,
-      openedDrinkBy: bottle.openedDrinkBy ?? null,
+      deadline:
+        bottle.status === 'opened'
+          ? (bottle.openedDrinkBy ?? bottle.effectiveDrinkUntil ?? null)
+          : (bottle.drinkUntil ?? bottle.effectiveDrinkUntil ?? null),
       sources: bottle.sources ?? [],
       sourceNote: bottle.sourceNote ?? '',
     });
@@ -539,29 +540,21 @@ export function EditBottleModal({ opened: modalOpened, bottle, onClose, onDone }
             value={form.values.purchasePrice}
             onChange={(value) => form.setFieldValue('purchasePrice', value ?? '')}
           />
-          {bottle?.status === 'opened' && (
-            <DateInput
-              label={t('wineDetail.openedDrinkBy')}
-              description={t('wineDetail.openedDrinkByHint')}
-              valueFormat='YYYY-MM-DD'
-              clearable
-              value={form.values.openedDrinkBy}
-              onChange={(value) => form.setFieldValue('openedDrinkBy', value || null)}
-            />
-          )}
           <DateInput
             label={t('wineForm.drinkUntil')}
             description={
-              bottle && bottle.drinkUntil == null && bottle.effectiveDrinkUntil
-                ? t('wineDetail.drinkUntilInheritedHint', {
-                    date: formatDate(bottle.effectiveDrinkUntil, locale),
-                  })
-                : t('wineDetail.drinkUntilOverrideHint')
+              bottle?.status === 'opened'
+                ? t('wineDetail.openedDrinkByHint')
+                : bottle && bottle.drinkUntil == null && bottle.effectiveDrinkUntil
+                  ? t('wineDetail.drinkUntilInheritedHint', {
+                      date: formatDate(bottle.effectiveDrinkUntil, locale),
+                    })
+                  : t('wineDetail.drinkUntilOverrideHint')
             }
             valueFormat='YYYY-MM-DD'
             clearable
-            value={form.values.drinkUntil}
-            onChange={(value) => form.setFieldValue('drinkUntil', value || null)}
+            value={form.values.deadline}
+            onChange={(value) => form.setFieldValue('deadline', value || null)}
           />
         </SimpleGrid>
         <TagsInput
@@ -579,17 +572,29 @@ export function EditBottleModal({ opened: modalOpened, bottle, onClose, onDone }
             loading={save.isPending}
             disabled={!form.isDirty()}
             onClick={() => {
-              const selectedDrinkUntil = form.values.drinkUntil || null;
-              const inheritedDrinkUntil = bottle?.drinkUntil == null ? (bottle?.effectiveDrinkUntil ?? null) : null;
-              // Если пользователь не менял унаследованную дату винтажа, не создаём лишнее переопределение.
-              const drinkUntil =
-                bottle?.drinkUntil == null && selectedDrinkUntil != null && selectedDrinkUntil === inheritedDrinkUntil
-                  ? null
-                  : selectedDrinkUntil;
+              const selectedDeadline = form.values.deadline || null;
+              let drinkUntil: string | null;
+              let openedDrinkBy: string | null | undefined;
+              if (bottle?.status === 'opened') {
+                // Для открытой бутылки единственное поле «Выпить до» редактирует срок «допить до».
+                const inheritedDeadline = bottle.openedDrinkBy == null ? (bottle.effectiveDrinkUntil ?? null) : null;
+                openedDrinkBy =
+                  bottle.openedDrinkBy == null && selectedDeadline != null && selectedDeadline === inheritedDeadline
+                    ? null
+                    : selectedDeadline;
+                drinkUntil = bottle.drinkUntil ?? null;
+              } else {
+                const inheritedDrinkUntil = bottle?.drinkUntil == null ? (bottle?.effectiveDrinkUntil ?? null) : null;
+                // Если пользователь не менял унаследованную дату винтажа, не создаём лишнее переопределение.
+                drinkUntil =
+                  bottle?.drinkUntil == null && selectedDeadline != null && selectedDeadline === inheritedDrinkUntil
+                    ? null
+                    : selectedDeadline;
+              }
               save.mutate({
                 purchasePrice: form.values.purchasePrice === '' ? null : Number(form.values.purchasePrice),
                 drinkUntil,
-                openedDrinkBy: bottle?.status === 'opened' ? form.values.openedDrinkBy || null : undefined,
+                openedDrinkBy,
                 sources: form.values.sources,
                 sourceNote: form.values.sourceNote.trim() || null,
               });

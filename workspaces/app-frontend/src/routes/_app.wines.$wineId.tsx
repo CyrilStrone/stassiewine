@@ -913,14 +913,13 @@ function VintageCard(props: VintageCardProps) {
                     />
                     <InfoTile
                       label={t('wineDetail.effectiveDrinkUntil')}
-                      value={bottle.effectiveDrinkUntil ? formatDate(bottle.effectiveDrinkUntil, locale) : '—'}
+                      value={formatDate(
+                        bottle.status === 'opened' && bottle.openedDrinkBy
+                          ? bottle.openedDrinkBy
+                          : bottle.effectiveDrinkUntil,
+                        locale,
+                      )}
                     />
-                    {bottle.status === 'opened' && bottle.openedDrinkBy && (
-                      <InfoTile
-                        label={t('wineDetail.openedDrinkBy')}
-                        value={formatDate(bottle.openedDrinkBy, locale)}
-                      />
-                    )}
                   </SimpleGrid>
                   {bottle.openReason && (
                     <Text size='xs' c='dimmed'>

@@ -79,8 +79,8 @@ export async function collectReminderItems(
       wineName: row.wine_name,
       year: row.year,
       detail: english
-        ? `Opened bottle, finish by ${row.due_date}${row.open_reason ? ` — ${row.open_reason}` : ''}`
-        : `Открытая бутылка, допить до ${row.due_date}${row.open_reason ? ` — ${row.open_reason}` : ''}`,
+        ? `Opened bottle — drink by ${row.due_date}${row.open_reason ? ` — ${row.open_reason}` : ''}`
+        : `Открытая бутылка — выпить до ${row.due_date}${row.open_reason ? ` — ${row.open_reason}` : ''}`,
     })),
   ];
 }
