@@ -68,7 +68,7 @@ interface VintageFormValues {
   comment: string;
   tastingNotes: string;
   bottleCount: number | '';
-  purchaseSource: string;
+  purchaseSources: string[];
   purchaseNote: string;
 }
 
@@ -82,7 +82,7 @@ const EMPTY_VINTAGE_FORM: VintageFormValues = {
   comment: '',
   tastingNotes: '',
   bottleCount: '',
-  purchaseSource: '',
+  purchaseSources: [],
   purchaseNote: '',
 };
 
@@ -91,7 +91,7 @@ export interface WineFormExtras {
   photoKind: PhotoKind;
   bottleCount: number;
   purchasePrice: number | null;
-  purchaseSource: string | null;
+  purchaseSources: string[];
   purchaseNote: string | null;
 }
 
@@ -104,7 +104,7 @@ export interface InitialVintageFormValues {
   rating?: number;
   comment?: string;
   tastingNotes?: string;
-  purchaseSource?: string;
+  purchaseSources?: string[];
   purchaseNote?: string;
 }
 
@@ -171,7 +171,7 @@ export function WineForm({
       comment: initialVintage?.comment ?? '',
       tastingNotes: initialVintage?.tastingNotes ?? '',
       bottleCount: initialVintage?.year ? 1 : '',
-      purchaseSource: initialVintage?.purchaseSource ?? '',
+      purchaseSources: initialVintage?.purchaseSources ?? [],
       purchaseNote: initialVintage?.purchaseNote ?? '',
     },
   });
@@ -200,7 +200,7 @@ export function WineForm({
     v.rating !== '' ||
     v.comment.trim() !== '' ||
     v.tastingNotes.trim() !== '' ||
-    v.purchaseSource.trim() !== '' ||
+    v.purchaseSources.length > 0 ||
     v.purchaseNote.trim() !== '';
 
   const validateVintage = (): boolean => {
@@ -209,7 +209,7 @@ export function WineForm({
       setStepError(t('wineForm.vintageYearRequired'));
       return false;
     }
-    const hasPurchaseDetails = v.price !== '' || v.purchaseSource.trim() !== '' || v.purchaseNote.trim() !== '';
+    const hasPurchaseDetails = v.price !== '' || v.purchaseSources.length > 0 || v.purchaseNote.trim() !== '';
     if (hasPurchaseDetails && (v.bottleCount === '' || Number(v.bottleCount) <= 0)) {
       setStepError(t('wineForm.priceRequiresBottles'));
       return false;
@@ -247,7 +247,7 @@ export function WineForm({
     let vintage: VintageInput | null = null;
     let bottleCount = 0;
     let purchasePrice: number | null = null;
-    let purchaseSource: string | null = null;
+    let purchaseSources: string[] = [];
     let purchaseNote: string | null = null;
     if (mode === 'create') {
       const v = vintageForm.values;
@@ -265,7 +265,7 @@ export function WineForm({
         };
         bottleCount = v.bottleCount === '' ? 0 : Math.min(500, Math.max(0, Math.floor(Number(v.bottleCount))));
         purchasePrice = v.price === '' ? null : Number(v.price);
-        purchaseSource = v.purchaseSource.trim() || null;
+        purchaseSources = v.purchaseSources;
         purchaseNote = v.purchaseNote.trim() || null;
       }
     }
@@ -283,7 +283,7 @@ export function WineForm({
       photoKind,
       bottleCount,
       purchasePrice,
-      purchaseSource,
+      purchaseSources,
       purchaseNote,
     });
   };
@@ -418,19 +418,18 @@ export function WineForm({
               onChange={(value) => vintageForm.setFieldValue('price', value ?? '')}
             />
           </SimpleGrid>
-          <SimpleGrid cols={{ base: 1, sm: 2 }} spacing='sm'>
-            <Autocomplete
-              label={t('bottleDialog.source')}
-              data={namesFor('source')}
-              value={v.purchaseSource}
-              onChange={(value) => vintageForm.setFieldValue('purchaseSource', value)}
-            />
-            <TextInput
-              label={t('bottleDialog.sourceNote')}
-              value={v.purchaseNote}
-              onChange={(event) => vintageForm.setFieldValue('purchaseNote', event.currentTarget.value)}
-            />
-          </SimpleGrid>
+          <TagsInput
+            label={t('bottleDialog.source')}
+            description={t('wineForm.tagsHint')}
+            data={namesFor('source')}
+            {...vintageForm.getInputProps('purchaseSources')}
+          />
+          <Textarea
+            label={t('bottleDialog.sourceNote')}
+            autosize
+            minRows={2}
+            {...vintageForm.getInputProps('purchaseNote')}
+          />
           <SimpleGrid cols={{ base: 1, sm: 2 }} spacing='sm'>
             <DateInput
               label={t('wineForm.drinkUntil')}

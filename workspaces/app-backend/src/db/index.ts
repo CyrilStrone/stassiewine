@@ -205,6 +205,30 @@ ALTER TABLE bottles ADD COLUMN source TEXT;
 ALTER TABLE bottles ADD COLUMN source_note TEXT;
 `,
   },
+  {
+    id: '003_bottle_sources_dictionary',
+    sql: `
+CREATE TABLE IF NOT EXISTS bottle_dictionary_links (
+  bottle_id TEXT NOT NULL REFERENCES bottles(id) ON DELETE CASCADE,
+  dictionary_id TEXT NOT NULL REFERENCES dictionaries(id) ON DELETE CASCADE,
+  PRIMARY KEY (bottle_id, dictionary_id)
+);
+CREATE INDEX IF NOT EXISTS bottle_links_dict_idx ON bottle_dictionary_links(dictionary_id);
+INSERT OR IGNORE INTO dictionaries (id, user_id, kind, name, name_norm, created_at, updated_at)
+SELECT lower(hex(randomblob(16))), b.user_id, 'source', trim(b.source), lower(trim(b.source)), datetime('now'), datetime('now')
+FROM bottles b
+WHERE b.source IS NOT NULL AND trim(b.source) != ''
+  AND NOT EXISTS (
+    SELECT 1 FROM dictionaries d
+    WHERE d.user_id = b.user_id AND d.kind = 'source' AND d.name_norm = lower(trim(b.source))
+  );
+INSERT OR IGNORE INTO bottle_dictionary_links (bottle_id, dictionary_id)
+SELECT b.id, d.id
+FROM bottles b
+JOIN dictionaries d ON d.user_id = b.user_id AND d.kind = 'source' AND d.name_norm = lower(trim(b.source))
+WHERE b.source IS NOT NULL AND trim(b.source) != '';
+`,
+  },
 ];
 
 export function openDatabase(databasePath: string): Db {

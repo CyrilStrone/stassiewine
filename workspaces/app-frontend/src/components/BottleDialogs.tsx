@@ -7,20 +7,30 @@ import {
   Select,
   SimpleGrid,
   Stack,
+  TagsInput,
   Text,
   Textarea,
-  TextInput,
 } from '@mantine/core';
 import { DateInput } from '@mantine/dates';
 import { useForm } from '@mantine/form';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { patch, post } from '../lib/api';
+import { get, patch, post } from '../lib/api';
 import { useI18n } from '../lib/i18n';
-import type { ShelfListItem, WineDetail } from '../lib/types';
+import type { DictionaryItem, ShelfListItem, WineDetail } from '../lib/types';
 
 import { showError, showSuccess } from '../lib/ui';
 import { NumberField } from './NumberField';
+
+function useSourceDictionary(enabled: boolean): string[] {
+  const dictionaries = useQuery({
+    queryKey: ['dictionaries'],
+    queryFn: () => get<{ items: DictionaryItem[] }>('/api/dictionaries').then((result) => result.items),
+    enabled,
+    staleTime: 60_000,
+  });
+  return (dictionaries.data ?? []).filter((item) => item.kind === 'source').map((item) => item.name);
+}
 
 interface AddProps {
   opened: boolean;
@@ -33,6 +43,7 @@ interface AddProps {
 
 export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVintageId, onClose, onDone }: AddProps) {
   const { t } = useI18n();
+  const sourceOptions = useSourceDictionary(modalOpened);
   const [mode, setMode] = useState<'single' | 'bulk'>('single');
   const [formError, setFormError] = useState<string | null>(null);
   const singleForm = useForm({
@@ -42,7 +53,7 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
       row: '' as number | '',
       col: '' as number | '',
       purchasePrice: '' as number | '',
-      source: '',
+      sources: [] as string[],
       sourceNote: '',
     },
   });
@@ -52,7 +63,7 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
       count: 1 as number | '',
       shelfId: null as string | null,
       purchasePrice: '' as number | '',
-      source: '',
+      sources: [] as string[],
       sourceNote: '',
     },
   });
@@ -68,7 +79,7 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
       row: '',
       col: '',
       purchasePrice: '',
-      source: '',
+      sources: [],
       sourceNote: '',
     });
     bulkForm.setValues({
@@ -76,7 +87,7 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
       count: 1,
       shelfId: null,
       purchasePrice: '',
-      source: '',
+      sources: [],
       sourceNote: '',
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -129,7 +140,7 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
         colIndex: singleHasGrid && !colEmpty ? Number(values.col) - 1 : null,
         purchasePrice: values.purchasePrice === '' ? null : Number(values.purchasePrice),
         drinkUntil: null,
-        source: values.source.trim() || null,
+        sources: values.sources,
         sourceNote: values.sourceNote.trim() || null,
       });
     } else {
@@ -141,7 +152,7 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
         shelfId: values.shelfId,
         purchasePrice: values.purchasePrice === '' ? null : Number(values.purchasePrice),
         drinkUntil: null,
-        source: values.source.trim() || null,
+        sources: values.sources,
         sourceNote: values.sourceNote.trim() || null,
       });
     }
@@ -220,18 +231,18 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
                     />
                   </SimpleGrid>
                 )}
-                <SimpleGrid cols={{ base: 1, xs: 2 }} spacing='sm'>
-                  <TextInput
-                    label={t('bottleDialog.source')}
-                    value={singleForm.values.source}
-                    onChange={(event) => singleForm.setFieldValue('source', event.currentTarget.value)}
-                  />
-                  <TextInput
-                    label={t('bottleDialog.sourceNote')}
-                    value={singleForm.values.sourceNote}
-                    onChange={(event) => singleForm.setFieldValue('sourceNote', event.currentTarget.value)}
-                  />
-                </SimpleGrid>
+                <TagsInput
+                  label={t('bottleDialog.source')}
+                  description={t('wineForm.tagsHint')}
+                  data={sourceOptions}
+                  {...singleForm.getInputProps('sources')}
+                />
+                <Textarea
+                  label={t('bottleDialog.sourceNote')}
+                  autosize
+                  minRows={2}
+                  {...singleForm.getInputProps('sourceNote')}
+                />
                 <Text size='xs' c='dimmed'>
                   {t('wineDetail.addBottleHint')}
                 </Text>
@@ -270,18 +281,18 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
                   value={bulkForm.values.shelfId}
                   onChange={(value) => bulkForm.setFieldValue('shelfId', value || null)}
                 />
-                <SimpleGrid cols={{ base: 1, xs: 2 }} spacing='sm'>
-                  <TextInput
-                    label={t('bottleDialog.source')}
-                    value={bulkForm.values.source}
-                    onChange={(event) => bulkForm.setFieldValue('source', event.currentTarget.value)}
-                  />
-                  <TextInput
-                    label={t('bottleDialog.sourceNote')}
-                    value={bulkForm.values.sourceNote}
-                    onChange={(event) => bulkForm.setFieldValue('sourceNote', event.currentTarget.value)}
-                  />
-                </SimpleGrid>
+                <TagsInput
+                  label={t('bottleDialog.source')}
+                  description={t('wineForm.tagsHint')}
+                  data={sourceOptions}
+                  {...bulkForm.getInputProps('sources')}
+                />
+                <Textarea
+                  label={t('bottleDialog.sourceNote')}
+                  autosize
+                  minRows={2}
+                  {...bulkForm.getInputProps('sourceNote')}
+                />
                 <Text size='xs' c='dimmed'>
                   {t('bottleDialog.bulkHint')}
                 </Text>
@@ -435,7 +446,7 @@ export interface EditableBottle {
   year?: number;
   purchasePrice: number | null;
   drinkUntil: string | null;
-  source?: string | null;
+  sources?: string[];
   sourceNote?: string | null;
 }
 
@@ -448,11 +459,12 @@ interface EditProps {
 
 export function EditBottleModal({ opened: modalOpened, bottle, onClose, onDone }: EditProps) {
   const { t } = useI18n();
+  const sourceOptions = useSourceDictionary(modalOpened);
   const form = useForm({
     initialValues: {
       purchasePrice: '' as number | '',
       drinkUntil: null as string | null,
-      source: '',
+      sources: [] as string[],
       sourceNote: '',
     },
   });
@@ -462,7 +474,7 @@ export function EditBottleModal({ opened: modalOpened, bottle, onClose, onDone }
     form.setValues({
       purchasePrice: bottle.purchasePrice ?? '',
       drinkUntil: bottle.drinkUntil,
-      source: bottle.source ?? '',
+      sources: bottle.sources ?? [],
       sourceNote: bottle.sourceNote ?? '',
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -472,7 +484,7 @@ export function EditBottleModal({ opened: modalOpened, bottle, onClose, onDone }
     mutationFn: (payload: {
       purchasePrice: number | null;
       drinkUntil: string | null;
-      source: string | null;
+      sources: string[];
       sourceNote: string | null;
     }) => patch(`/api/bottles/${bottle?.id}`, payload),
     onSuccess: () => {
@@ -509,16 +521,13 @@ export function EditBottleModal({ opened: modalOpened, bottle, onClose, onDone }
             onChange={(value) => form.setFieldValue('drinkUntil', value || null)}
           />
         </SimpleGrid>
-        <TextInput
+        <TagsInput
           label={t('bottleDialog.source')}
-          value={form.values.source}
-          onChange={(event) => form.setFieldValue('source', event.currentTarget.value)}
+          description={t('wineForm.tagsHint')}
+          data={sourceOptions}
+          {...form.getInputProps('sources')}
         />
-        <TextInput
-          label={t('bottleDialog.sourceNote')}
-          value={form.values.sourceNote}
-          onChange={(event) => form.setFieldValue('sourceNote', event.currentTarget.value)}
-        />
+        <Textarea label={t('bottleDialog.sourceNote')} autosize minRows={2} {...form.getInputProps('sourceNote')} />
         <Group justify='flex-end'>
           <Button variant='default' onClick={onClose}>
             {t('common.cancel')}
@@ -529,7 +538,7 @@ export function EditBottleModal({ opened: modalOpened, bottle, onClose, onDone }
               save.mutate({
                 purchasePrice: form.values.purchasePrice === '' ? null : Number(form.values.purchasePrice),
                 drinkUntil: form.values.drinkUntil || null,
-                source: form.values.source.trim() || null,
+                sources: form.values.sources,
                 sourceNote: form.values.sourceNote.trim() || null,
               })
             }

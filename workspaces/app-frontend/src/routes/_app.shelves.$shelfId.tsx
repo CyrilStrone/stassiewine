@@ -11,8 +11,9 @@ import {
   Select,
   Stack,
   Table,
+  TagsInput,
   Text,
-  TextInput,
+  Textarea,
   Title,
 } from '@mantine/core';
 import { modals } from '@mantine/modals';
@@ -26,7 +27,15 @@ import { ArrowLeft, Pencil, Plus, Trash2 } from '../components/ui/icon';
 import { ApiError, del, get, patch, post } from '../lib/api';
 import { bottleStatusLabel, formatDate, sweetnessLabel, wineTypeLabel } from '../lib/format';
 import { useI18n } from '../lib/i18n';
-import type { Bottle, ShelfBottle, ShelfDetail, ShelfListItem, WineDetail, WineListItem } from '../lib/types';
+import type {
+  Bottle,
+  DictionaryItem,
+  ShelfBottle,
+  ShelfDetail,
+  ShelfListItem,
+  WineDetail,
+  WineListItem,
+} from '../lib/types';
 import { showError, showSuccess } from '../lib/ui';
 
 export const Route = createFileRoute('/_app/shelves/$shelfId')({
@@ -402,13 +411,19 @@ function ShelfDetailPage() {
                 {selectedBottle.openReason ? ` — ${selectedBottle.openReason}` : ''}
               </Alert>
             )}
-            {selectedBottle.source && (
-              <Text size='sm' style={{ overflowWrap: 'anywhere' }}>
-                <Text span c='dimmed' size='xs'>
-                  {t('bottleDialog.source')}:{' '}
+            {selectedBottle.sources.length > 0 && (
+              <Stack gap={4}>
+                <Text c='dimmed' size='xs' fw={600}>
+                  {t('bottleDialog.source')}
                 </Text>
-                {selectedBottle.source}
-              </Text>
+                <Group gap={6} wrap='wrap'>
+                  {selectedBottle.sources.map((source) => (
+                    <Badge key={source} variant='outline' color='grape' tt='none'>
+                      {source}
+                    </Badge>
+                  ))}
+                </Group>
+              </Stack>
             )}
             {selectedBottle.sourceNote && (
               <Text size='xs' c='dimmed' style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
@@ -527,7 +542,7 @@ function AddBottleToCellModal({ opened, shelfId, cell, onClose, onDone }: AddBot
   const [selectedBottleId, setSelectedBottleId] = useState<string | null>(null);
   const [wineId, setWineId] = useState<string | null>(null);
   const [vintageId, setVintageId] = useState<string | null>(null);
-  const [source, setSource] = useState('');
+  const [sources, setSources] = useState<string[]>([]);
   const [sourceNote, setSourceNote] = useState('');
 
   const unplaced = useQuery({
@@ -546,7 +561,7 @@ function AddBottleToCellModal({ opened, shelfId, cell, onClose, onDone }: AddBot
     setSelectedBottleId(null);
     setWineId(null);
     setVintageId(null);
-    setSource('');
+    setSources([]);
     setSourceNote('');
   }, [opened]);
 
@@ -555,6 +570,13 @@ function AddBottleToCellModal({ opened, shelfId, cell, onClose, onDone }: AddBot
     if (availableBottles.length === 0 && mode !== 'new') setMode('new');
   }, [opened, unplaced.isSuccess, availableBottles.length, mode]);
 
+  const dictionaries = useQuery({
+    queryKey: ['dictionaries'],
+    queryFn: () => get<{ items: DictionaryItem[] }>('/api/dictionaries').then((result) => result.items),
+    enabled: opened && mode === 'new',
+    staleTime: 60_000,
+  });
+  const sourceOptions = (dictionaries.data ?? []).filter((item) => item.kind === 'source').map((item) => item.name);
   const wines = useQuery({
     queryKey: ['wines', 'for-cell'],
     queryFn: () => get<{ items: WineListItem[] }>('/api/wines').then((result) => result.items),
@@ -598,7 +620,7 @@ function AddBottleToCellModal({ opened, shelfId, cell, onClose, onDone }: AddBot
         colIndex: cell?.col ?? null,
         purchasePrice: null,
         drinkUntil: null,
-        source: source.trim() || null,
+        sources,
         sourceNote: sourceNote.trim() || null,
       }),
     onSuccess: () => {
@@ -677,13 +699,17 @@ function AddBottleToCellModal({ opened, shelfId, cell, onClose, onDone }: AddBot
                   onChange={setVintageId}
                   allowDeselect={false}
                 />
-                <TextInput
+                <TagsInput
                   label={t('bottleDialog.source')}
-                  value={source}
-                  onChange={(event) => setSource(event.currentTarget.value)}
+                  description={t('wineForm.tagsHint')}
+                  data={sourceOptions}
+                  value={sources}
+                  onChange={setSources}
                 />
-                <TextInput
+                <Textarea
                   label={t('bottleDialog.sourceNote')}
+                  autosize
+                  minRows={2}
                   value={sourceNote}
                   onChange={(event) => setSourceNote(event.currentTarget.value)}
                 />

@@ -26,6 +26,14 @@ export function toNumber(value: unknown): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+/** Разделитель для group_concat в SQLite (unit separator — не встречается в названиях). */
+export const SQL_LIST_SEPARATOR = '\u001f';
+
+export function splitSqlList(value: string | null | undefined): string[] {
+  if (!value) return [];
+  return value.split(SQL_LIST_SEPARATOR).filter((item) => item.length > 0);
+}
+
 export function parseJsonArray<T>(value: unknown, fallback: T[]): T[] {
   if (typeof value !== 'string') return fallback;
   try {

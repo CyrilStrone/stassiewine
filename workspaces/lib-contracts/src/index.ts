@@ -252,13 +252,7 @@ export const bottleInputSchema = z.object({
     .nullish()
     .transform((v) => (v == null ? null : v)),
   drinkUntil: isoDateNullish,
-  source: z
-    .string()
-    .trim()
-    .max(200)
-    .nullish()
-    .transform((v) => (v ? v : null))
-    .optional(),
+  sources: z.array(z.string().trim().min(1).max(200)).max(50).optional(),
   sourceNote: z
     .string()
     .trim()
@@ -272,7 +266,7 @@ export type BottleInput = z.infer<typeof bottleInputSchema>;
 export const bottleUpdateSchema = z.object({
   purchasePrice: bottleInputSchema.shape.purchasePrice,
   drinkUntil: bottleInputSchema.shape.drinkUntil,
-  source: bottleInputSchema.shape.source,
+  sources: bottleInputSchema.shape.sources,
   sourceNote: bottleInputSchema.shape.sourceNote,
 });
 export type BottleUpdate = z.infer<typeof bottleUpdateSchema>;
@@ -283,7 +277,7 @@ export const bulkBottlesSchema = z.object({
   shelfId: nullableText(80),
   purchasePrice: bottleInputSchema.shape.purchasePrice,
   drinkUntil: bottleInputSchema.shape.drinkUntil,
-  source: bottleInputSchema.shape.source,
+  sources: bottleInputSchema.shape.sources,
   sourceNote: bottleInputSchema.shape.sourceNote,
 });
 export type BulkBottlesInput = z.infer<typeof bulkBottlesSchema>;

@@ -78,7 +78,7 @@ function NewWinePage() {
           shelfId: null,
           purchasePrice: extras.purchasePrice,
           drinkUntil: null,
-          source: extras.purchaseSource ?? undefined,
+          sources: extras.purchaseSources,
           sourceNote: extras.purchaseNote ?? undefined,
         });
       }

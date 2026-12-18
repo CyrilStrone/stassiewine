@@ -1,7 +1,7 @@
 import type { ShelfInput } from '@stassiewine/contracts';
 import { type Db, newId, nowIso } from '../db';
 import { conflict, notFound } from '../errors';
-import { parseJsonArray } from './common';
+import { parseJsonArray, splitSqlList } from './common';
 import { recordEvent } from './history';
 import { photoUrl } from './photos';
 
@@ -160,7 +160,10 @@ export function getShelfDetail(db: Db, userId: string, shelfId: string) {
     .prepare(
       `SELECT b.*, v.year, v.rating, w.id AS wine_id, w.name AS wine_name, w.type AS wine_type, w.sweetness AS wine_sweetness,
         (SELECT p.id FROM wine_photos p WHERE p.wine_id = w.id AND p.vintage_id IS NULL
-          ORDER BY CASE p.kind WHEN 'face' THEN 0 WHEN 'front_label' THEN 1 ELSE 2 END, p.created_at LIMIT 1) AS photo_id
+          ORDER BY CASE p.kind WHEN 'face' THEN 0 WHEN 'front_label' THEN 1 ELSE 2 END, p.created_at LIMIT 1) AS photo_id,
+        (SELECT group_concat(d.name, char(31))
+           FROM bottle_dictionary_links l JOIN dictionaries d ON d.id = l.dictionary_id
+          WHERE l.bottle_id = b.id) AS source_names
        FROM bottles b JOIN vintages v ON v.id = b.vintage_id JOIN wines w ON w.id = v.wine_id
        WHERE b.shelf_id = ? AND b.status IN ('closed','opened') AND v.deleted_at IS NULL AND w.deleted_at IS NULL
        ORDER BY (b.row_index IS NULL), b.row_index, b.col_index, b.created_at`,
@@ -182,7 +185,7 @@ export function getShelfDetail(db: Db, userId: string, shelfId: string) {
       colIndex: bottle.col_index,
       purchasePrice: bottle.purchase_price ?? null,
       drinkUntil: bottle.drink_until ?? null,
-      source: bottle.source ?? null,
+      sources: splitSqlList(bottle.source_names),
       sourceNote: bottle.source_note ?? null,
       openedAt: bottle.opened_at,
       openReason: bottle.open_reason,

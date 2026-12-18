@@ -8,7 +8,8 @@ import type {
 import { type Db, newId, nowIso } from '../db';
 import { badRequest, conflict, notFound } from '../errors';
 
-import { addDays, dateInTimeZone, parseJsonArray } from './common';
+import { addDays, dateInTimeZone, parseJsonArray, splitSqlList } from './common';
+import { ensureDictionary } from './dictionaries';
 import { recordEvent } from './history';
 import type { ShelfRow } from './shelves';
 import { getUserRow } from './users';
@@ -23,8 +24,8 @@ interface BottleContext {
   col_index: number | null;
   purchase_price: number | null;
   drink_until: string | null;
-  source: string | null;
   source_note: string | null;
+  source_names: string | null;
   status: 'closed' | 'opened' | 'consumed' | 'deleted';
   opened_at: string | null;
   open_reason: string | null;
@@ -44,7 +45,10 @@ interface BottleContext {
 
 const BOTTLE_SELECT = `
 SELECT b.*, v.year, v.price AS vintage_price, v.drink_until AS vintage_drink_until,
-  w.id AS wine_id, w.name AS wine_name, s.name AS shelf_name, s.row_labels, s.col_labels
+  w.id AS wine_id, w.name AS wine_name, s.name AS shelf_name, s.row_labels, s.col_labels,
+  (SELECT group_concat(d.name, char(31))
+     FROM bottle_dictionary_links l JOIN dictionaries d ON d.id = l.dictionary_id
+    WHERE l.bottle_id = b.id) AS source_names
 FROM bottles b
 JOIN vintages v ON v.id = b.vintage_id
 JOIN wines w ON w.id = v.wine_id
@@ -73,7 +77,7 @@ export function mapBottle(row: BottleContext) {
     cellLabel: cellLabelFromRaw(row.row_labels, row.col_labels, row.row_index, row.col_index),
     purchasePrice: row.purchase_price,
     drinkUntil: row.drink_until,
-    source: row.source ?? null,
+    sources: splitSqlList(row.source_names),
     sourceNote: row.source_note ?? null,
     effectivePrice: row.purchase_price ?? row.vintage_price,
     effectiveDrinkUntil: row.drink_until ?? row.vintage_drink_until,
@@ -160,11 +164,30 @@ function validateCell(
   };
 }
 
+function syncBottleSources(db: Db, userId: string, bottleId: string, names: string[]): void {
+  const ids = [...new Set(names.map((name) => ensureDictionary(db, userId, 'source', name).id))];
+  if (ids.length === 0) {
+    db.prepare(
+      `DELETE FROM bottle_dictionary_links WHERE bottle_id = ?
+       AND dictionary_id IN (SELECT id FROM dictionaries WHERE user_id = ? AND kind = 'source')`,
+    ).run(bottleId, userId);
+  } else {
+    const placeholders = ids.map(() => '?').join(',');
+    db.prepare(
+      `DELETE FROM bottle_dictionary_links WHERE bottle_id = ?
+       AND dictionary_id IN (SELECT id FROM dictionaries WHERE user_id = ? AND kind = 'source')
+       AND dictionary_id NOT IN (${placeholders})`,
+    ).run(bottleId, userId, ...ids);
+  }
+  const insert = db.prepare('INSERT OR IGNORE INTO bottle_dictionary_links (bottle_id, dictionary_id) VALUES (?, ?)');
+  for (const id of ids) insert.run(bottleId, id);
+}
+
 function insertBottleRow(
   db: Db,
   userId: string,
   vintage: { id: string; year: number; price: number | null; wine_id: string; wine_name: string },
-  input: Pick<BottleInput, 'purchasePrice' | 'drinkUntil' | 'source' | 'sourceNote'>,
+  input: Pick<BottleInput, 'purchasePrice' | 'drinkUntil' | 'sourceNote'>,
   cell: CellResult,
   type: 'bottle_added',
   note?: string | null,
@@ -173,8 +196,8 @@ function insertBottleRow(
   const now = nowIso();
   try {
     db.prepare(
-      `INSERT INTO bottles (id, vintage_id, user_id, shelf_id, row_index, col_index, purchase_price, drink_until, source, source_note, status, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'closed', ?, ?)`,
+      `INSERT INTO bottles (id, vintage_id, user_id, shelf_id, row_index, col_index, purchase_price, drink_until, source_note, status, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'closed', ?, ?)`,
     ).run(
       id,
       vintage.id,
@@ -184,7 +207,6 @@ function insertBottleRow(
       cell.colIndex,
       input.purchasePrice ?? null,
       input.drinkUntil ?? null,
-      input.source ?? null,
       input.sourceNote ?? null,
       now,
       now,
@@ -228,6 +250,7 @@ export function addBottle(db: Db, userId: string, input: BottleInput) {
   db.transaction(() => {
     const cell = validateCell(db, userId, input.shelfId, input.rowIndex, input.colIndex);
     bottleId = insertBottleRow(db, userId, vintage, input, cell, 'bottle_added');
+    syncBottleSources(db, userId, bottleId, input.sources ?? []);
   })();
   return mapBottle(getBottleContext(db, userId, bottleId));
 }
@@ -238,9 +261,9 @@ export function bulkAddBottles(db: Db, userId: string, input: BulkBottlesInput) 
   const bottleDetails = {
     purchasePrice: input.purchasePrice ?? null,
     drinkUntil: input.drinkUntil ?? null,
-    source: input.source ?? null,
     sourceNote: input.sourceNote ?? null,
   };
+  const sources = input.sources ?? [];
   db.transaction(() => {
     let shelf: ShelfRow | undefined;
     if (input.shelfId) {
@@ -279,6 +302,7 @@ export function bulkAddBottles(db: Db, userId: string, input: BulkBottlesInput) 
         createdIds.push(insertBottleRow(db, userId, vintage, bottleDetails, cell, 'bottle_added'));
       }
     }
+    for (const bottleId of createdIds) syncBottleSources(db, userId, bottleId, sources);
   })();
   return { requested: input.count, created: createdIds.length, bottleIds: createdIds };
 }
@@ -367,18 +391,22 @@ export function deleteBottle(db: Db, userId: string, bottleId: string, note?: st
 
 export function updateBottle(db: Db, userId: string, bottleId: string, input: BottleUpdate) {
   const row = getBottleContext(db, userId, bottleId);
-  db.prepare(
-    `UPDATE bottles SET purchase_price = ?, drink_until = ?, source = ?, source_note = ?, updated_at = ?
-     WHERE id = ? AND user_id = ?`,
-  ).run(
-    input.purchasePrice,
-    input.drinkUntil,
-    input.source !== undefined ? input.source : (row.source ?? null),
-    input.sourceNote !== undefined ? input.sourceNote : (row.source_note ?? null),
-    nowIso(),
-    bottleId,
-    userId,
-  );
+  db.transaction(() => {
+    db.prepare(
+      `UPDATE bottles SET purchase_price = ?, drink_until = ?, source_note = ?, updated_at = ?
+       WHERE id = ? AND user_id = ?`,
+    ).run(
+      input.purchasePrice,
+      input.drinkUntil,
+      input.sourceNote !== undefined ? input.sourceNote : (row.source_note ?? null),
+      nowIso(),
+      bottleId,
+      userId,
+    );
+    if (input.sources !== undefined) {
+      syncBottleSources(db, userId, bottleId, input.sources ?? []);
+    }
+  })();
   return mapBottle(getBottleContext(db, userId, bottleId));
 }
 

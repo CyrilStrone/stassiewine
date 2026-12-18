@@ -1,7 +1,7 @@
 import type { PhotoKind, VintageInput, WineInput } from '@stassiewine/contracts';
 import { type Db, newId, nowIso } from '../db';
 import { conflict, notFound } from '../errors';
-import { asBool, parseJsonArray } from './common';
+import { asBool, parseJsonArray, splitSqlList } from './common';
 import { ensureDictionary } from './dictionaries';
 import { recordEvent } from './history';
 import { photoUrl } from './photos';
@@ -445,7 +445,10 @@ export function getWineDetail(db: Db, userId: string, wineId: string) {
     }));
     const bottleRows = db
       .prepare(
-        `SELECT b.*, s.name AS shelf_name, s.row_labels, s.col_labels
+        `SELECT b.*, s.name AS shelf_name, s.row_labels, s.col_labels,
+         (SELECT group_concat(d.name, char(31))
+            FROM bottle_dictionary_links l JOIN dictionaries d ON d.id = l.dictionary_id
+           WHERE l.bottle_id = b.id) AS source_names
          FROM bottles b LEFT JOIN shelves s ON s.id = b.shelf_id
          WHERE b.vintage_id = ?
          ORDER BY CASE b.status WHEN 'opened' THEN 0 WHEN 'closed' THEN 1 WHEN 'consumed' THEN 2 ELSE 3 END, b.created_at DESC`,
@@ -457,8 +460,8 @@ export function getWineDetail(db: Db, userId: string, wineId: string) {
       col_index: number | null;
       purchase_price: number | null;
       drink_until: string | null;
-      source: string | null;
       source_note: string | null;
+      source_names: string | null;
       status: string;
       opened_at: string | null;
       open_reason: string | null;
@@ -500,7 +503,7 @@ export function getWineDetail(db: Db, userId: string, wineId: string) {
           cellLabel: cellLabelFromRaw(bottle.row_labels, bottle.col_labels, bottle.row_index, bottle.col_index),
           purchasePrice: bottle.purchase_price,
           drinkUntil: bottle.drink_until,
-          source: bottle.source ?? null,
+          sources: splitSqlList(bottle.source_names),
           sourceNote: bottle.source_note ?? null,
           effectivePrice,
           effectiveDrinkUntil: bottle.drink_until ?? vintage.drink_until,

@@ -314,39 +314,43 @@ describe('wine inventory rules', () => {
       colIndex: null,
       purchasePrice: 1000,
       drinkUntil: null,
-      source: 'Shop A',
+      sources: ['Shop A', 'Shop B'],
       sourceNote: 'First bottle',
     });
-    expect(bottle.source).toBe('Shop A');
+    expect(bottle.sources).toEqual(expect.arrayContaining(['Shop A', 'Shop B']));
     expect(bottle.sourceNote).toBe('First bottle');
     const updated = updateBottle(ctx.db, ctx.userId, bottle.id, {
       purchasePrice: 1100,
       drinkUntil: '2030-01-01',
-      source: 'Shop B',
+      sources: ['Shop C'],
       sourceNote: 'Updated',
     });
     expect(updated.purchasePrice).toBe(1100);
-    expect(updated.source).toBe('Shop B');
+    expect(updated.sources).toEqual(['Shop C']);
     expect(updated.sourceNote).toBe('Updated');
     const legacyUpdate = updateBottle(ctx.db, ctx.userId, bottle.id, {
       purchasePrice: 1200,
       drinkUntil: null,
     });
-    expect(legacyUpdate.source).toBe('Shop B');
+    expect(legacyUpdate.sources).toEqual(['Shop C']);
     const bulk = bulkAddBottles(ctx.db, ctx.userId, {
       vintageId,
       count: 2,
       shelfId: null,
       purchasePrice: 900,
       drinkUntil: null,
-      source: 'Bulk Shop',
+      sources: ['Bulk Shop'],
       sourceNote: 'Bulk note',
     });
     expect(bulk.created).toBe(2);
     const after = getWineDetail(ctx.db, ctx.userId, wine.id);
     const bulkBottles = after.vintages[0].bottles.filter((b) => b.id !== bottle.id);
-    expect(bulkBottles.every((b) => b.source === 'Bulk Shop' && b.sourceNote === 'Bulk note')).toBe(true);
+    expect(bulkBottles.every((b) => b.sources.includes('Bulk Shop') && b.sourceNote === 'Bulk note')).toBe(true);
     expect(bulkBottles.every((b) => b.purchasePrice === 900)).toBe(true);
+    const sourcesDictionary = listDictionaries(ctx.db, ctx.userId)
+      .filter((item) => item.kind === 'source')
+      .map((item) => item.name);
+    expect(sourcesDictionary).toEqual(expect.arrayContaining(['Shop C', 'Bulk Shop']));
   });
 
   it('lists only unplaced bottles available for shelf cells', () => {

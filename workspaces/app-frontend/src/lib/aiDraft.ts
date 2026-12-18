@@ -41,7 +41,7 @@ export function draftInitialVintage(draft: AiRecognizeDraft): InitialVintageForm
     drinkUntil: vintage.drinkUntil,
     comment: vintage.comment ?? undefined,
     tastingNotes: vintage.tastingNotes ?? undefined,
-    purchaseSource: draft.wine.boughtAt.length > 0 ? draft.wine.boughtAt.join(', ') : undefined,
+    purchaseSources: draft.wine.boughtAt,
     purchaseNote: draft.wine.sourceNote ?? undefined,
   };
 }

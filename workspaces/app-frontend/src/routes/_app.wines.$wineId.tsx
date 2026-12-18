@@ -939,13 +939,19 @@ function VintageCard(props: VintageCardProps) {
                       {t('wineDetail.openReason')}: {bottle.openReason}
                     </Text>
                   )}
-                  {bottle.source && (
-                    <Text size='sm' style={{ overflowWrap: 'anywhere' }}>
-                      <Text span c='dimmed' size='xs'>
-                        {t('bottleDialog.source')}:{' '}
+                  {bottle.sources.length > 0 && (
+                    <Stack gap={4}>
+                      <Text c='dimmed' size='xs' fw={600}>
+                        {t('bottleDialog.source')}
                       </Text>
-                      {bottle.source}
-                    </Text>
+                      <Group gap={6} wrap='wrap'>
+                        {bottle.sources.map((source) => (
+                          <Badge key={source} variant='outline' color='grape' tt='none'>
+                            {source}
+                          </Badge>
+                        ))}
+                      </Group>
+                    </Stack>
                   )}
                   {bottle.sourceNote && (
                     <Text size='xs' c='dimmed' style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
@@ -1003,7 +1009,10 @@ function VintageCard(props: VintageCardProps) {
 function VintageAiNotes({ vintage, wineId, onRefresh }: { vintage: Vintage; wineId: string; onRefresh: () => void }) {
   const { t } = useI18n();
   const queryClient = useQueryClient();
-  const [text, setText] = useState(vintage.aiTastingNotes ?? '');
+  const savedNotes = vintage.aiTastingNotes ?? '';
+  const [text, setText] = useState(savedNotes);
+  const hasSavedNotes = savedNotes.trim().length > 0;
+  const hasChanges = text.trim() !== savedNotes.trim();
 
   useEffect(() => {
     setText(vintage.aiTastingNotes ?? '');
@@ -1059,29 +1068,35 @@ function VintageAiNotes({ vintage, wineId, onRefresh }: { vintage: Vintage; wine
         onChange={(event) => setText(event.currentTarget.value)}
         placeholder={t('wineDetail.aiTastingNotes')}
       />
-      <Group gap='xs' w='100%'>
-        <Button
-          size='xs'
-          variant='light'
-          loading={save.isPending}
-          onClick={() => save.mutate(text.trim() || null)}
-          w={{ base: '100%', xs: 'auto' }}
-        >
-          {t('wineDetail.saveNotes')}
-        </Button>
-        <Button
-          size='xs'
-          variant='subtle'
-          color='red'
-          onClick={() => {
-            setText('');
-            save.mutate(null);
-          }}
-          w={{ base: '100%', xs: 'auto' }}
-        >
-          {t('wineDetail.deleteAiNotes')}
-        </Button>
-      </Group>
+      {(hasChanges || hasSavedNotes) && (
+        <Group gap='xs' w='100%'>
+          <Button
+            size='xs'
+            variant='light'
+            loading={save.isPending}
+            disabled={!hasChanges}
+            onClick={() => save.mutate(text.trim() || null)}
+            w={{ base: '100%', xs: 'auto' }}
+          >
+            {t('wineDetail.saveNotes')}
+          </Button>
+          {hasSavedNotes && (
+            <Button
+              size='xs'
+              variant='subtle'
+              color='red'
+              disabled={save.isPending}
+              onClick={() => {
+                setText('');
+                save.mutate(null);
+              }}
+              w={{ base: '100%', xs: 'auto' }}
+            >
+              {t('wineDetail.deleteAiNotes')}
+            </Button>
+          )}
+        </Group>
+      )}
     </Stack>
   );
 }
