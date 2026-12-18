@@ -28,11 +28,21 @@ import {
 } from '@stassiewine/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
-import { type FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, useEffect, useMemo, useState } from 'react';
 import { PageHeader } from '../components/PageHeader';
 import { Bell, Bot, MapPin, Palette, Shield, Users } from '../components/ui/icon';
 import { get, post, put } from '../lib/api';
 import { useI18n } from '../lib/i18n';
+import {
+  disablePush,
+  enablePush,
+  getPushSupport,
+  type PushClientState,
+  PushError,
+  type PushErrorCode,
+  type PushStatusResponse,
+  readPushState,
+} from '../lib/push';
 import { ME_QUERY_KEY, useMe, writeCachedAppearance } from '../lib/queries';
 import type { AiSettings, User } from '../lib/types';
 import { showError, showSuccess } from '../lib/ui';
@@ -141,6 +151,24 @@ function SettingsPage() {
     });
   };
 
+  const applyAsync = async (patch: Partial<SettingsInput>) => {
+    const previous = user;
+    const payload = settingsPayload(user, patch);
+    const optimistic = { ...user, ...payload } as User;
+    queryClient.setQueryData(ME_QUERY_KEY, optimistic);
+    writeCachedAppearance(optimistic);
+    try {
+      const result = await saveSettings.mutateAsync(payload);
+      queryClient.setQueryData(ME_QUERY_KEY, result.user);
+      writeCachedAppearance(result.user);
+      return result.user;
+    } catch (error) {
+      queryClient.setQueryData(ME_QUERY_KEY, previous);
+      writeCachedAppearance(previous);
+      throw error;
+    }
+  };
+
   const saveNotificationDetails = (timezoneOverride?: string) => {
     const nextTimeZone = (timezoneOverride ?? timezone).trim() || 'UTC';
     saveSettings.mutate(settingsPayload(user, { notifyEmail: notifyEmail.trim() || null, timezone: nextTimeZone }), {
@@ -234,14 +262,108 @@ function SettingsPage() {
   });
 
   const runReminders = useMutation({
-    mutationFn: () => post<{ summary: { emailsSent: number } }>('/api/admin/reminders/run', {}),
+    mutationFn: () => post<{ summary: { emailsSent: number; pushesSent: number } }>('/api/admin/reminders/run', {}),
     onSuccess: async (result) => {
-      showSuccess(t('settings.remindersRun', { sent: result.summary.emailsSent }));
+      showSuccess(
+        t('settings.remindersRun', {
+          emails: result.summary.emailsSent,
+          pushes: result.summary.pushesSent,
+        }),
+      );
       await queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       await queryClient.invalidateQueries({ queryKey: ['history'] });
     },
     onError: (error) => showError(error, t('errors.generic')),
   });
+
+  const pushSupport = useMemo(() => getPushSupport(), []);
+  const [pushClient, setPushClient] = useState<PushClientState | null>(null);
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushError, setPushError] = useState<PushErrorCode | null>(null);
+  const pushStatus = useQuery({
+    queryKey: ['push-status'],
+    queryFn: () => get<PushStatusResponse>('/api/push/status'),
+    enabled: pushSupport.supported,
+    staleTime: 60_000,
+  });
+
+  useEffect(() => {
+    let active = true;
+    void readPushState().then((state) => {
+      if (active) setPushClient(state);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const pushSubscribed = Boolean(
+    user.remindersEnabled && pushClient?.subscribed && (pushStatus.data?.subscriptions ?? 0) > 0,
+  );
+
+  const syncPushState = async () => {
+    const [clientState, status] = await Promise.all([readPushState(), get<PushStatusResponse>('/api/push/status')]);
+    setPushClient(clientState);
+    queryClient.setQueryData(['push-status'], status);
+  };
+
+  const togglePush = async (enabled: boolean) => {
+    setPushError(null);
+    if (!pushSupport.supported) {
+      setPushError(pushSupport.reason);
+      return;
+    }
+    setPushBusy(true);
+    let subscribed = false;
+    try {
+      if (enabled) {
+        let status = pushStatus.data;
+        if (!status) {
+          status = await get<PushStatusResponse>('/api/push/status');
+          queryClient.setQueryData(['push-status'], status);
+        }
+        await enablePush(status.publicKey);
+        subscribed = true;
+        await applyAsync({ remindersEnabled: true });
+        await syncPushState();
+      } else {
+        await disablePush();
+        await applyAsync({ remindersEnabled: false });
+        await syncPushState();
+      }
+    } catch (error) {
+      if (subscribed) {
+        await disablePush().catch(() => undefined);
+      }
+      if (error instanceof PushError) {
+        setPushError(error.code);
+      } else {
+        setPushError('failed');
+      }
+      setPushClient(await readPushState());
+    } finally {
+      setPushBusy(false);
+    }
+  };
+
+  const testPush = useMutation({
+    mutationFn: () => post<{ result: { sent: number; failed: number; removed: number } }>('/api/push/test', {}),
+    onSuccess: (response) => {
+      if (response.result.sent > 0) {
+        showSuccess(t('settings.pushTestSent', { count: response.result.sent }));
+      } else {
+        showError(null, t('settings.pushTestFailed'));
+      }
+    },
+    onError: (error) => showError(error, t('settings.pushTestFailed')),
+  });
+
+  const pushErrorMessage = (code: PushErrorCode): string => {
+    if (code === 'ios-install') return t('settings.pushIosInstall');
+    if (code === 'unsupported') return t('settings.pushUnsupported');
+    if (code === 'denied') return t('settings.pushDenied');
+    return t('settings.pushEnableError');
+  };
 
   const colorOptions = MANTINE_PRIMARY_COLORS.map((color) => ({
     value: color,
@@ -344,11 +466,45 @@ function SettingsPage() {
             <Bell size={20} />
             <Title order={4}>{t('settings.notifications')}</Title>
           </Group>
-          <Switch
-            label={t('settings.remindersEnabled')}
-            checked={user.remindersEnabled}
-            onChange={(event) => apply({ remindersEnabled: event.currentTarget.checked })}
-          />
+          <Stack gap='xs'>
+            <Switch
+              label={t('settings.remindersEnabled')}
+              description={t('settings.pushHint')}
+              checked={pushSubscribed}
+              disabled={!pushSupport.supported || pushClient === null || pushStatus.isPending || pushBusy}
+              onChange={(event) => void togglePush(event.currentTarget.checked)}
+            />
+            {!pushSupport.supported && (
+              <Alert color='yellow' variant='light' p='xs'>
+                {pushSupport.reason === 'ios-install' ? t('settings.pushIosInstall') : t('settings.pushUnsupported')}
+              </Alert>
+            )}
+            {pushSupport.supported && pushClient?.permission === 'denied' && !pushError && (
+              <Alert color='yellow' variant='light' p='xs'>
+                {t('settings.pushDenied')}
+              </Alert>
+            )}
+            {pushError && (
+              <Alert color='red' variant='light' p='xs'>
+                {pushErrorMessage(pushError)}
+              </Alert>
+            )}
+            <Group gap='xs' w='100%'>
+              <Button
+                variant='light'
+                leftSection={<Bell size={16} />}
+                loading={testPush.isPending}
+                disabled={!pushSupport.supported || !pushSubscribed || pushBusy}
+                onClick={() => testPush.mutate()}
+                w={{ base: '100%', xs: 'auto' }}
+              >
+                {t('settings.pushTest')}
+              </Button>
+            </Group>
+            <Text size='xs' c='dimmed'>
+              {t('settings.emailFallbackHint')}
+            </Text>
+          </Stack>
           <SimpleGrid cols={{ base: 1, sm: 2 }} spacing='sm'>
             <TextInput
               label={t('settings.notifyEmail')}

@@ -17,6 +17,12 @@ export interface AiFallbackConfig {
   apiKey: string;
 }
 
+export interface VapidConfig {
+  publicKey: string;
+  privateKey: string;
+  subject: string;
+}
+
 export interface AppEnv {
   nodeEnv: string;
   port: number;
@@ -34,6 +40,7 @@ export interface AppEnv {
   reminderIntervalMinutes: number;
   smtp: SmtpConfig;
   aiFallback: AiFallbackConfig;
+  vapid: VapidConfig;
   cookieSecure: boolean;
 }
 
@@ -76,6 +83,7 @@ export function loadEnv(overrides: Partial<AppEnv> = {}): AppEnv {
   const appOrigin = (overrides.appOrigin ?? process.env.APP_ORIGIN ?? 'http://localhost:5173').replace(/\/+$/, '');
   const sessionSecret =
     overrides.sessionSecret ?? process.env.SESSION_SECRET ?? 'dev_session_secret_change_me_32_chars_minimum';
+  const adminEmail = overrides.adminEmail ?? process.env.ADMIN_EMAIL ?? 'admin@stassiewine.local';
   const autoSecure = appOrigin.startsWith('https://');
   const env: AppEnv = {
     nodeEnv: overrides.nodeEnv ?? process.env.NODE_ENV ?? 'development',
@@ -97,7 +105,7 @@ export function loadEnv(overrides: Partial<AppEnv> = {}): AppEnv {
       overrides.encryptionKey ??
       process.env.APP_ENCRYPTION_KEY ??
       crypto.createHash('sha256').update(sessionSecret).digest('hex'),
-    adminEmail: overrides.adminEmail ?? process.env.ADMIN_EMAIL ?? 'admin@stassiewine.local',
+    adminEmail,
     adminPassword: overrides.adminPassword ?? process.env.ADMIN_PASSWORD ?? 'stassiewine_admin',
     adminLocale: overrides.adminLocale ?? process.env.ADMIN_LOCALE ?? 'ru',
     adminCurrency: overrides.adminCurrency ?? process.env.ADMIN_CURRENCY ?? 'RUB',
@@ -114,6 +122,11 @@ export function loadEnv(overrides: Partial<AppEnv> = {}): AppEnv {
       baseUrl: process.env.AI_BASE_URL ?? '',
       model: process.env.AI_MODEL ?? '',
       apiKey: process.env.AI_API_KEY ?? '',
+    },
+    vapid: overrides.vapid ?? {
+      publicKey: process.env.VAPID_PUBLIC_KEY ?? '',
+      privateKey: process.env.VAPID_PRIVATE_KEY ?? '',
+      subject: process.env.VAPID_SUBJECT ?? `mailto:${adminEmail}`,
     },
     cookieSecure: overrides.cookieSecure ?? autoSecure,
   };

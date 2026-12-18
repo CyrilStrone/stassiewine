@@ -57,6 +57,7 @@ export async function createTestContext(options: { smtpConfigured?: boolean } = 
     reminderIntervalMinutes: 60,
     smtp: { host: '', port: 587, secure: false, user: '', password: '', from: 'test@test.local' },
     aiFallback: { baseUrl: '', model: '', apiKey: '' },
+    vapid: { publicKey: '', privateKey: '', subject: 'mailto:admin@test.local' },
     cookieSecure: false,
   });
   const db = openDatabase(':memory:');

@@ -11,6 +11,7 @@ import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { installStaleChunkReload } from './lib/chunkReload';
 import { I18nProvider, useI18n } from './lib/i18n';
+import { ensureServiceWorker, getPushSupport } from './lib/push';
 import { type CachedAppearance, readCachedAppearance, useMe, writeCachedAppearance } from './lib/queries';
 import { router } from './router';
 
@@ -80,6 +81,9 @@ function AppProviders() {
 }
 
 installStaleChunkReload();
+if (getPushSupport().supported) {
+  void ensureServiceWorker().catch(() => undefined);
+}
 
 createRoot(document.getElementById('root')!).render(
   <QueryClientProvider client={queryClient}>

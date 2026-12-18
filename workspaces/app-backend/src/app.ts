@@ -20,6 +20,8 @@ import {
   noteSchema,
   openBottleSchema,
   photoKindSchema,
+  pushSubscriptionSchema,
+  pushUnsubscribeSchema,
   settingsSchema,
   shelfInputSchema,
   vintageAiNotesSchema,
@@ -58,6 +60,7 @@ import { getDashboard, getMapData } from './services/dashboard';
 import { createDictionary, deleteDictionary, listDictionaries, updateDictionary } from './services/dictionaries';
 import { listHistory } from './services/history';
 import { deletePhoto, getPhotoRow, photoFilePath, savePhoto } from './services/photos';
+import { buildTestPushPayload, createPushService, type PushService } from './services/push';
 import { runReminders } from './services/reminders';
 import { createShelf, deleteShelf, getShelfDetail, listShelves, updateShelf } from './services/shelves';
 import {
@@ -91,6 +94,7 @@ declare module 'fastify' {
     db: Db;
     env: AppEnv;
     mailer: Mailer;
+    push: PushService;
   }
 }
 
@@ -98,6 +102,7 @@ export interface BuildAppOptions {
   env?: AppEnv;
   db?: Db;
   mailer?: Mailer;
+  push?: PushService;
 }
 
 function requireAuth(request: FastifyRequest): UserRow {
@@ -127,6 +132,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   const env = options.env ?? loadEnv();
   const db = options.db ?? openDatabase(env.databasePath);
   const mailer = options.mailer ?? createMailer(env);
+  const push = options.push ?? createPushService(db, env);
   const app = Fastify({
     logger: env.nodeEnv === 'test' ? false : { level: env.nodeEnv === 'production' ? 'info' : 'debug' },
     bodyLimit: 30 * 1024 * 1024,
@@ -135,6 +141,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   app.decorate('db', db);
   app.decorate('env', env);
   app.decorate('mailer', mailer);
+  app.decorate('push', push);
   app.decorateRequest('user', null);
 
   await app.register(cookie);
@@ -225,6 +232,35 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     return { user: updateSettings(db, user.id, input) };
   });
 
+  // --- Push notifications ---
+  app.get('/api/push/status', async (request) => {
+    const user = requireAuth(request);
+    return { publicKey: push.getPublicKey(), subscriptions: push.countSubscriptions(user.id) };
+  });
+
+  app.post('/api/push/subscriptions', async (request) => {
+    const user = requireAuth(request);
+    const input = parseBody(pushSubscriptionSchema, request.body);
+    const subscriptions = push.saveSubscription(user.id, input, request.headers['user-agent'] ?? null);
+    return { ok: true, subscriptions };
+  });
+
+  app.delete('/api/push/subscriptions', async (request) => {
+    const user = requireAuth(request);
+    const input = parseBody(pushUnsubscribeSchema, request.body ?? {});
+    const subscriptions = push.deleteSubscriptions(user.id, input.endpoint);
+    return { ok: true, subscriptions };
+  });
+
+  app.post('/api/push/test', async (request) => {
+    const user = requireAuth(request);
+    if (push.countSubscriptions(user.id) === 0) {
+      throw badRequest('Push notifications are not enabled on any device');
+    }
+    const result = await push.sendToUser(user.id, buildTestPushPayload(user.locale));
+    return { result };
+  });
+
   // --- Admin ---
   app.get('/api/admin/users', async (request) => {
     requireAdmin(request);
@@ -246,7 +282,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
 
   app.post('/api/admin/reminders/run', async (request) => {
     requireAdmin(request);
-    return { summary: await runReminders(db, mailer) };
+    return { summary: await runReminders(db, mailer, new Date(), push) };
   });
 
   // --- Dictionaries ---
@@ -584,6 +620,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
         if (
           base === 'index.html' ||
           base === 'manifest.webmanifest' ||
+          base === 'sw.js' ||
           base === 'favicon.ico' ||
           normalized.includes('/assets/icons/')
         ) {

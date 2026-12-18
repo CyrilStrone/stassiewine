@@ -25,6 +25,7 @@ import { addDays, dateInTimeZone } from '../src/services/common';
 import { getDashboard } from '../src/services/dashboard';
 import { createDictionary, listDictionaries } from '../src/services/dictionaries';
 import { listHistory } from '../src/services/history';
+import { createPushService } from '../src/services/push';
 import { runReminders } from '../src/services/reminders';
 import { createShelf, deleteShelf, getShelfDetail } from '../src/services/shelves';
 import {
@@ -663,6 +664,88 @@ describe('reminders', () => {
     summary = await runReminders(ctx.db, { ...ctx.mailer, configured: false, send: async () => false }, now);
     expect(summary.skippedNoSmtp).toBe(true);
     expect(summary.emailsSent).toBe(0);
+  });
+
+  it('sends push reminders without SMTP, prunes gone subscriptions and avoids duplicates', async () => {
+    const now = new Date('2026-03-10T08:00:00.000Z');
+    const today = formatDateOnly(now);
+    const wine = createWine(ctx.db, ctx.userId, baseWine({ name: 'Push Wine' }));
+    const detail = createVintage(ctx.db, ctx.userId, wine.id, baseVintage());
+    addBottle(ctx.db, ctx.userId, {
+      vintageId: detail.vintages[0].id,
+      shelfId: null,
+      rowIndex: null,
+      colIndex: null,
+      purchasePrice: null,
+      drinkUntil: addDaysToDateOnly(today, 14),
+    });
+    const deliveries: Array<{ endpoint: string; payload: { title: string; body: string; url: string } }> = [];
+    const push = createPushService(ctx.db, ctx.env, async (subscription, payload) => {
+      if (subscription.endpoint.endsWith('/gone')) {
+        const error = new Error('Gone') as Error & { statusCode: number };
+        error.statusCode = 410;
+        throw error;
+      }
+      deliveries.push({ endpoint: subscription.endpoint, payload: JSON.parse(payload) });
+    });
+    push.saveSubscription(ctx.userId, {
+      endpoint: 'https://push.test/ok',
+      keys: { p256dh: 'key-1', auth: 'auth-1' },
+    });
+    push.saveSubscription(ctx.userId, {
+      endpoint: 'https://push.test/gone',
+      keys: { p256dh: 'key-2', auth: 'auth-2' },
+    });
+    const noMailer = { ...ctx.mailer, configured: false, send: async () => false };
+    let summary = await runReminders(ctx.db, noMailer, now, push);
+    expect(summary.pushesSent).toBe(1);
+    expect(summary.emailsSent).toBe(0);
+    expect(deliveries).toHaveLength(1);
+    expect(deliveries[0].payload.title).toContain('StassieWine');
+    expect(deliveries[0].payload.body).toContain('Push Wine');
+    expect(deliveries[0].payload.url).toBe('/');
+    expect(push.countSubscriptions(ctx.userId)).toBe(1);
+
+    summary = await runReminders(ctx.db, noMailer, now, push);
+    expect(summary.pushesSent).toBe(0);
+    expect(deliveries).toHaveLength(1);
+  });
+
+  it('manages push subscriptions over HTTP and requires a subscription for a test push', async () => {
+    const status = await ctx.app.inject({
+      method: 'GET',
+      url: '/api/push/status',
+      headers: { cookie: ctx.userCookie },
+    });
+    expect(status.statusCode).toBe(200);
+    expect(status.json().subscriptions).toBe(0);
+    expect(status.json().publicKey.length).toBeGreaterThan(20);
+
+    const saved = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/push/subscriptions',
+      headers: { cookie: ctx.userCookie },
+      payload: { endpoint: 'https://push.test/http-1', keys: { p256dh: 'p', auth: 'a' } },
+    });
+    expect(saved.statusCode).toBe(200);
+    expect(saved.json()).toMatchObject({ ok: true, subscriptions: 1 });
+
+    const withoutSubscription = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/push/test',
+      headers: { cookie: ctx.adminCookie },
+      payload: {},
+    });
+    expect(withoutSubscription.statusCode).toBe(400);
+
+    const removed = await ctx.app.inject({
+      method: 'DELETE',
+      url: '/api/push/subscriptions',
+      headers: { cookie: ctx.userCookie },
+      payload: {},
+    });
+    expect(removed.statusCode).toBe(200);
+    expect(removed.json()).toMatchObject({ ok: true, subscriptions: 0 });
   });
 });
 
