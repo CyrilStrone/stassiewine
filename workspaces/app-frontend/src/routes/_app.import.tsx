@@ -24,6 +24,7 @@ import type { AiRecognizeDraft } from '@stassiewine/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { NumberField } from '../components/NumberField';
 import { PageHeader } from '../components/PageHeader';
 import { ImageUp, Search, Sparkles, Trash2 } from '../components/ui/icon';
 import { draftToVintageInput, draftToWineInput, parseAiDraft } from '../lib/aiDraft';
@@ -58,6 +59,7 @@ function ImportPage() {
   const [draft, setDraft] = useState<AiRecognizeDraft | null>(null);
   const [errorText, setErrorText] = useState<string | null>(null);
   const [prefilledFor, setPrefilledFor] = useState<string | null>(null);
+  const [bottleCount, setBottleCount] = useState<number | ''>(1);
 
   const aiSettings = useQuery({
     queryKey: ['ai-settings'],
@@ -69,13 +71,23 @@ function ImportPage() {
     queryFn: () => get<{ wine: WineDetail }>(`/api/wines/${wineId}`).then((result) => result.wine),
     enabled: Boolean(wineId),
   });
-  const existingWine = wineId ? wineQuery.data : undefined;
+  const wineParamTarget = wineId ? wineQuery.data : undefined;
+  const duplicateFlow = !wineId && Boolean(draft?.duplicateWineId);
+  const duplicateWineQuery = useQuery({
+    queryKey: ['wine', draft?.duplicateWineId],
+    queryFn: () => get<{ wine: WineDetail }>(`/api/wines/${draft?.duplicateWineId}`).then((result) => result.wine),
+    enabled: duplicateFlow,
+  });
 
   useEffect(() => {
-    if (!existingWine || prefilledFor === existingWine.id) return;
-    setQueryText(existingWine.name);
-    setPrefilledFor(existingWine.id);
-  }, [existingWine, prefilledFor]);
+    if (!wineParamTarget || prefilledFor === wineParamTarget.id) return;
+    setQueryText(wineParamTarget.name);
+    setPrefilledFor(wineParamTarget.id);
+  }, [wineParamTarget, prefilledFor]);
+
+  useEffect(() => {
+    setBottleCount(1);
+  }, [draft]);
 
   useEffect(() => {
     const urls = files.map((file) => URL.createObjectURL(file));
@@ -107,32 +119,50 @@ function ImportPage() {
   });
 
   const applyToWine = useMutation({
-    mutationFn: async () => {
-      if (!draft || !existingWine) throw new Error('Missing wine or draft');
-      await put(`/api/wines/${existingWine.id}`, draftToWineInput(draft, existingWine));
+    mutationFn: async ({ target, bottles }: { target: WineDetail; bottles: number }) => {
+      if (!draft) throw new Error('Missing wine or draft');
+      await put(`/api/wines/${target.id}`, draftToWineInput(draft, target));
       const year = draft.vintage.year;
+      let vintageId: string | null = null;
       if (year != null) {
-        const existingVintage = existingWine.vintages.find((vintage) => vintage.year === year) ?? null;
+        const existingVintage = target.vintages.find((vintage) => vintage.year === year) ?? null;
         const vintageInput = draftToVintageInput(draft, existingVintage);
         if (vintageInput) {
-          if (existingVintage) await put(`/api/vintages/${existingVintage.id}`, vintageInput);
-          else await post(`/api/wines/${existingWine.id}/vintages`, vintageInput);
+          if (existingVintage) {
+            await put(`/api/vintages/${existingVintage.id}`, vintageInput);
+            vintageId = existingVintage.id;
+          } else {
+            const result = await post<{ wine: WineDetail }>(`/api/wines/${target.id}/vintages`, vintageInput);
+            vintageId = result.wine.vintages.find((vintage) => vintage.year === year)?.id ?? null;
+          }
         }
+      }
+      if (vintageId && bottles > 0) {
+        await post('/api/bottles/bulk', {
+          vintageId,
+          count: bottles,
+          shelfId: null,
+          purchasePrice: draft.vintage.price ?? null,
+          drinkUntil: null,
+          sources: draft.wine.boughtAt,
+          sourceNote: draft.wine.sourceNote ?? undefined,
+        });
       }
       for (const file of files) {
         const formData = new FormData();
         formData.append('file', file);
-        await api(`/api/wines/${existingWine.id}/photos?kind=face`, { method: 'POST', body: formData });
+        await api(`/api/wines/${target.id}/photos?kind=face`, { method: 'POST', body: formData });
       }
-      return existingWine.id;
+      return { id: target.id, bottles: vintageId ? bottles : 0 };
     },
-    onSuccess: async (id) => {
-      showSuccess(t('import.applied'));
+    onSuccess: async ({ id, bottles }) => {
+      showSuccess(bottles > 0 ? t('import.appliedWithBottles', { count: bottles }) : t('import.applied'));
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['wine', id] }),
         queryClient.invalidateQueries({ queryKey: ['wines'] }),
         queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
         queryClient.invalidateQueries({ queryKey: ['history'] }),
+        queryClient.invalidateQueries({ queryKey: ['shelves'] }),
         queryClient.invalidateQueries({ queryKey: ['dictionaries'] }),
       ]);
       await navigate({ to: '/wines/$wineId', params: { wineId: id } });
@@ -174,7 +204,9 @@ function ImportPage() {
     <Stack gap='lg' maw={860} w='100%'>
       <PageHeader
         title={t('import.title')}
-        description={existingWine ? t('import.editingWine', { name: existingWine.name }) : undefined}
+        description={
+          wineParamTarget ? t('import.editingWine', { name: wineParamTarget.name }) : t('import.description')
+        }
       />
 
       {aiSettings.data && !configured && (
@@ -338,10 +370,10 @@ function ImportPage() {
               </Group>
             </Group>
 
-            {!wineId && draft.duplicateWineId && (
-              <Alert color='orange' title={t('wineForm.duplicateTitle')}>
+            {duplicateFlow && (
+              <Alert color='orange' title={t('import.duplicateTitle')}>
                 <Stack gap='xs' align='flex-start'>
-                  <Text size='sm'>{t('wineForm.duplicateText', { name: draft.duplicateWineName ?? '' })}</Text>
+                  <Text size='sm'>{t('import.duplicateText', { name: draft.duplicateWineName ?? '' })}</Text>
                   <Button
                     component={Link as any}
                     to='/wines/$wineId'
@@ -349,7 +381,7 @@ function ImportPage() {
                     variant='light'
                     size='xs'
                   >
-                    {t('wineForm.duplicateOpen')}
+                    {t('import.openExisting')}
                   </Button>
                 </Stack>
               </Alert>
@@ -461,15 +493,62 @@ function ImportPage() {
               {t('import.resultHint')}
             </Alert>
 
+            {duplicateFlow && (
+              <Stack gap='xs'>
+                {draft.vintage.year != null ? (
+                  <>
+                    <NumberField
+                      label={t('import.bottleCount')}
+                      min={0}
+                      max={500}
+                      allowDecimal={false}
+                      value={bottleCount}
+                      onChange={(value) => setBottleCount(value ?? '')}
+                    />
+                    <Text size='xs' c='dimmed'>
+                      {t('import.bottleCountHint', { year: draft.vintage.year })}
+                    </Text>
+                  </>
+                ) : (
+                  <Text size='xs' c='dimmed'>
+                    {t('import.noYearHint')}
+                  </Text>
+                )}
+              </Stack>
+            )}
+
             <Group gap='xs' w='100%'>
-              {existingWine ? (
+              {wineParamTarget ? (
                 <Button
                   loading={applyToWine.isPending}
-                  onClick={() => applyToWine.mutate()}
+                  onClick={() => applyToWine.mutate({ target: wineParamTarget, bottles: 0 })}
                   w={{ base: '100%', xs: 'auto' }}
                 >
                   {t('import.applyToWine')}
                 </Button>
+              ) : duplicateFlow ? (
+                <>
+                  <Button
+                    loading={applyToWine.isPending}
+                    disabled={!duplicateWineQuery.data}
+                    onClick={() => {
+                      if (!duplicateWineQuery.data) return;
+                      const bottles =
+                        draft.vintage.year != null
+                          ? Math.max(0, Math.min(500, Math.floor(Number(bottleCount || 0))))
+                          : 0;
+                      applyToWine.mutate({ target: duplicateWineQuery.data, bottles });
+                    }}
+                    w={{ base: '100%', xs: 'auto' }}
+                  >
+                    {draft.vintage.year != null && Number(bottleCount || 0) > 0
+                      ? t('import.addToExisting', { name: draft.duplicateWineName ?? '' })
+                      : t('import.updateExisting', { name: draft.duplicateWineName ?? '' })}
+                  </Button>
+                  <Button variant='light' onClick={() => void applyDraft()} w={{ base: '100%', xs: 'auto' }}>
+                    {t('import.createSeparate')}
+                  </Button>
+                </>
               ) : (
                 <Button onClick={() => void applyDraft()} w={{ base: '100%', xs: 'auto' }}>
                   {t('import.use')}

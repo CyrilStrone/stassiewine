@@ -16,10 +16,11 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useState } from 'react';
+import { AddWineChoiceModal } from '../components/AddWineChoiceModal';
 import { QuickAddBottleModal } from '../components/BottleDialogs';
 import { HistoryFeed } from '../components/HistoryFeed';
 import { PageHeader } from '../components/PageHeader';
-import { Archive, CalendarClock, GlassWater, Globe2, ImageUp, ScanLine, Wine } from '../components/ui/icon';
+import { Archive, CalendarClock, GlassWater, Globe2, ScanLine, Wine } from '../components/ui/icon';
 import { get } from '../lib/api';
 import { formatDate, formatMoney } from '../lib/format';
 import { useI18n } from '../lib/i18n';
@@ -36,6 +37,7 @@ function DashboardPage() {
   const user = me.data!;
   const queryClient = useQueryClient();
   const [addBottleOpen, setAddBottleOpen] = useState(false);
+  const [addWineOpen, setAddWineOpen] = useState(false);
   const dashboard = useQuery({
     queryKey: ['dashboard'],
     queryFn: () => get<{ dashboard: Dashboard }>('/api/dashboard').then((result) => result.dashboard),
@@ -81,7 +83,7 @@ function DashboardPage() {
           {
             key: 'add',
             node: (
-              <Button component={Link as any} to='/wines/new' variant='light' leftSection={<Wine size={16} />}>
+              <Button variant='light' leftSection={<Wine size={16} />} onClick={() => setAddWineOpen(true)}>
                 {t('dashboard.addWine')}
               </Button>
             ),
@@ -91,14 +93,6 @@ function DashboardPage() {
             node: (
               <Button component={Link as any} to='/scan' variant='light' leftSection={<ScanLine size={16} />}>
                 {t('nav.scan')}
-              </Button>
-            ),
-          },
-          {
-            key: 'ai',
-            node: (
-              <Button component={Link as any} to='/import' variant='light' leftSection={<ImageUp size={16} />}>
-                {t('nav.import')}
               </Button>
             ),
           },
@@ -300,6 +294,8 @@ function DashboardPage() {
           void queryClient.invalidateQueries({ queryKey: ['history'] });
         }}
       />
+
+      <AddWineChoiceModal opened={addWineOpen} onClose={() => setAddWineOpen(false)} />
     </Stack>
   );
 }

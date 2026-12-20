@@ -706,7 +706,24 @@ function computeMissingFields(draft: {
   return [...missing];
 }
 
-function findDuplicate(db: Db, userId: string, name: string | null): { id: string; name: string } | null {
+function findDuplicate(
+  db: Db,
+  userId: string,
+  name: string | null,
+  barcode: string | null,
+): { id: string; name: string } | null {
+  if (barcode) {
+    const byBarcode = db
+      .prepare(
+        `SELECT w.id, w.name
+         FROM vintages v
+         JOIN wines w ON w.id = v.wine_id
+         WHERE v.user_id = ? AND v.barcode = ? AND v.deleted_at IS NULL AND w.deleted_at IS NULL
+         LIMIT 1`,
+      )
+      .get(userId, barcode) as { id: string; name: string } | undefined;
+    if (byBarcode) return byBarcode;
+  }
   if (!name) return null;
   const target = normalizedName(name);
   if (!target) return null;
@@ -841,7 +858,7 @@ type must be one of: ${ALLOWED_TYPES_TEXT}. sweetness must be one of: ${ALLOWED_
     missingFields: asStringList(parsed.missingFields, 20),
   };
   const missingFields = computeMissingFields(draft);
-  const duplicate = findDuplicate(db, userId, draft.wine.name);
+  const duplicate = findDuplicate(db, userId, draft.wine.name, draft.vintage.barcode);
   // Единый контракт AI-заполнения: наружу уходит только провалидированный и нормализованный объект.
   const parsedDraft = aiAutofillResultSchema.safeParse({
     ...draft,

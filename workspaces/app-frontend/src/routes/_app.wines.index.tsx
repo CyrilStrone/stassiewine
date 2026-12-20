@@ -25,11 +25,12 @@ import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { AdaptiveSelect } from '../components/AdaptiveSelect';
+import { AddWineChoiceModal } from '../components/AddWineChoiceModal';
 import { CountrySelect } from '../components/CountrySelect';
 import { EmptyState } from '../components/EmptyState';
 import { NumberField } from '../components/NumberField';
 import { PageHeader } from '../components/PageHeader';
-import { Filter, ImageUp, LayoutGrid, List, Plus, ScanLine, Search, Wine, X } from '../components/ui/icon';
+import { Filter, LayoutGrid, List, Plus, ScanLine, Search, Wine, X } from '../components/ui/icon';
 import { get, withQuery } from '../lib/api';
 import { countryName } from '../lib/countries';
 import { formatMoney, formatNumber, sweetnessLabel, wineTypeLabel } from '../lib/format';
@@ -80,6 +81,7 @@ function WinesPage() {
   const user = useMe().data!;
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
   const [opened, { toggle }] = useDisclosure(false);
+  const [addWineOpen, setAddWineOpen] = useState(false);
   const [view, setView] = useState<'grid' | 'list'>(user.compactList ? 'list' : 'grid');
 
   const queryParams = useMemo(
@@ -123,7 +125,7 @@ function WinesPage() {
             key: 'add',
             primary: true,
             node: (
-              <Button component={Link as any} to='/wines/new' leftSection={<Plus size={16} />}>
+              <Button leftSection={<Plus size={16} />} onClick={() => setAddWineOpen(true)}>
                 {t('wines.add')}
               </Button>
             ),
@@ -133,14 +135,6 @@ function WinesPage() {
             node: (
               <Button component={Link as any} to='/scan' variant='light' leftSection={<ScanLine size={16} />}>
                 {t('nav.scan')}
-              </Button>
-            ),
-          },
-          {
-            key: 'ai',
-            node: (
-              <Button component={Link as any} to='/import' variant='light' leftSection={<ImageUp size={16} />}>
-                {t('nav.import')}
               </Button>
             ),
           },
@@ -318,14 +312,9 @@ function WinesPage() {
               title={t('wines.empty')}
               description={t('wines.emptyHint')}
               actions={
-                <>
-                  <Button component={Link as any} to='/wines/new' leftSection={<Plus size={16} />}>
-                    {t('wines.add')}
-                  </Button>
-                  <Button component={Link as any} to='/import' variant='light' leftSection={<ImageUp size={16} />}>
-                    {t('wines.aiImport')}
-                  </Button>
-                </>
+                <Button leftSection={<Plus size={16} />} onClick={() => setAddWineOpen(true)}>
+                  {t('wines.add')}
+                </Button>
               }
             />
           ) : view === 'grid' ? (
@@ -504,6 +493,8 @@ function WinesPage() {
           )}
         </>
       )}
+
+      <AddWineChoiceModal opened={addWineOpen} onClose={() => setAddWineOpen(false)} />
     </Stack>
   );
 }
