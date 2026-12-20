@@ -415,7 +415,6 @@ export function getWineDetail(db: Db, userId: string, wineId: string) {
     rating: number | null;
     comment: string | null;
     tasting_notes: string | null;
-    ai_tasting_notes: string | null;
     avg_price: number | null;
     in_stock: number;
     sealed_count: number;
@@ -481,7 +480,6 @@ export function getWineDetail(db: Db, userId: string, wineId: string) {
       rating: vintage.rating,
       comment: vintage.comment,
       tastingNotes: vintage.tasting_notes,
-      aiTastingNotes: vintage.ai_tasting_notes,
       avgPrice: vintage.avg_price == null ? null : Number(vintage.avg_price),
       inStock: vintage.in_stock,
       sealedCount: vintage.sealed_count,
@@ -551,7 +549,6 @@ function getVintageRow(db: Db, userId: string, vintageId: string) {
         rating: number | null;
         comment: string | null;
         tasting_notes: string | null;
-        ai_tasting_notes: string | null;
         wine_name: string;
         wine_type: string;
         wine_sweetness: string;
@@ -639,38 +636,6 @@ export function deleteVintage(db: Db, userId: string, vintageId: string) {
     });
   })();
   return getWineDetail(db, userId, row.wine_id);
-}
-
-export function updateVintageAiNotes(db: Db, userId: string, vintageId: string, aiTastingNotes: string | null) {
-  getVintageRow(db, userId, vintageId);
-  db.prepare('UPDATE vintages SET ai_tasting_notes = ?, updated_at = ? WHERE id = ? AND user_id = ?').run(
-    aiTastingNotes,
-    nowIso(),
-    vintageId,
-    userId,
-  );
-  return { vintageId, aiTastingNotes };
-}
-
-export function getVintageContext(db: Db, userId: string, vintageId: string) {
-  const row = getVintageRow(db, userId, vintageId);
-  const grapes = (
-    db
-      .prepare(
-        `SELECT d.name FROM wine_dictionary_links l JOIN dictionaries d ON d.id = l.dictionary_id
-         WHERE l.wine_id = ? AND d.kind = 'grape' ORDER BY d.name`,
-      )
-      .all(row.wine_id) as Array<{ name: string }>
-  ).map((item) => item.name);
-  const foods = (
-    db
-      .prepare(
-        `SELECT d.name FROM wine_dictionary_links l JOIN dictionaries d ON d.id = l.dictionary_id
-         WHERE l.wine_id = ? AND d.kind = 'food' ORDER BY d.name`,
-      )
-      .all(row.wine_id) as Array<{ name: string }>
-  ).map((item) => item.name);
-  return { ...row, grapes, foods };
 }
 
 export function getWineContext(db: Db, userId: string, wineId: string) {

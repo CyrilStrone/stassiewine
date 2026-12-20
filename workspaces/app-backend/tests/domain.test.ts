@@ -4,7 +4,6 @@ import { AppError } from '../src/errors';
 import {
   acceptFoodSuggestion,
   autofillWine,
-  generateTastingNotes,
   getAiSettingsView,
   listAiModels,
   suggestFoodPairings,
@@ -881,8 +880,7 @@ describe('settings', () => {
 describe('AI configuration and fallback', () => {
   it('requires configuration, encrypts keys at rest and exposes no plaintext', async () => {
     const wine = createWine(ctx.db, ctx.userId, baseWine({ name: 'AI Wine' }));
-    const detail = createVintage(ctx.db, ctx.userId, wine.id, baseVintage());
-    await expect(generateTastingNotes(ctx.db, ctx.env, ctx.userId, detail.vintages[0].id)).rejects.toMatchObject({
+    await expect(suggestFoodPairings(ctx.db, ctx.env, ctx.userId, wine.id)).rejects.toMatchObject({
       code: 'AI_NOT_CONFIGURED',
     });
     expect(getAiSettingsView(ctx.db, ctx.env, ctx.userId).configured).toBe(false);
@@ -1025,39 +1023,31 @@ describe('AI configuration and fallback', () => {
 });
 
 describe('AI provider calls (mocked fetch)', () => {
-  it('generates tasting notes and food pairings without mutating manual notes', async () => {
+  it('suggests food pairings without mutating manual notes', async () => {
     updateAiSettings(ctx.db, ctx.env, ctx.userId, {
       baseUrl: 'https://ai.example.com/v1',
       model: 'test-model',
       apiKey: 'test-key',
     });
     const wine = createWine(ctx.db, ctx.userId, baseWine({ name: 'Mock AI Wine' }));
-    const detail = createVintage(ctx.db, ctx.userId, wine.id, baseVintage({ year: 2015, tastingNotes: 'Manual note' }));
-    const vintageId = detail.vintages[0].id;
+    createVintage(ctx.db, ctx.userId, wine.id, baseVintage({ year: 2015, tastingNotes: 'Manual note' }));
     const originalFetch = globalThis.fetch;
     const calls: Array<{ url: string; body: any }> = [];
     globalThis.fetch = (async (input: any, init?: RequestInit) => {
       const body = JSON.parse(String(init?.body ?? '{}'));
       calls.push({ url: String(input), body });
-      const prompt = JSON.stringify(body.messages ?? []);
-      const content = prompt.includes('pairings')
-        ? JSON.stringify({ pairings: ['Roast duck', 'Mushroom risotto'] })
-        : 'Notes with dark cherry and cedar.';
+      const content = JSON.stringify({ pairings: ['Roast duck', 'Mushroom risotto'] });
       return new Response(JSON.stringify({ choices: [{ message: { content } }] }), {
         status: 200,
         headers: { 'content-type': 'application/json' },
       });
     }) as typeof fetch;
     try {
-      const notes = await generateTastingNotes(ctx.db, ctx.env, ctx.userId, vintageId);
-      expect(notes.aiTastingNotes).toBe('Notes with dark cherry and cedar.');
-      const afterNotes = getWineDetail(ctx.db, ctx.userId, wine.id).vintages[0];
-      expect(afterNotes.aiTastingNotes).toContain('dark cherry');
-      expect(afterNotes.tastingNotes).toBe('Manual note');
-
       const suggestions = await suggestFoodPairings(ctx.db, ctx.env, ctx.userId, wine.id);
       expect(suggestions.map((s) => s.name)).toEqual(['Roast duck', 'Mushroom risotto']);
-      expect(getWineDetail(ctx.db, ctx.userId, wine.id).foodSuggestions).toHaveLength(2);
+      const detail = getWineDetail(ctx.db, ctx.userId, wine.id);
+      expect(detail.foodSuggestions).toHaveLength(2);
+      expect(detail.vintages[0].tastingNotes).toBe('Manual note');
       expect(calls[0].url).toBe('https://ai.example.com/v1/chat/completions');
       expect(calls[0].body.model).toBe('test-model');
     } finally {

@@ -25,7 +25,6 @@ import {
   pushUnsubscribeSchema,
   settingsSchema,
   shelfInputSchema,
-  vintageAiNotesSchema,
   vintageInputSchema,
   wineInputSchema,
 } from '@stassiewine/contracts';
@@ -39,7 +38,6 @@ import {
   acceptFoodSuggestion,
   autofillWine,
   deleteFoodSuggestion,
-  generateTastingNotes,
   getAiSettingsView,
   listAiModels,
   suggestFoodPairings,
@@ -83,7 +81,6 @@ import {
   listWines,
   parseFilters,
   updateVintage,
-  updateVintageAiNotes,
   updateWine,
 } from './services/wines';
 
@@ -368,13 +365,6 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     return { wine: deleteVintage(db, user.id, id) };
   });
 
-  app.patch('/api/vintages/:id/ai-notes', async (request) => {
-    const user = requireAuth(request);
-    const { id } = request.params as { id: string };
-    const input = parseBody(vintageAiNotesSchema, request.body);
-    return { result: updateVintageAiNotes(db, user.id, id, input.aiTastingNotes) };
-  });
-
   // --- Photos ---
   app.post('/api/wines/:id/photos', async (request) => {
     const user = requireAuth(request);
@@ -585,12 +575,6 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
       }
     }
     return { draft: await autofillWine(db, env, user.id, { query, files }) };
-  });
-
-  app.post('/api/vintages/:id/ai/tasting-notes', async (request) => {
-    const user = requireAuth(request);
-    const { id } = request.params as { id: string };
-    return { result: await generateTastingNotes(db, env, user.id, id) };
   });
 
   app.post('/api/wines/:id/ai/food-pairings', async (request) => {

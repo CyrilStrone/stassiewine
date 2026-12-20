@@ -235,10 +235,6 @@ export const vintageInputSchema = z.object({
 });
 export type VintageInput = z.infer<typeof vintageInputSchema>;
 
-export const vintageAiNotesSchema = z.object({
-  aiTastingNotes: nullableText(8000),
-});
-
 export const bottleInputSchema = z.object({
   vintageId: z.string().min(1),
   shelfId: nullableText(80),

@@ -16,7 +16,6 @@ import {
   SimpleGrid,
   Stack,
   Text,
-  Textarea,
   ThemeIcon,
   Title,
 } from '@mantine/core';
@@ -25,7 +24,7 @@ import { modals } from '@mantine/modals';
 import { type Currency, PHOTO_KIND_LABELS, PHOTO_KINDS, type PhotoKind } from '@stassiewine/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ActionBar } from '../components/ActionBar';
 import { AdaptiveSelect } from '../components/AdaptiveSelect';
 import {
@@ -37,10 +36,10 @@ import {
 } from '../components/BottleDialogs';
 import { InfoTile } from '../components/InfoTile';
 import { PageHeader } from '../components/PageHeader';
-import { Bot, ImagePlus, Pencil, Plus, Sparkles, Trash2, Wine } from '../components/ui/icon';
+import { Bot, ImagePlus, Pencil, Plus, Sparkles, Trash2 } from '../components/ui/icon';
 import { VintageModal } from '../components/VintageModal';
 import { WineForm, type WineFormExtras } from '../components/WineForm';
-import { ApiError, api, del, get, patch, post, put } from '../lib/api';
+import { ApiError, api, del, get, post, put } from '../lib/api';
 import { countryName } from '../lib/countries';
 import {
   bottleStatusLabel,
@@ -271,20 +270,6 @@ function WineDetailPage() {
                   ),
                 },
               ]),
-          {
-            key: 'ai',
-            node: (
-              <Button
-                component={Link as any}
-                to='/import'
-                search={{ wineId: wine.id }}
-                variant='light'
-                leftSection={<Sparkles size={16} />}
-              >
-                {t('wineDetail.aiFill')}
-              </Button>
-            ),
-          },
           {
             key: 'delete',
             node: (
@@ -576,7 +561,6 @@ function WineDetailPage() {
           <VintageCard
             key={vintage.id}
             vintage={vintage}
-            wineId={wine.id}
             currency={user.currency}
             onEdit={() => setVintageModal({ opened: true, vintage })}
             onDelete={() => confirmDeleteVintage(vintage)}
@@ -589,7 +573,6 @@ function WineDetailPage() {
             onDeleteBottle={confirmDeleteBottle}
             onUploadPhotos={(files) => void uploadPhotos(files, { vintageId: vintage.id })}
             onDeletePhoto={(photoId) => deletePhoto.mutate(photoId)}
-            onRefresh={() => void refresh()}
           />
         ))
       )}
@@ -729,7 +712,6 @@ function AiPairingsButton({ wineId, onDone }: { wineId: string; onDone: () => vo
 
 interface VintageCardProps {
   vintage: Vintage;
-  wineId: string;
   currency: Currency;
   onEdit: () => void;
   onDelete: () => void;
@@ -742,13 +724,11 @@ interface VintageCardProps {
   onDeleteBottle: (bottle: Bottle) => void;
   onUploadPhotos: (files: File[]) => void;
   onDeletePhoto: (photoId: string) => void;
-  onRefresh: () => void;
 }
 
 function VintageCard(props: VintageCardProps) {
   const {
     vintage,
-    wineId,
     currency,
     onEdit,
     onDelete,
@@ -848,8 +828,6 @@ function VintageCard(props: VintageCardProps) {
             </Text>
           </Stack>
         )}
-
-        <VintageAiNotes vintage={vintage} wineId={wineId} onRefresh={props.onRefresh} />
 
         <Group gap='xs' wrap='wrap'>
           {vintage.photos.map((photo) => (
@@ -984,100 +962,5 @@ function VintageCard(props: VintageCardProps) {
         )}
       </Stack>
     </Card>
-  );
-}
-
-function VintageAiNotes({ vintage, wineId, onRefresh }: { vintage: Vintage; wineId: string; onRefresh: () => void }) {
-  const { t } = useI18n();
-  const queryClient = useQueryClient();
-  const savedNotes = vintage.aiTastingNotes ?? '';
-  const [text, setText] = useState(savedNotes);
-  const hasSavedNotes = savedNotes.trim().length > 0;
-  const hasChanges = text.trim() !== savedNotes.trim();
-
-  useEffect(() => {
-    setText(vintage.aiTastingNotes ?? '');
-  }, [vintage.id, vintage.aiTastingNotes]);
-
-  const invalidate = async () => {
-    await queryClient.invalidateQueries({ queryKey: ['wine', wineId] });
-    onRefresh();
-  };
-
-  const generate = useMutation({
-    mutationFn: () => post<{ result: { aiTastingNotes: string } }>(`/api/vintages/${vintage.id}/ai/tasting-notes`, {}),
-    onSuccess: async (result) => {
-      setText(result.result.aiTastingNotes);
-      await invalidate();
-    },
-    onError: (error) => {
-      if (error instanceof ApiError && error.code === 'AI_NOT_CONFIGURED') showError(error, t('import.needAi'));
-      else showError(error, t('errors.generic'));
-    },
-  });
-
-  const save = useMutation({
-    mutationFn: (value: string | null) => patch(`/api/vintages/${vintage.id}/ai-notes`, { aiTastingNotes: value }),
-    onSuccess: async () => {
-      showSuccess(t('common.saved'));
-      await invalidate();
-    },
-    onError: (error) => showError(error, t('errors.generic')),
-  });
-
-  return (
-    <Stack gap='xs'>
-      <Group justify='space-between' align='flex-start' wrap='wrap' gap='xs'>
-        <Text size='xs' c='dimmed' fw={600} pt={8}>
-          {t('wineDetail.aiTastingNotes')}
-        </Text>
-        <Button
-          size='xs'
-          variant='light'
-          leftSection={<Sparkles size={14} />}
-          loading={generate.isPending}
-          onClick={() => generate.mutate()}
-          w={{ base: '100%', xs: 'auto' }}
-        >
-          {generate.isPending ? t('wineDetail.generating') : t('wineDetail.generateAiNotes')}
-        </Button>
-      </Group>
-      <Textarea
-        autosize
-        minRows={2}
-        value={text}
-        onChange={(event) => setText(event.currentTarget.value)}
-        placeholder={t('wineDetail.aiTastingNotes')}
-      />
-      {(hasChanges || hasSavedNotes) && (
-        <Group gap='xs' w='100%'>
-          <Button
-            size='xs'
-            variant='light'
-            loading={save.isPending}
-            disabled={!hasChanges}
-            onClick={() => save.mutate(text.trim() || null)}
-            w={{ base: '100%', xs: 'auto' }}
-          >
-            {t('wineDetail.saveNotes')}
-          </Button>
-          {hasSavedNotes && (
-            <Button
-              size='xs'
-              variant='subtle'
-              color='red'
-              disabled={save.isPending}
-              onClick={() => {
-                setText('');
-                save.mutate(null);
-              }}
-              w={{ base: '100%', xs: 'auto' }}
-            >
-              {t('wineDetail.deleteAiNotes')}
-            </Button>
-          )}
-        </Group>
-      )}
-    </Stack>
   );
 }

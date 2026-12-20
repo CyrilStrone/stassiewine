@@ -16,7 +16,7 @@ import type { AppEnv } from '../env';
 import { AppError, badRequest, notFound } from '../errors';
 import { ensureDictionary } from './dictionaries';
 import { getUserRow } from './users';
-import { getVintageContext, getWineContext, updateVintageAiNotes } from './wines';
+import { getWineContext } from './wines';
 
 interface AiConfig {
   baseUrl: string;
@@ -886,33 +886,6 @@ export async function recognizeWinePhoto(
   files: Array<{ buffer: Buffer; mime: string }>,
 ) {
   return autofillWine(db, env, userId, { files });
-}
-
-export async function generateTastingNotes(db: Db, env: AppEnv, userId: string, vintageId: string) {
-  const config = requireAiConfig(db, env, userId);
-  const context = getVintageContext(db, userId, vintageId);
-  const prompt = `Write concise professional tasting notes (2-4 sentences, no bullet points, no heading) for this wine in ${localeOf(db, userId)}:
-Wine: ${context.wine_name}
-Type: ${context.wine_type}, sweetness: ${context.wine_sweetness}
-Vintage: ${context.year}
-Country: ${context.country_code ?? 'unknown'}, Region: ${context.region_name ?? 'unknown'}
-Grapes: ${context.grapes.join(', ') || 'unknown'}
-ABV: ${context.abv ?? 'unknown'}
-Rating: ${context.rating ?? 'not rated'}/10
-Comment: ${context.comment ?? 'none'}
-Existing tasting notes: ${context.tasting_notes ?? 'none'}
-Return plain text only.`;
-  const text = await chatCompletion(
-    config,
-    [
-      { role: 'system', content: 'You are an experienced sommelier. Return plain text, never JSON or markdown.' },
-      { role: 'user', content: prompt },
-    ],
-    false,
-  );
-  if (!text) throw new AppError(502, 'AI_BAD_RESPONSE', 'AI returned empty tasting notes');
-  updateVintageAiNotes(db, userId, vintageId, text);
-  return { aiTastingNotes: text };
 }
 
 export async function suggestFoodPairings(db: Db, env: AppEnv, userId: string, wineId: string) {

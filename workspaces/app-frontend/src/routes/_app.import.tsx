@@ -38,9 +38,6 @@ import type { AiSettings, WineDetail } from '../lib/types';
 import { showError, showSuccess } from '../lib/ui';
 
 export const Route = createFileRoute('/_app/import')({
-  validateSearch: (search: Record<string, unknown>): { wineId?: string } => ({
-    wineId: typeof search.wineId === 'string' && search.wineId ? search.wineId : undefined,
-  }),
   component: ImportPage,
 });
 
@@ -49,7 +46,6 @@ function ImportPage() {
   const user = useMe().data!;
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { wineId } = Route.useSearch();
 
   const [queryText, setQueryText] = useState('');
   const [files, setFiles] = useState<File[]>([]);
@@ -58,7 +54,6 @@ function ImportPage() {
   const [previews, setPreviews] = useState<string[]>([]);
   const [draft, setDraft] = useState<AiRecognizeDraft | null>(null);
   const [errorText, setErrorText] = useState<string | null>(null);
-  const [prefilledFor, setPrefilledFor] = useState<string | null>(null);
   const [bottleCount, setBottleCount] = useState<number | ''>(1);
 
   const aiSettings = useQuery({
@@ -66,24 +61,12 @@ function ImportPage() {
     queryFn: () => get<{ settings: AiSettings }>('/api/ai/settings').then((result) => result.settings),
   });
 
-  const wineQuery = useQuery({
-    queryKey: ['wine', wineId],
-    queryFn: () => get<{ wine: WineDetail }>(`/api/wines/${wineId}`).then((result) => result.wine),
-    enabled: Boolean(wineId),
-  });
-  const wineParamTarget = wineId ? wineQuery.data : undefined;
-  const duplicateFlow = !wineId && Boolean(draft?.duplicateWineId);
+  const duplicateFlow = Boolean(draft?.duplicateWineId);
   const duplicateWineQuery = useQuery({
     queryKey: ['wine', draft?.duplicateWineId],
     queryFn: () => get<{ wine: WineDetail }>(`/api/wines/${draft?.duplicateWineId}`).then((result) => result.wine),
     enabled: duplicateFlow,
   });
-
-  useEffect(() => {
-    if (!wineParamTarget || prefilledFor === wineParamTarget.id) return;
-    setQueryText(wineParamTarget.name);
-    setPrefilledFor(wineParamTarget.id);
-  }, [wineParamTarget, prefilledFor]);
 
   useEffect(() => {
     setBottleCount(1);
@@ -202,12 +185,7 @@ function ImportPage() {
 
   return (
     <Stack gap='lg' maw={860} w='100%'>
-      <PageHeader
-        title={t('import.title')}
-        description={
-          wineParamTarget ? t('import.editingWine', { name: wineParamTarget.name }) : t('import.description')
-        }
-      />
+      <PageHeader title={t('import.title')} description={t('import.description')} />
 
       {aiSettings.data && !configured && (
         <Alert color='orange' title={t('settings.aiNotConfigured')}>
@@ -518,15 +496,7 @@ function ImportPage() {
             )}
 
             <Group gap='xs' w='100%'>
-              {wineParamTarget ? (
-                <Button
-                  loading={applyToWine.isPending}
-                  onClick={() => applyToWine.mutate({ target: wineParamTarget, bottles: 0 })}
-                  w={{ base: '100%', xs: 'auto' }}
-                >
-                  {t('import.applyToWine')}
-                </Button>
-              ) : duplicateFlow ? (
+              {duplicateFlow ? (
                 <>
                   <Button
                     loading={applyToWine.isPending}

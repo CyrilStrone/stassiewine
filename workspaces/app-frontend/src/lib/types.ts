@@ -100,7 +100,6 @@ export interface Vintage {
   rating: number | null;
   comment: string | null;
   tastingNotes: string | null;
-  aiTastingNotes: string | null;
   avgPrice: number | null;
   inStock: number;
   sealedCount: number;

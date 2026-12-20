@@ -724,7 +724,7 @@ function SettingsPage() {
                     onClick={() => saveAi.mutate('')}
                     w={{ base: '100%', xs: 'auto' }}
                   >
-                    {t('wineDetail.deleteAiNotes')}
+                    {t('settings.aiClearKey')}
                   </Button>
                 )}
               </Group>
