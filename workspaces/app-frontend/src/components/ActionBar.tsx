@@ -25,7 +25,14 @@ export function ActionBar({ items }: { items: ActionItem[] }) {
           ? cloneElement(rest[0].node, { fullWidth: true })
           : rest.length > 1 && (
               <SimpleGrid cols={2} spacing='xs'>
-                {rest.map((item) => cloneElement(item.node, { key: item.key, fullWidth: true }))}
+                {rest.map((item, index) => {
+                  const isOddLast = rest.length % 2 === 1 && index === rest.length - 1;
+                  return cloneElement(item.node, {
+                    key: item.key,
+                    fullWidth: true,
+                    ...(isOddLast ? { style: { ...(item.node.props.style ?? {}), gridColumn: '1 / -1' } } : {}),
+                  });
+                })}
               </SimpleGrid>
             )}
       </Stack>
