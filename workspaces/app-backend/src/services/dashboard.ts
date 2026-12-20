@@ -39,7 +39,6 @@ export function getDashboard(db: Db, userId: string, timezone = 'UTC') {
         `SELECT v.year, w.id AS wine_id, w.name AS wine_name
          FROM vintages v JOIN wines w ON w.id = v.wine_id
          WHERE w.user_id = ? AND v.deleted_at IS NULL AND w.deleted_at IS NULL
-           AND EXISTS (SELECT 1 FROM bottles b WHERE b.vintage_id = v.id AND b.status IN ('closed','opened'))
          ORDER BY v.year ${order} LIMIT 1`,
       )
       .get(userId) as { year: number; wine_id: string; wine_name: string } | undefined;

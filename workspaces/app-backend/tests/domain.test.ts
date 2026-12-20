@@ -698,6 +698,18 @@ describe('dashboard', () => {
       daysLeft: 3,
     });
   });
+
+  it('finds the oldest and youngest wines by vintage even without bottles', () => {
+    const older = createWine(ctx.db, ctx.userId, baseWine({ name: 'Older' }));
+    createVintage(ctx.db, ctx.userId, older.id, baseVintage({ year: 1998 }));
+    const younger = createWine(ctx.db, ctx.userId, baseWine({ name: 'Younger' }));
+    createVintage(ctx.db, ctx.userId, younger.id, baseVintage({ year: 2021 }));
+
+    const dashboard = getDashboard(ctx.db, ctx.userId, 'UTC');
+    expect(dashboard.oldest).toMatchObject({ year: 1998, wineId: older.id, wineName: 'Older' });
+    expect(dashboard.youngest).toMatchObject({ year: 2021, wineId: younger.id, wineName: 'Younger' });
+    expect(dashboard.bottleCount).toBe(0);
+  });
 });
 
 describe('reminders', () => {
