@@ -208,6 +208,8 @@
   "wineDetail.acceptPairing": "Accept",
   "wineDetail.removePairing": "Remove",
   "wineDetail.addBottle": "Add bottle",
+  "wineDetail.chooseWine": "Wine",
+  "wineDetail.chooseWinePlaceholder": "Select a wine",
   "wineDetail.addBottles": "Add several",
   "wineDetail.editBottle": "Edit bottle",
   "wineDetail.bottleUpdated": "Bottle updated",

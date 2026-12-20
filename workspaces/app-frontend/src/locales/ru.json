@@ -208,6 +208,8 @@
   "wineDetail.acceptPairing": "Принять",
   "wineDetail.removePairing": "Удалить",
   "wineDetail.addBottle": "Добавить бутылку",
+  "wineDetail.chooseWine": "Вино",
+  "wineDetail.chooseWinePlaceholder": "Выберите вино",
   "wineDetail.addBottles": "Добавить несколько",
   "wineDetail.editBottle": "Редактировать бутылку",
   "wineDetail.bottleUpdated": "Бутылка обновлена",

@@ -13,11 +13,13 @@ import {
   ThemeIcon,
   Title,
 } from '@mantine/core';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
+import { useState } from 'react';
+import { QuickAddBottleModal } from '../components/BottleDialogs';
 import { HistoryFeed } from '../components/HistoryFeed';
 import { PageHeader } from '../components/PageHeader';
-import { Archive, CalendarClock, Globe2, ImageUp, ScanLine, Wine } from '../components/ui/icon';
+import { Archive, CalendarClock, GlassWater, Globe2, ImageUp, ScanLine, Wine } from '../components/ui/icon';
 import { get } from '../lib/api';
 import { formatDate, formatMoney } from '../lib/format';
 import { useI18n } from '../lib/i18n';
@@ -32,6 +34,8 @@ function DashboardPage() {
   const { t, locale } = useI18n();
   const me = useMe();
   const user = me.data!;
+  const queryClient = useQueryClient();
+  const [addBottleOpen, setAddBottleOpen] = useState(false);
   const dashboard = useQuery({
     queryKey: ['dashboard'],
     queryFn: () => get<{ dashboard: Dashboard }>('/api/dashboard').then((result) => result.dashboard),
@@ -66,10 +70,18 @@ function DashboardPage() {
         title={t('dashboard.title')}
         actions={[
           {
-            key: 'add',
+            key: 'add-bottle',
             primary: true,
             node: (
-              <Button component={Link as any} to='/wines/new' leftSection={<Wine size={16} />}>
+              <Button leftSection={<GlassWater size={16} />} onClick={() => setAddBottleOpen(true)}>
+                {t('wineDetail.addBottle')}
+              </Button>
+            ),
+          },
+          {
+            key: 'add',
+            node: (
+              <Button component={Link as any} to='/wines/new' variant='light' leftSection={<Wine size={16} />}>
                 {t('dashboard.addWine')}
               </Button>
             ),
@@ -276,6 +288,18 @@ function DashboardPage() {
           </Card>
         </Grid.Col>
       </Grid>
+
+      <QuickAddBottleModal
+        opened={addBottleOpen}
+        onClose={() => setAddBottleOpen(false)}
+        onDone={() => {
+          void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+          void queryClient.invalidateQueries({ queryKey: ['wines'] });
+          void queryClient.invalidateQueries({ queryKey: ['wine'] });
+          void queryClient.invalidateQueries({ queryKey: ['shelves'] });
+          void queryClient.invalidateQueries({ queryKey: ['history'] });
+        }}
+      />
     </Stack>
   );
 }

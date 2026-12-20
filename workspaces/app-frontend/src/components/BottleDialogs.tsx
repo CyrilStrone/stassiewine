@@ -17,7 +17,7 @@ import { useEffect, useState } from 'react';
 import { get, patch, post } from '../lib/api';
 import { formatDate } from '../lib/format';
 import { useI18n } from '../lib/i18n';
-import type { DictionaryItem, ShelfListItem, WineDetail } from '../lib/types';
+import type { DictionaryItem, ShelfListItem, WineDetail, WineListItem } from '../lib/types';
 import { showError, showSuccess } from '../lib/ui';
 import { AdaptiveSelect } from './AdaptiveSelect';
 import { NumberField } from './NumberField';
@@ -688,6 +688,154 @@ export function OpenBottleModal({ opened: modalOpened, bottle, onClose, onDone }
             }
           >
             {t('wineDetail.openBottleFull')}
+          </Button>
+        </Group>
+      </Stack>
+    </Modal>
+  );
+}
+
+interface QuickAddProps {
+  opened: boolean;
+  onClose: () => void;
+  onDone: () => void;
+}
+
+export function QuickAddBottleModal({ opened: modalOpened, onClose, onDone }: QuickAddProps) {
+  const { t } = useI18n();
+  const [wineId, setWineId] = useState<string | null>(null);
+  const [vintageId, setVintageId] = useState<string | null>(null);
+  const [count, setCount] = useState<number | ''>(1);
+
+  const wines = useQuery({
+    queryKey: ['wines', 'quick-add'],
+    queryFn: () => get<{ items: WineListItem[] }>('/api/wines?sort=name').then((result) => result.items),
+    enabled: modalOpened,
+    staleTime: 0,
+  });
+  const wineDetail = useQuery({
+    queryKey: ['wine', wineId],
+    queryFn: () => get<{ wine: WineDetail }>(`/api/wines/${wineId}`).then((result) => result.wine),
+    enabled: modalOpened && Boolean(wineId),
+  });
+
+  useEffect(() => {
+    if (!modalOpened) return;
+    setWineId(null);
+    setVintageId(null);
+    setCount(1);
+  }, [modalOpened]);
+
+  useEffect(() => {
+    setVintageId(null);
+  }, [wineId]);
+
+  useEffect(() => {
+    if (!wineDetail.data) return;
+    const vintages = wineDetail.data.vintages;
+    setVintageId((current) =>
+      current && vintages.some((vintage) => vintage.id === current) ? current : (vintages[0]?.id ?? null),
+    );
+  }, [wineDetail.data]);
+
+  const save = useMutation({
+    mutationFn: (payload: Record<string, unknown>) => post('/api/bottles', payload),
+    onSuccess: () => {
+      showSuccess(t('wineDetail.bottleAdded'));
+      onDone();
+      onClose();
+    },
+    onError: (error) => showError(error, t('errors.generic')),
+  });
+  const saveBulk = useMutation({
+    mutationFn: (payload: Record<string, unknown>) =>
+      post<{ result: { created: number; requested: number } }>('/api/bottles/bulk', payload),
+    onSuccess: (result) => {
+      showSuccess(t('wineDetail.bottlesAdded', { count: result.result.created, requested: result.result.requested }));
+      onDone();
+      onClose();
+    },
+    onError: (error) => showError(error, t('errors.generic')),
+  });
+
+  const wineOptions = (wines.data ?? []).map((wine) => ({
+    value: wine.id,
+    label:
+      wine.minYear != null
+        ? `${wine.name} · ${wine.minYear}${wine.maxYear != null && wine.maxYear !== wine.minYear ? `–${wine.maxYear}` : ''}`
+        : wine.name,
+  }));
+  const vintageOptions = (wineDetail.data?.vintages ?? []).map((vintage) => ({
+    value: vintage.id,
+    label: `${vintage.year} · ${t('wines.stock', { count: vintage.inStock })}`,
+  }));
+
+  const submit = () => {
+    if (!vintageId) return;
+    const n = Math.max(1, Math.min(500, Math.floor(Number(count || 1))));
+    const base = { vintageId, shelfId: null, purchasePrice: null, drinkUntil: null };
+    if (n === 1) {
+      save.mutate({ ...base, rowIndex: null, colIndex: null });
+    } else {
+      saveBulk.mutate({ ...base, count: n });
+    }
+  };
+
+  const noVintages = Boolean(wineDetail.data && wineDetail.data.vintages.length === 0);
+
+  return (
+    <Modal opened={modalOpened} onClose={onClose} title={t('wineDetail.addBottle')} size='md'>
+      <Stack>
+        {wines.isError && <Alert color='red'>{t('errors.generic')}</Alert>}
+        {wines.data && wines.data.length === 0 && <Alert color='orange'>{t('wines.empty')}</Alert>}
+        <AdaptiveSelect
+          label={t('wineDetail.chooseWine')}
+          data={wineOptions}
+          value={wineId}
+          onChange={(value) => setWineId(value || null)}
+          searchable
+          clearable
+          placeholder={t('wineDetail.chooseWinePlaceholder')}
+          nothingFoundMessage={t('common.none')}
+          disabled={!wines.data || wines.data.length === 0}
+        />
+        {noVintages ? (
+          <Alert color='orange'>{t('wineDetail.noVintagesToAdd')}</Alert>
+        ) : (
+          <>
+            <SimpleGrid cols={{ base: 1, xs: 2 }} spacing='sm'>
+              <AdaptiveSelect
+                label={t('wineDetail.chooseVintage')}
+                data={vintageOptions}
+                value={vintageId}
+                onChange={(value) => setVintageId(value || null)}
+                allowDeselect={false}
+                disabled={!wineId || wineDetail.isLoading}
+              />
+              <NumberField
+                label={t('wineDetail.count')}
+                min={1}
+                max={500}
+                allowDecimal={false}
+                value={count}
+                onChange={(value) => setCount(value ?? '')}
+              />
+            </SimpleGrid>
+            <Text size='xs' c='dimmed'>
+              {t('wineDetail.addBottleHint')}
+            </Text>
+          </>
+        )}
+        <Group justify='flex-end'>
+          <Button variant='default' onClick={onClose}>
+            {t('common.cancel')}
+          </Button>
+          <Button
+            loading={save.isPending || saveBulk.isPending}
+            disabled={!vintageId || count === '' || Number(count) < 1}
+            onClick={submit}
+          >
+            {t('common.add')}
           </Button>
         </Group>
       </Stack>
