@@ -28,7 +28,13 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { ActionBar } from '../components/ActionBar';
 import { AdaptiveSelect } from '../components/AdaptiveSelect';
-import { AddBottleModal, EditBottleModal, MoveBottleModal, OpenBottleModal } from '../components/BottleDialogs';
+import {
+  AddBottleModal,
+  ConsumeBottleModal,
+  EditBottleModal,
+  MoveBottleModal,
+  OpenBottleModal,
+} from '../components/BottleDialogs';
 import { InfoTile } from '../components/InfoTile';
 import { PageHeader } from '../components/PageHeader';
 import { Bot, ImagePlus, Pencil, Plus, Sparkles, Trash2, Wine } from '../components/ui/icon';
@@ -83,6 +89,7 @@ function WineDetailPage() {
     vintageId: null,
   });
   const [openBottle, setOpenBottle] = useState<Bottle | null>(null);
+  const [consumeBottle, setConsumeBottle] = useState<Bottle | null>(null);
   const [editBottle, setEditBottle] = useState<Bottle | null>(null);
   const [moveBottle, setMoveBottle] = useState<Bottle | null>(null);
   const [photoKind, setPhotoKind] = useState<PhotoKind>('face');
@@ -143,8 +150,7 @@ function WineDetailPage() {
   });
 
   const bottleAction = useMutation({
-    mutationFn: ({ action, bottleId }: { action: 'consume' | 'cancel-open' | 'delete'; bottleId: string }) => {
-      if (action === 'consume') return post(`/api/bottles/${bottleId}/consume`, { note: null });
+    mutationFn: ({ action, bottleId }: { action: 'cancel-open' | 'delete'; bottleId: string }) => {
       if (action === 'cancel-open') return post(`/api/bottles/${bottleId}/cancel-open`, {});
       return del(`/api/bottles/${bottleId}`, { note: null });
     },
@@ -223,24 +229,6 @@ function WineDetailPage() {
   const bottleLabel = (bottle: Bottle) => {
     const year = bottle.year ?? wine.vintages.find((vintage) => vintage.id === bottle.vintageId)?.year;
     return year ? `${wine.name} · ${year}` : wine.name;
-  };
-
-  const confirmConsume = (bottle: Bottle) => {
-    modals.openConfirmModal({
-      title: t('wineDetail.consumeBottle'),
-      children: (
-        <Stack gap={4}>
-          <Text size='sm' fw={600}>
-            {bottleLabel(bottle)}
-          </Text>
-          <Text size='sm' c='dimmed'>
-            {t('wineDetail.confirmConsumeBottle')}
-          </Text>
-        </Stack>
-      ),
-      labels: { confirm: t('common.confirm'), cancel: t('common.cancel') },
-      onConfirm: () => bottleAction.mutate({ action: 'consume', bottleId: bottle.id }),
-    });
   };
 
   const confirmDeleteBottle = (bottle: Bottle) => {
@@ -595,7 +583,7 @@ function WineDetailPage() {
             onAddBottle={() => setAddBottle({ opened: true, vintageId: vintage.id })}
             onOpenBottle={setOpenBottle}
             onMoveBottle={setMoveBottle}
-            onConsume={confirmConsume}
+            onConsume={setConsumeBottle}
             onCancelOpen={(bottle) => bottleAction.mutate({ action: 'cancel-open', bottleId: bottle.id })}
             onEditBottle={setEditBottle}
             onDeleteBottle={confirmDeleteBottle}
@@ -661,6 +649,12 @@ function WineDetailPage() {
         opened={openBottle !== null}
         bottle={openBottle}
         onClose={() => setOpenBottle(null)}
+        onDone={() => void refresh()}
+      />
+      <ConsumeBottleModal
+        opened={consumeBottle !== null}
+        bottle={consumeBottle}
+        onClose={() => setConsumeBottle(null)}
         onDone={() => void refresh()}
       />
       <EditBottleModal

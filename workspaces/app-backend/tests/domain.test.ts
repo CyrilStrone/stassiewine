@@ -249,6 +249,26 @@ describe('wine inventory rules', () => {
     expect(getShelfDetail(ctx.db, ctx.userId, shelf.id).bottles).toHaveLength(2);
   });
 
+  it('consumes a bottle with a custom past date and rejects a future date', () => {
+    const wine = createWine(ctx.db, ctx.userId, baseWine({ name: 'Consume Date Wine' }));
+    const detail = createVintage(ctx.db, ctx.userId, wine.id, baseVintage());
+    const bottle = addBottle(ctx.db, ctx.userId, {
+      vintageId: detail.vintages[0].id,
+      shelfId: null,
+      rowIndex: null,
+      colIndex: null,
+      purchasePrice: null,
+      drinkUntil: null,
+    });
+    const today = formatDateOnly(new Date());
+    const yesterday = addDaysToDateOnly(today, -1);
+    const tomorrow = addDaysToDateOnly(today, 1);
+    expect(() => consumeBottle(ctx.db, ctx.userId, bottle.id, null, tomorrow)).toThrowError(/future/);
+    const consumed = consumeBottle(ctx.db, ctx.userId, bottle.id, 'Finished', yesterday);
+    expect(consumed.status).toBe('consumed');
+    expect(consumed.consumedAt).toBe(`${yesterday}T12:00:00.000Z`);
+  });
+
   it('updates the finish date of an opened bottle and preserves it when omitted', () => {
     const wine = createWine(ctx.db, ctx.userId, baseWine({ name: 'Opened Edit Wine' }));
     const detail = createVintage(ctx.db, ctx.userId, wine.id, baseVintage());

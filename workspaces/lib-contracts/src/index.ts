@@ -318,6 +318,12 @@ export type OpenBottleInput = z.infer<typeof openBottleSchema>;
 
 export const noteSchema = z.object({ note: nullableText(1000) });
 
+export const consumeBottleSchema = z.object({
+  note: nullableText(1000),
+  consumedOn: optionalIsoDate,
+});
+export type ConsumeBottleInput = z.infer<typeof consumeBottleSchema>;
+
 const labels = z.array(z.string().trim().max(100)).max(100).default([]);
 
 export const shelfInputSchema = z

@@ -15,6 +15,7 @@ import {
   bottleUpdateSchema,
   bulkBottlesSchema,
   changePasswordSchema,
+  consumeBottleSchema,
   dictionaryInputSchema,
   loginSchema,
   noteSchema,
@@ -463,8 +464,8 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   app.post('/api/bottles/:id/consume', async (request) => {
     const user = requireAuth(request);
     const { id } = request.params as { id: string };
-    const input = parseBody(noteSchema, request.body ?? {});
-    return { bottle: consumeBottle(db, user.id, id, input.note) };
+    const input = parseBody(consumeBottleSchema, request.body ?? {});
+    return { bottle: consumeBottle(db, user.id, id, input.note, input.consumedOn ?? null) };
   });
 
   app.post('/api/bottles/:id/cancel-open', async (request) => {

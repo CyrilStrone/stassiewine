@@ -22,7 +22,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { AdaptiveSelect } from '../components/AdaptiveSelect';
-import { EditBottleModal, MoveBottleModal, OpenBottleModal } from '../components/BottleDialogs';
+import { ConsumeBottleModal, EditBottleModal, MoveBottleModal, OpenBottleModal } from '../components/BottleDialogs';
 import { PageHeader } from '../components/PageHeader';
 import { ShelfFormModal } from '../components/ShelfFormModal';
 import { ArrowLeft, ChevronRight, Move, Pencil, Plus, Trash2 } from '../components/ui/icon';
@@ -65,6 +65,7 @@ function ShelfDetailPage() {
   const [addCell, setAddCell] = useState<{ row: number; col: number } | null>(null);
   const [selectedBottle, setSelectedBottle] = useState<ShelfBottle | null>(null);
   const [openBottle, setOpenBottle] = useState<ShelfBottle | null>(null);
+  const [consumeBottle, setConsumeBottle] = useState<ShelfBottle | null>(null);
   const [editBottle, setEditBottle] = useState<ShelfBottle | null>(null);
   const [moveBottle, setMoveBottle] = useState<ShelfBottle | null>(null);
 
@@ -95,8 +96,7 @@ function ShelfDetailPage() {
   });
 
   const bottleAction = useMutation({
-    mutationFn: ({ action, bottleId }: { action: 'consume' | 'cancel-open' | 'delete'; bottleId: string }) => {
-      if (action === 'consume') return post(`/api/bottles/${bottleId}/consume`, { note: null });
+    mutationFn: ({ action, bottleId }: { action: 'cancel-open' | 'delete'; bottleId: string }) => {
       if (action === 'cancel-open') return post(`/api/bottles/${bottleId}/cancel-open`, {});
       return del(`/api/bottles/${bottleId}`, { note: null });
     },
@@ -137,24 +137,6 @@ function ShelfDetailPage() {
       labels: { confirm: t('common.delete'), cancel: t('common.cancel') },
       confirmProps: { color: 'red' },
       onConfirm: () => removeShelf.mutate(),
-    });
-  };
-
-  const confirmConsume = (bottle: ShelfBottle) => {
-    modals.openConfirmModal({
-      title: t('wineDetail.consumeBottle'),
-      children: (
-        <Stack gap={4}>
-          <Text size='sm' fw={600}>
-            {bottle.wineName} · {bottle.year}
-          </Text>
-          <Text size='sm' c='dimmed'>
-            {t('wineDetail.confirmConsumeBottle')}
-          </Text>
-        </Stack>
-      ),
-      labels: { confirm: t('common.confirm'), cancel: t('common.cancel') },
-      onConfirm: () => bottleAction.mutate({ action: 'consume', bottleId: bottle.id }),
     });
   };
 
@@ -460,7 +442,14 @@ function ShelfDetailPage() {
                 </Button>
               ) : (
                 <>
-                  <Button fullWidth onClick={() => confirmConsume(selectedBottle)}>
+                  <Button
+                    fullWidth
+                    onClick={() => {
+                      const target = selectedBottle;
+                      setSelectedBottle(null);
+                      setConsumeBottle(target);
+                    }}
+                  >
                     {t('wineDetail.consumeBottle')}
                   </Button>
                   <Button
@@ -474,7 +463,15 @@ function ShelfDetailPage() {
                 </>
               )}
               {selectedBottle.status === 'closed' && (
-                <Button fullWidth variant='default' onClick={() => confirmConsume(selectedBottle)}>
+                <Button
+                  fullWidth
+                  variant='default'
+                  onClick={() => {
+                    const target = selectedBottle;
+                    setSelectedBottle(null);
+                    setConsumeBottle(target);
+                  }}
+                >
                   {t('wineDetail.consumeBottle')}
                 </Button>
               )}
@@ -533,6 +530,12 @@ function ShelfDetailPage() {
         opened={openBottle !== null}
         bottle={openBottle}
         onClose={() => setOpenBottle(null)}
+        onDone={() => void refresh()}
+      />
+      <ConsumeBottleModal
+        opened={consumeBottle !== null}
+        bottle={consumeBottle}
+        onClose={() => setConsumeBottle(null)}
         onDone={() => void refresh()}
       />
       <EditBottleModal

@@ -694,3 +694,75 @@ export function OpenBottleModal({ opened: modalOpened, bottle, onClose, onDone }
     </Modal>
   );
 }
+
+interface ConsumeProps {
+  opened: boolean;
+  bottle: { id: string; wineName?: string; year?: number } | null;
+  onClose: () => void;
+  onDone: () => void;
+}
+
+export function ConsumeBottleModal({ opened: modalOpened, bottle, onClose, onDone }: ConsumeProps) {
+  const { t } = useI18n();
+  const form = useForm({
+    mode: 'controlled',
+    initialValues: { consumedOn: todayDateOnly() },
+  });
+
+  useEffect(() => {
+    if (!modalOpened) return;
+    form.setValues({ consumedOn: todayDateOnly() });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modalOpened, bottle?.id]);
+
+  const consume = useMutation({
+    mutationFn: (payload: { note: string | null; consumedOn: string }) =>
+      post(`/api/bottles/${bottle?.id}/consume`, payload),
+    onSuccess: () => {
+      showSuccess(t('bottleDialog.consumedSuccess'));
+      onDone();
+      onClose();
+    },
+    onError: (error) => showError(error, t('errors.generic')),
+  });
+
+  return (
+    <Modal opened={modalOpened} onClose={onClose} title={t('wineDetail.consumeBottle')} size='md'>
+      <Stack>
+        {bottle?.wineName && (
+          <Text fw={600}>
+            {bottle.wineName}
+            {bottle.year != null ? ` · ${bottle.year}` : ''}
+          </Text>
+        )}
+        <Text size='sm' c='dimmed'>
+          {t('wineDetail.confirmConsumeBottle')}
+        </Text>
+        <DateInput
+          label={t('wineDetail.consumedOn')}
+          description={t('wineDetail.consumedOnHint')}
+          valueFormat='YYYY-MM-DD'
+          maxDate={new Date()}
+          value={form.values.consumedOn}
+          onChange={(value) => form.setFieldValue('consumedOn', value || todayDateOnly())}
+        />
+        <Group justify='flex-end'>
+          <Button variant='default' onClick={onClose}>
+            {t('common.cancel')}
+          </Button>
+          <Button
+            loading={consume.isPending}
+            onClick={() =>
+              consume.mutate({
+                note: null,
+                consumedOn: form.values.consumedOn || todayDateOnly(),
+              })
+            }
+          >
+            {t('common.confirm')}
+          </Button>
+        </Group>
+      </Stack>
+    </Modal>
+  );
+}

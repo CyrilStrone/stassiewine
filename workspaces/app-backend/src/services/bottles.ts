@@ -342,15 +342,25 @@ export function openBottle(db: Db, userId: string, bottleId: string, input: Open
   return mapBottle(getBottleContext(db, userId, bottleId));
 }
 
-export function consumeBottle(db: Db, userId: string, bottleId: string, note?: string | null) {
+export function consumeBottle(
+  db: Db,
+  userId: string,
+  bottleId: string,
+  note?: string | null,
+  consumedOn?: string | null,
+) {
   const row = getBottleContext(db, userId, bottleId);
   if (row.status !== 'closed' && row.status !== 'opened') {
     throw conflict('INVALID_BOTTLE_STATE', 'Bottle is not in stock');
   }
+  const user = getUserRow(db, userId);
+  const today = dateInTimeZone(new Date(), user.timezone);
+  if (consumedOn && consumedOn > today) throw badRequest('Bottle cannot be consumed in the future');
   const now = nowIso();
+  const consumedAt = consumedOn && consumedOn !== today ? `${consumedOn}T12:00:00.000Z` : now;
   db.transaction(() => {
     db.prepare("UPDATE bottles SET status = 'consumed', consumed_at = ?, updated_at = ? WHERE id = ?").run(
-      now,
+      consumedAt,
       now,
       bottleId,
     );
