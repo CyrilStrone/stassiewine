@@ -32,7 +32,9 @@ export function publicDictionary(row: DictionaryRow) {
 export function listDictionaries(db: Db, userId: string) {
   const rows = db
     .prepare(
-      `SELECT d.*, (SELECT COUNT(*) FROM wine_dictionary_links l WHERE l.dictionary_id = d.id) AS wine_count
+      `SELECT d.*, (SELECT COUNT(*) FROM wine_dictionary_links l
+         JOIN wines w ON w.id = l.wine_id
+         WHERE l.dictionary_id = d.id AND w.deleted_at IS NULL) AS wine_count
        FROM dictionaries d WHERE d.user_id = ? ORDER BY d.kind, d.name COLLATE NOCASE`,
     )
     .all(userId) as Array<DictionaryRow & { wine_count: number }>;

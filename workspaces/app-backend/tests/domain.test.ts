@@ -646,6 +646,18 @@ describe('filters, dictionaries and isolation', () => {
     expect(listDictionaries(ctx.db, ctx.userId).some((d) => (d.kind as string) === 'volume')).toBe(false);
   });
 
+  it('does not count deleted wines in dictionary usage', () => {
+    const wine = createWine(ctx.db, ctx.userId, baseWine({ name: 'Deleted Usage Wine', grapes: ['Malbec'] }));
+    const activeWine = createWine(ctx.db, ctx.userId, baseWine({ name: 'Active Usage Wine', grapes: ['Malbec'] }));
+    const usage = () =>
+      listDictionaries(ctx.db, ctx.userId).find((d) => d.kind === 'grape' && d.name === 'Malbec')?.wineCount;
+    expect(usage()).toBe(2);
+    deleteWine(ctx.db, ctx.userId, wine.id);
+    expect(usage()).toBe(1);
+    deleteWine(ctx.db, ctx.userId, activeWine.id);
+    expect(usage()).toBe(0);
+  });
+
   it('isolates collections between users and keeps admin out of user data', () => {
     const wine = createWine(ctx.db, ctx.userId, baseWine({ name: 'Private Wine' }));
     const detail = createVintage(ctx.db, ctx.userId, wine.id, baseVintage());
