@@ -47,8 +47,7 @@ corepack pnpm start        # production: node workspaces/app-backend/dist/main.j
 corepack pnpm test         # Vitest: доменные правила backend
 corepack pnpm typecheck    # tsc во всех workspace
 corepack pnpm lint:check   # Biome
-corepack pnpm icons:generate # favicon/PWA-иконки и manifest из assets/icons/icon.svg
-corepack pnpm icons:check  # иконки + запрет прямого импорта lucide-react вне ui/icon
+corepack pnpm icons:check  # иконки + запрет прямого импорта lucide-react вне ui/icon (генерация — при pnpm build)
 corepack pnpm locales:check # паритет ru.json и en.json
 corepack pnpm check        # lint + icons + locales + typecheck + test
 ```

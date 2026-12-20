@@ -15,7 +15,7 @@
 - Шрифт любых полей ввода (`input`, `textarea`, `select` и обёрток Mantine: Select, Autocomplete, TagsInput, DateInput, NumberInput, PasswordInput) — не меньше **16px**: иначе iOS Safari зумит страницу при фокусе. Правило закреплено в `styles.css`.
 - Иконки, favicon и тексты — по правилам forever-wedding:
   - импорт `lucide-react` только в `workspaces/app-frontend/src/components/ui/icon/index.ts`, остальные файлы берут иконки оттуда (`pnpm icons:check`);
-  - favicon/PWA-иконки и `manifest.webmanifest` генерируются из `public/assets/icons/icon.svg` командой `pnpm icons:generate`; иконки и favicon прозрачные, фон только в manifest (`background_color`), а `apple-touch-icon` 180×180 — с непрозрачным фоном для iOS;
+  - favicon/PWA-иконки и `manifest.webmanifest` генерируются из `public/assets/icons/icon.svg` плагином `pluginUpdateIcons` из `@jenesei-software/jenesei-plugin-vite` в `workspaces/app-frontend/vite.config.ts` при `vite build` (`pnpm build`); иконки и favicon прозрачные, фон только в manifest (`background_color`), а `apple-touch-icon` 180×180 — с непрозрачным фоном для iOS;
   - тексты интерфейса только в `src/locales/ru.json` и `src/locales/en.json` (эталон — `en.json`), без inline `{ ru, en }` в компонентах; паритет ключей проверяет `pnpm locales:check`;
   - новые ключи добавлять сразу в обе локали, подписи типов/сладости/статусов брать из локалей (не дублировать словари в коде).
 - Backend: Fastify + `better-sqlite3` + SQL-миграции в `src/db/index.ts`. Без NestJS, Prisma, Redis и очередей.

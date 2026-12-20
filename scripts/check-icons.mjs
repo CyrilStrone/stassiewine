@@ -15,7 +15,7 @@ const required = [
 
 const missing = required.filter((file) => !fs.existsSync(file) || fs.statSync(file).size === 0);
 if (missing.length > 0) {
-  console.error('Missing icon assets (run `pnpm icons:generate`):');
+  console.error('Missing icon assets (run `pnpm build` to regenerate them via jenesei-plugin-vite):');
   for (const file of missing) console.error(` - ${path.relative(root, file)}`);
   process.exit(1);
 }

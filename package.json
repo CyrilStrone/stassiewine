@@ -18,14 +18,12 @@
     "lint": "biome check --write .",
     "lint:check": "biome check .",
     "format": "biome format --write .",
-    "icons:generate": "node scripts/generate-icons.mjs",
     "icons:check": "node scripts/check-icons.mjs && node scripts/check-icon-imports.mjs",
     "locales:check": "node scripts/check-locales.mjs",
     "check": "pnpm lint:check && pnpm icons:check && pnpm locales:check && pnpm typecheck && pnpm test"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
-    "sharp": "0.35.5",
     "typescript": "7.1.2",
     "vitest": "5.1.2"
   }
