@@ -1,52 +1,47 @@
 # Деплой StassieWine
 
-## Параметры площадки
+Личные параметры площадки (реальный домен, IP сервера, имена/UUID ресурсов Coolify, email администратора) в этот файл не записываются. Храните их в локальном `docs/deployment.local.md` (игнорируется git) или в password manager.
 
-| Параметр          | Значение                                                                 |
-| ----------------- | ------------------------------------------------------------------------ |
-| Публичный домен   | `https://stassiewine.jenesei.ru`                                         |
-| Сервер            | **Fluttershy** (`191.44.51.157`), Coolify                                |
-| Репозиторий       | `https://github.com/CyrilStrone/stassiewine`, ветка `main`               |
-| Сборка            | `Dockerfile` из корня репозитория (multi-stage, один runtime-контейнер)  |
-| Порт приложения   | `3000`                                                                   |
-| Healthcheck       | `GET /api/health`                                                        |
-| Постоянный volume | `/data` (SQLite + загруженные фото)                                      |
-| Автодеплой        | Coolify webhook / auto-deploy при push в `main`                          |
+## Общие параметры
+
+| Параметр          | Пример / значение                                              |
+| ----------------- | -------------------------------------------------------------- |
+| Публичный домен   | `https://your-domain.example`                                  |
+| Сервер            | Coolify на вашем сервере                                       |
+| Репозиторий       | ваш GitHub-репозиторий, ветка `main`                           |
+| Сборка            | `Dockerfile` из корня репозитория (multi-stage, один контейнер) |
+| Порт приложения   | `3000`                                                         |
+| Healthcheck       | `GET /api/health`                                              |
+| Постоянный volume | `/data` (SQLite + загруженные фото)                            |
+| Автодеплой        | Coolify webhook / auto-deploy при push в `main`                |
 | TLS               | терминирует Coolify/Traefik (Let's Encrypt), контейнер слушает HTTP:3000 |
-
-Фактические ресурсы Coolify (созданы 2026-12-18):
-
-- проект **StassieWine** — `eouj8rivlwy230wo4qpgik7v`, окружение `production` — `dxrmj9shnmyh7632rbw2zzp6`;
-- приложение **StassieWine** — `stsgplnx4vcm9vyw6p2injta`, сервер **Fluttershy** (`dg4r71wpyzbipmv0qmh2daev`), source — публичный GitHub `https://github.com/CyrilStrone/stassiewine`, ветка `main`;
-- постоянный volume `stsgplnx4vcm9vyw6p2injta-stassiewine-data` → `/data`;
-- начальный администратор: `cyrilstrone@gmail.com`; пароль задан в `ADMIN_PASSWORD` окружения Coolify (в репозитории и документации не хранится).
-
-Важно: `stassiewine.jenesei.ru` на момент подготовки документа не имеет DNS-записи (NXDOMAIN). Перед первым деплоем нужно создать A-запись на `191.44.51.157` (или CNAME, если так принято для зоны `jenesei.ru`).
 
 ## 1. DNS
 
+Создайте DNS-запись для своего домена на IP сервера:
+
 ```text
-stassiewine.jenesei.ru    A    191.44.51.157
+your-domain.example    A    <IP вашего сервера>
 ```
 
 После распространения DNS проверьте:
 
 ```powershell
-Resolve-DnsName stassiewine.jenesei.ru
+Resolve-DnsName your-domain.example
 ```
 
 ## 2. Приложение в Coolify
 
-Создать новое приложение (Application) в Coolify на сервере Fluttershy:
+Создать новое приложение (Application) в Coolify:
 
-- **Source:** GitHub-репозиторий `CyrilStrone/stassiewine`, ветка `main`.
+- **Source:** ваш GitHub-репозиторий, ветка `main`.
 - **Build Pack:** Dockerfile.
 - **Base Directory:** `/` (корень репозитория).
 - **Dockerfile Location:** `/Dockerfile`.
 - **Ports Exposes:** `3000`.
-- **Domains:** `https://stassiewine.jenesei.ru`.
+- **Domains:** `https://your-domain.example`.
 - **Healthcheck Path:** `/api/health`.
-- **Persistent Storage:** volume с именем `stassiewine-data`, mount path `/data`.
+- **Persistent Storage:** volume `stassiewine-data`, mount path `/data`.
 - **Auto Deploy:** включить (push в `main` → пересборка и деплой).
 - **Watch Paths:** не ограничивать (или `workspaces/**`, `Dockerfile`, `package.json`, `pnpm-lock.yaml`).
 
@@ -59,7 +54,7 @@ Resolve-DnsName stassiewine.jenesei.ru
 ```dotenv
 NODE_ENV=production
 PORT=3000
-APP_ORIGIN=https://stassiewine.jenesei.ru
+APP_ORIGIN=https://your-domain.example
 DATA_DIR=/data
 FRONTEND_DIST=/app/frontend
 
@@ -83,7 +78,7 @@ SMTP_PORT=587
 SMTP_SECURE=false
 SMTP_USER=
 SMTP_PASSWORD=
-MAIL_FROM=StassieWine <no-reply@stassiewine.jenesei.ru>
+MAIL_FROM=StassieWine <no-reply@your-domain.example>
 
 # Частота проверки напоминаний, минут
 REMINDER_CHECK_INTERVAL_MINUTES=60
@@ -106,7 +101,7 @@ AI_API_KEY=
 - `SESSION_SECRET` меняет только подписи/шифрование; при смене `APP_ENCRYPTION_KEY` сохранённые AI-ключи придётся ввести заново.
 - `ADMIN_PASSWORD` из env не перезаписывает существующего администратора при последующих деплоях.
 - Секреты хранить только в Coolify (или password manager), не в git.
-- **Push-уведомления:** работают в production на HTTPS (`https://stassiewine.jenesei.ru`) без дополнительных ключей — VAPID-ключи сгенерируются при первом обращении и сохранятся в SQLite на `/data`. Если ключи заданы в env, они имеют приоритет (удобно при переносе/нескольких окружениях). На iPhone push работают только после добавления сайта на экран «Домой» (iOS 16.4+). На сервере нужен исходящий HTTPS к push-сервисам браузеров (FCM/Mozilla/Apple).
+- **Push-уведомления:** работают в production на HTTPS без дополнительных ключей — VAPID-ключи сгенерируются при первом обращении и сохранятся в SQLite на `/data`. Если ключи заданы в env, они имеют приоритет (удобно при переносе/нескольких окружениях). На iPhone push работают только после добавления сайта на экран «Домой» (iOS 16.4+). На сервере нужен исходящий HTTPS к push-сервисам браузеров (FCM/Mozilla/Apple).
 
 ## 4. Сборка образа
 
@@ -127,14 +122,14 @@ docker run --rm -p 4310:3000 -e APP_ORIGIN=http://127.0.0.1:4310 -e SESSION_SECR
 
 ## 5. Первый деплой и проверка
 
-1. Залить код в `main` GitHub-репозитория `CyrilStrone/stassiewine`.
-2. Создать DNS A-запись и приложение в Coolify (см. выше), заполнить env, подключить volume `/data`.
+1. Залить код в `main` GitHub-репозитория.
+2. Создать DNS-запись и приложение в Coolify (см. выше), заполнить env, подключить volume `/data`.
 3. Нажать Deploy (или дождаться автодеплоя после push).
 4. Проверить:
 
 ```powershell
-Invoke-WebRequest -UseBasicParsing https://stassiewine.jenesei.ru/api/health
-Invoke-WebRequest -UseBasicParsing https://stassiewine.jenesei.ru/ | Select-Object StatusCode
+Invoke-WebRequest -UseBasicParsing https://your-domain.example/api/health
+Invoke-WebRequest -UseBasicParsing https://your-domain.example/ | Select-Object StatusCode
 ```
 
 5. Войти администратором из `ADMIN_EMAIL` / `ADMIN_PASSWORD`.

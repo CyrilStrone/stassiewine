@@ -2,13 +2,11 @@
 
 Личная коллекция вин: вина → винтажи → бутылки, полки и ячейки, история, справочники, AI-помощник, штрихкоды, напоминания и карта стран.
 
-Домен: **https://stassiewine.jenesei.ru** (Coolify, сервер Fluttershy).
-
 ## Документация
 
 - [docs/business-logic.md](docs/business-logic.md) — предметная область и правила, источник истины.
 - [docs/architecture.md](docs/architecture.md) — стек, структура pnpm, модель данных, API и ключевые решения.
-- [docs/deployment.md](docs/deployment.md) — Coolify, DNS, переменные окружения, volume, backup/restore.
+- [docs/deployment.md](docs/deployment.md) — Docker/Coolify, DNS, переменные окружения, volume, backup/restore (без персональных данных).
 - [AGENTS.md](AGENTS.md) — правила для агентов и разработчиков.
 
 ## Стек

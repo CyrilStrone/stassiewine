@@ -14,3 +14,4 @@ output/
 .tanstack/
 *.log
 .DS_Store
+docs/*.local.md
