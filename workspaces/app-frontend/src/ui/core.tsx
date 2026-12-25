@@ -2079,7 +2079,7 @@ AppShell.Header = (props: AnyProps) => {
     <header
       {...rest}
       className={cx(
-        'fixed inset-x-0 top-0 z-50 flex h-[60px] items-center border-b border-[var(--border)] bg-[var(--surface)]',
+        'fixed inset-x-0 top-0 z-50 hidden h-[60px] items-center border-b border-[var(--border)] bg-[var(--surface)] sm:flex',
         className,
       )}
       style={style}
@@ -2089,71 +2089,28 @@ AppShell.Header = (props: AnyProps) => {
   );
 };
 AppShell.Navbar = (props: AnyProps) => {
-  const { children, className, onClose, ...raw } = props;
+  const { children, className, ...raw } = props;
   const ctx = useContext(ShellCtx);
   const [rest, style] = splitProps(raw);
-  const collapsed = Boolean(ctx.navbar?.collapsed?.mobile);
   const width = ctx.navbar?.width ?? 250;
-
-  useEffect(() => {
-    if (collapsed || typeof window === 'undefined') return;
-    if (!window.matchMedia('(max-width: 639px)').matches) return;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose?.();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.body.style.overflow = previous;
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [collapsed, onClose]);
-
   return (
-    <>
-      <aside
-        {...rest}
-        className={cx(
-          'fixed bottom-0 left-0 top-[60px] z-40 hidden overflow-y-auto border-r border-[var(--border)] bg-[var(--surface)] p-3 sm:block',
-          className,
-        )}
-        style={{ ...style, width }}
-      >
-        {children}
-      </aside>
-      {!collapsed && (
-        <div className='fixed inset-0 z-[70] sm:hidden'>
-          {/* biome-ignore lint/a11y/noStaticElementInteractions: backdrop closes the mobile menu */}
-          <div className='ui-overlay-in absolute inset-0 bg-black/50 backdrop-blur-[2px]' onClick={onClose} />
-          <aside className='ui-drawer-in absolute inset-y-0 left-0 flex w-[min(85vw,300px)] flex-col bg-[var(--surface)] shadow-2xl'>
-            <div className='flex h-[60px] shrink-0 items-center justify-between border-b border-[var(--border)] pl-4 pr-3'>
-              <span className='text-lg font-semibold tracking-tight'>StassieWine</span>
-              <button
-                type='button'
-                onClick={onClose}
-                aria-label='Close'
-                className='flex h-9 w-9 items-center justify-center rounded-full text-[var(--muted)] transition hover:bg-[var(--default)] hover:text-[var(--foreground)]'
-              >
-                <X size={20} />
-              </button>
-            </div>
-            <div className='min-h-0 flex-1 overflow-y-auto p-3'>{children}</div>
-          </aside>
-        </div>
+    <aside
+      {...rest}
+      className={cx(
+        'fixed bottom-0 left-0 top-[60px] z-40 hidden overflow-y-auto border-r border-[var(--border)] bg-[var(--surface)] p-3 sm:block',
+        className,
       )}
-    </>
+      style={{ ...style, width }}
+    >
+      {children}
+    </aside>
   );
 };
 AppShell.Main = (props: AnyProps) => {
   const { children, className, ...raw } = props;
   const [rest, style] = splitProps(raw);
   return (
-    <main
-      {...rest}
-      className={cx('ui-shell-main min-h-screen bg-[var(--background)] pt-[60px]', className)}
-      style={style}
-    >
+    <main {...rest} className={cx('ui-shell-main min-h-screen bg-[var(--background)]', className)} style={style}>
       <div className='mx-auto w-full max-w-[1400px] p-4'>{children}</div>
     </main>
   );

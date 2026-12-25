@@ -1,14 +1,15 @@
 import type { ThemeMode } from '@stassiewine/contracts';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
-import { ActionIcon, AppShell, Avatar, Burger, Group, Menu, NavLink, ScrollArea, Text, Title, Tooltip } from '@ui/core';
-import { type ReactNode, useState } from 'react';
+import { ActionIcon, AppShell, Avatar, Group, Menu, NavLink, ScrollArea, Text, Title, Tooltip } from '@ui/core';
+import type { ReactNode } from 'react';
 import { post, put } from '../lib/api';
 import { useI18n } from '../lib/i18n';
 import type { MessageKey } from '../lib/messages';
 import { ME_QUERY_KEY, writeCachedAppearance } from '../lib/queries';
 import type { User } from '../lib/types';
 import { showError } from '../lib/ui';
+import { MobileNav } from './MobileNav';
 import {
   Archive,
   BookOpen,
@@ -43,7 +44,6 @@ const BASE_NAV: NavItem[] = [
 
 export function AppLayout({ user, children }: { user: User; children: ReactNode }) {
   const { t } = useI18n();
-  const [opened, setOpened] = useState(false);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
@@ -108,21 +108,10 @@ export function AppLayout({ user, children }: { user: User; children: ReactNode 
   const LinkComponent = Link as any;
 
   return (
-    <AppShell
-      header={{ height: 60 }}
-      navbar={{ width: 250, breakpoint: 'sm', collapsed: { mobile: !opened } }}
-      padding='md'
-    >
+    <AppShell header={{ height: 60 }} navbar={{ width: 250, breakpoint: 'sm' }} padding='md'>
       <AppShell.Header>
         <Group h='100%' px='md' justify='space-between' wrap='nowrap'>
           <Group gap='sm' wrap='nowrap'>
-            <Burger
-              opened={opened}
-              onClick={() => setOpened((value) => !value)}
-              hiddenFrom='sm'
-              size='sm'
-              aria-label={t('nav.openMenu')}
-            />
             <Title order={3}>StassieWine</Title>
           </Group>
           <Group gap='xs' wrap='nowrap'>
@@ -156,7 +145,7 @@ export function AppLayout({ user, children }: { user: User; children: ReactNode 
         </Group>
       </AppShell.Header>
 
-      <AppShell.Navbar p='sm' onClose={() => setOpened(false)}>
+      <AppShell.Navbar p='sm'>
         <ScrollArea>
           {navItems.map((item) => {
             const Icon = item.icon;
@@ -169,7 +158,6 @@ export function AppLayout({ user, children }: { user: User; children: ReactNode 
                 active={isActive(item)}
                 label={t(item.label)}
                 leftSection={<Icon size={18} />}
-                onClick={() => setOpened(false)}
                 mb={4}
               />
             );
@@ -179,10 +167,19 @@ export function AppLayout({ user, children }: { user: User; children: ReactNode 
 
       <AppShell.Main>
         <div style={{ maxWidth: 1400, margin: '0 auto' }}>{children}</div>
-        <Text size='xs' c='dimmed' ta='center' mt='xl'>
+        <Text size='xs' c='dimmed' ta='center' mt='xl' className='hidden sm:block'>
           StassieWine
         </Text>
       </AppShell.Main>
+
+      <MobileNav
+        isAdmin={user.role === 'admin'}
+        email={user.email}
+        themeIcon={themeIcon}
+        themeLabel={themeLabel}
+        onToggleTheme={() => toggleTheme.mutate(nextTheme[user.theme])}
+        onLogout={() => logout.mutate()}
+      />
     </AppShell>
   );
 }

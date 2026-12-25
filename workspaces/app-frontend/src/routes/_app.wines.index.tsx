@@ -29,6 +29,7 @@ import { CountrySelect } from '../components/CountrySelect';
 import { EmptyState } from '../components/EmptyState';
 import { NumberField } from '../components/NumberField';
 import { PageHeader } from '../components/PageHeader';
+import { PageTabs } from '../components/PageTabs';
 import { Filter, LayoutGrid, List, Search, Wine, X } from '../components/ui/icon';
 import { get, withQuery } from '../lib/api';
 import { countryName } from '../lib/countries';
@@ -128,7 +129,6 @@ function WinesPage() {
     setFilters((current) => ({ ...current, [key]: value }));
 
   const activeFilterCount = [
-    filters.availability,
     filters.type,
     filters.country,
     filters.grape.trim(),
@@ -143,7 +143,12 @@ function WinesPage() {
   ].filter((value) => value !== null && value !== '').length;
   const hasActiveFilters = activeFilterCount > 0;
   const resetFilters = () =>
-    setFilters((current) => ({ ...EMPTY_FILTERS, search: current.search, sort: current.sort }));
+    setFilters((current) => ({
+      ...EMPTY_FILTERS,
+      search: current.search,
+      sort: current.sort,
+      availability: current.availability,
+    }));
 
   const typeOptions = WINE_TYPES.map((type) => ({ value: type, label: wineTypeLabel(type, locale) }));
   const columns = user.gridColumns ? { base: 1, xs: 2, sm: 3, lg: user.gridColumns } : { base: 1, xs: 2, sm: 3, lg: 3 };
@@ -152,6 +157,16 @@ function WinesPage() {
   return (
     <Stack gap='lg'>
       <PageHeader title={t('wines.title')} />
+
+      <PageTabs
+        tabs={[
+          { key: 'all', label: t('common.all') },
+          { key: 'in_stock', label: t('wines.inStock') },
+          { key: 'out_of_stock', label: t('wines.outOfStock') },
+        ]}
+        value={filters.availability ?? 'all'}
+        onChange={(value) => update('availability', value === 'all' ? null : value)}
+      />
 
       <Paper withBorder p={{ base: 'sm', sm: 'md' }} radius='md'>
         <Stack gap='sm'>
@@ -205,17 +220,6 @@ function WinesPage() {
 
           <Collapse expanded={opened}>
             <SimpleGrid cols={{ base: 1, xs: 2, md: 3, lg: 4 }} mt='sm' spacing='sm'>
-              <AdaptiveSelect
-                label={t('wines.availability')}
-                value={filters.availability}
-                onChange={(value) => update('availability', value)}
-                clearable
-                placeholder={t('common.all')}
-                data={[
-                  { value: 'in_stock', label: t('wines.inStock') },
-                  { value: 'out_of_stock', label: t('wines.outOfStock') },
-                ]}
-              />
               <AdaptiveSelect
                 label={t('wines.type')}
                 value={filters.type}
