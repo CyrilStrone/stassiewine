@@ -201,9 +201,7 @@ export const wineInputSchema = z.object({
   grapes: stringList,
   foods: stringList,
   attributes: stringList,
-  sources: stringList,
   vineyards: stringList,
-  sourceNote: nullableText(2000),
   note: nullableText(4000),
 });
 export type WineInput = z.infer<typeof wineInputSchema>;

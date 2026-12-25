@@ -10,8 +10,8 @@ import {
   Text,
   Title,
   Tooltip,
-  useComputedColorScheme,
 } from '@mantine/core';
+import type { ThemeMode } from '@stassiewine/contracts';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
 import { type ReactNode, useState } from 'react';
@@ -28,10 +28,9 @@ import {
   LayoutDashboard,
   LogOut,
   Map as MapIcon,
+  Monitor,
   Moon,
-  ScanLine,
   Settings,
-  Sparkles,
   Sun,
   Users,
   Wine,
@@ -48,8 +47,6 @@ const BASE_NAV: NavItem[] = [
   { to: '/', label: 'nav.dashboard', icon: LayoutDashboard, exact: true },
   { to: '/wines', label: 'nav.wines', icon: Wine },
   { to: '/shelves', label: 'nav.shelves', icon: Archive },
-  { to: '/scan', label: 'nav.scan', icon: ScanLine },
-  { to: '/import', label: 'nav.import', icon: Sparkles },
   { to: '/map', label: 'nav.map', icon: MapIcon },
   { to: '/history', label: 'nav.history', icon: History },
   { to: '/dictionaries', label: 'nav.dictionaries', icon: BookOpen },
@@ -62,7 +59,10 @@ export function AppLayout({ user, children }: { user: User; children: ReactNode 
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const computed = useComputedColorScheme('light');
+  const nextTheme: Record<ThemeMode, ThemeMode> = { auto: 'light', light: 'dark', dark: 'auto' };
+  const themeLabel = t(`settings.theme.${user.theme}` as MessageKey);
+  const themeIcon =
+    user.theme === 'light' ? <Sun size={18} /> : user.theme === 'dark' ? <Moon size={18} /> : <Monitor size={18} />;
 
   const logout = useMutation({
     mutationFn: () => post('/api/auth/logout'),
@@ -74,7 +74,7 @@ export function AppLayout({ user, children }: { user: User; children: ReactNode 
   });
 
   const toggleTheme = useMutation({
-    mutationFn: (nextTheme: 'light' | 'dark') =>
+    mutationFn: (nextTheme: ThemeMode) =>
       put<{ user: User }>('/api/settings', {
         locale: user.locale,
         currency: user.currency,
@@ -138,15 +138,15 @@ export function AppLayout({ user, children }: { user: User; children: ReactNode 
             <Title order={3}>StassieWine</Title>
           </Group>
           <Group gap='xs' wrap='nowrap'>
-            <Tooltip label={computed === 'dark' ? t('settings.theme.light') : t('settings.theme.dark')} withArrow>
+            <Tooltip label={`${t('settings.theme')}: ${themeLabel}`} withArrow>
               <ActionIcon
                 variant='subtle'
                 size='lg'
-                aria-label={t('settings.theme')}
+                aria-label={`${t('settings.theme')}: ${themeLabel}`}
                 loading={toggleTheme.isPending}
-                onClick={() => toggleTheme.mutate(computed === 'dark' ? 'light' : 'dark')}
+                onClick={() => toggleTheme.mutate(nextTheme[user.theme])}
               >
-                {computed === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+                {themeIcon}
               </ActionIcon>
             </Tooltip>
             <Menu position='bottom-end' withinPortal>

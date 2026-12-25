@@ -104,7 +104,7 @@ function DictionariesPage() {
       title: t('common.delete'),
       children: <Text size='sm'>{t('dict.deleteConfirm', { name: item.name })}</Text>,
       labels: { confirm: t('common.delete'), cancel: t('common.cancel') },
-      confirmProps: { color: 'red' },
+      confirmProps: { color: 'red', variant: 'light' },
       onConfirm: () => remove.mutate(item.id),
     });
   };

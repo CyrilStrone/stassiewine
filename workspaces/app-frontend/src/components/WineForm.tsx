@@ -5,7 +5,6 @@ import {
   Autocomplete,
   Button,
   Card,
-  FileButton,
   Group,
   Image,
   Progress,
@@ -20,7 +19,6 @@ import {
 import { DateInput } from '@mantine/dates';
 import { useForm } from '@mantine/form';
 import {
-  PHOTO_KIND_LABELS,
   PHOTO_KINDS,
   type PhotoKind,
   SWEETNESS_LEVELS,
@@ -33,10 +31,11 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { get } from '../lib/api';
-import { sweetnessLabel, wineTypeLabel } from '../lib/format';
+import { photoKindLabel, sweetnessLabel, wineTypeLabel } from '../lib/format';
 import { useI18n } from '../lib/i18n';
-import type { DictionaryItem, Photo } from '../lib/types';
+import type { DictionaryItem } from '../lib/types';
 import { AdaptiveSelect } from './AdaptiveSelect';
+import { AddPhotosModal } from './AddPhotosModal';
 import { CountrySelect } from './CountrySelect';
 import { NumberField } from './NumberField';
 import { ImagePlus, Trash2 } from './ui/icon';
@@ -52,9 +51,7 @@ export const EMPTY_WINE_FORM: WineInput = {
   grapes: [],
   foods: [],
   attributes: [],
-  sources: [],
   vineyards: [],
-  sourceNote: null,
   note: null,
 };
 
@@ -86,9 +83,13 @@ const EMPTY_VINTAGE_FORM: VintageFormValues = {
   purchaseNote: '',
 };
 
+export interface PhotoUpload {
+  file: File;
+  kind: PhotoKind;
+}
+
 export interface WineFormExtras {
-  photos: File[];
-  photoKind: PhotoKind;
+  photos: PhotoUpload[];
   bottleCount: number;
   purchasePrice: number | null;
   purchaseSources: string[];
@@ -112,8 +113,6 @@ interface WineFormProps {
   initial?: Partial<WineInput>;
   initialVintage?: InitialVintageFormValues;
   initialPhotos?: File[];
-  existingPhotos?: Photo[];
-  onDeleteExistingPhoto?: (photoId: string) => void;
   mode: 'create' | 'edit';
   submitting?: boolean;
   onSubmit: (wine: WineInput, vintage: VintageInput | null, extras: WineFormExtras) => Promise<void> | void;
@@ -126,8 +125,6 @@ export function WineForm({
   initial,
   initialVintage,
   initialPhotos,
-  existingPhotos,
-  onDeleteExistingPhoto,
   mode,
   submitting,
   onSubmit,
@@ -136,12 +133,14 @@ export function WineForm({
   const { t, locale } = useI18n();
   const [active, setActive] = useState(0);
   const [stepError, setStepError] = useState<string | null>(null);
-  const [photoFiles, setPhotoFiles] = useState<File[]>(() => [...(initialPhotos ?? [])]);
+  const [photoFiles, setPhotoFiles] = useState<PhotoUpload[]>(() =>
+    (initialPhotos ?? []).map((file) => ({ file, kind: 'face' as PhotoKind })),
+  );
   const [photoPreviews, setPhotoPreviews] = useState<string[]>([]);
-  const [photoKind, setPhotoKind] = useState<PhotoKind>('face');
+  const [photosModalOpened, setPhotosModalOpened] = useState(false);
 
   useEffect(() => {
-    const urls = photoFiles.map((file) => URL.createObjectURL(file));
+    const urls = photoFiles.map((item) => URL.createObjectURL(item.file));
     setPhotoPreviews(urls);
     return () => {
       for (const url of urls) URL.revokeObjectURL(url);
@@ -191,7 +190,7 @@ export function WineForm({
           { label: t('wineForm.step3') },
           { label: t('wineForm.step4') },
         ]
-      : [{ label: t('wineForm.step1') }, { label: t('wineForm.step2') }, { label: t('wineForm.step4') }];
+      : [{ label: t('wineForm.step1') }, { label: t('wineForm.step2') }, { label: t('wineForm.step4Edit') }];
   const isLast = active === steps.length - 1;
 
   const hasVintageData = (v: VintageFormValues) =>
@@ -279,12 +278,10 @@ export function WineForm({
       volumeMl: form.values.volumeMl ? Number(form.values.volumeMl) : null,
       region: form.values.region?.trim() || null,
       appellation: form.values.appellation?.trim() || null,
-      sourceNote: form.values.sourceNote?.trim() || null,
       note: form.values.note?.trim() || null,
     };
     await onSubmit(values, vintage, {
       photos: photoFiles,
-      photoKind,
       bottleCount,
       purchasePrice,
       purchaseSources,
@@ -325,6 +322,12 @@ export function WineForm({
             allowDecimal={false}
             value={form.values.volumeMl ?? ''}
             onChange={(value) => form.setFieldValue('volumeMl', value)}
+          />
+          <TagsInput
+            label={t('wineForm.attributes')}
+            description={t('wineForm.tagsHint')}
+            data={namesFor('attribute')}
+            {...form.getInputProps('attributes')}
           />
         </Stack>
       );
@@ -456,119 +459,63 @@ export function WineForm({
     }
     return (
       <Stack>
-        <TagsInput
-          label={t('wineForm.attributes')}
-          description={t('wineForm.tagsHint')}
-          data={namesFor('attribute')}
-          {...form.getInputProps('attributes')}
-        />
         <Textarea label={t('wineForm.note')} autosize minRows={3} {...form.getInputProps('note')} />
-        <Stack gap='xs'>
-          <Stack gap={2}>
-            <Text fw={600} size='sm'>
-              {t('wineForm.photos')}
-            </Text>
-            <Text size='xs' c='dimmed'>
-              {t('wineForm.photosHint')}
-            </Text>
-          </Stack>
-          {existingPhotos && existingPhotos.length > 0 && (
-            <SimpleGrid
-              cols={{
-                base: existingPhotos.length === 1 ? 1 : 3,
-                sm: existingPhotos.length === 1 ? 1 : existingPhotos.length === 2 ? 2 : 4,
-              }}
-              spacing='xs'
-            >
-              {existingPhotos.map((photo) => (
-                <Card key={photo.id} withBorder padding={4} radius='sm'>
-                  <AspectRatio ratio={existingPhotos.length === 1 ? 16 / 10 : 1}>
-                    <Image src={photo.thumbUrl} alt={photo.kind} className='wine-photo' />
-                  </AspectRatio>
-                  <Group justify='space-between' mt={4} gap={2} wrap='nowrap'>
-                    <Text size='xs' c='dimmed' lineClamp={1}>
-                      {PHOTO_KIND_LABELS[photo.kind]}
-                    </Text>
-                    {onDeleteExistingPhoto && (
-                      <ActionIcon
-                        size='xs'
-                        color='red'
-                        variant='subtle'
-                        onClick={() => onDeleteExistingPhoto(photo.id)}
-                        aria-label={t('common.delete')}
-                      >
-                        <Trash2 size={12} />
-                      </ActionIcon>
-                    )}
-                  </Group>
-                </Card>
-              ))}
-            </SimpleGrid>
-          )}
-          <SimpleGrid cols={{ base: 1, xs: 2 }} spacing='xs'>
-            <AdaptiveSelect
-              label={t('wineDetail.photoKind')}
-              data={WINE_PHOTO_KINDS.map((kind) => ({ value: kind, label: PHOTO_KIND_LABELS[kind] }))}
-              value={photoKind}
-              onChange={(value) => value && setPhotoKind(value as PhotoKind)}
-              allowDeselect={false}
-            />
-            <FileButton
-              multiple
-              accept='image/*'
-              onChange={(selected) => {
-                if (selected.length > 0) {
-                  setPhotoFiles((current) => [...current, ...selected].slice(0, 20));
-                }
-              }}
-            >
-              {(props) => (
-                <Button
-                  {...props}
-                  variant='light'
-                  leftSection={<ImagePlus size={16} />}
-                  style={{ alignSelf: 'flex-end' }}
-                  w='100%'
-                >
-                  {t('wineDetail.addPhotos')}
-                </Button>
-              )}
-            </FileButton>
-          </SimpleGrid>
-          {photoFiles.length > 0 && (
-            <SimpleGrid
-              cols={{
-                base: photoFiles.length === 1 ? 1 : 2,
-                sm: photoFiles.length === 1 ? 1 : photoFiles.length === 2 ? 2 : 4,
-              }}
-              spacing='xs'
-            >
-              {photoFiles.map((file, index) => (
-                <Card key={`${file.name}-${file.size}-${index}`} withBorder padding={4} radius='sm' pos='relative'>
-                  <AspectRatio ratio={photoFiles.length === 1 ? 16 / 10 : 1}>
-                    <Image src={photoPreviews[index]} alt={file.name} className='wine-photo' />
-                  </AspectRatio>
-                  <ActionIcon
-                    size='sm'
-                    color='red'
-                    variant='filled'
-                    pos='absolute'
-                    top={8}
-                    right={8}
-                    style={{ zIndex: 2 }}
-                    onClick={() => setPhotoFiles((current) => current.filter((_, i) => i !== index))}
-                    aria-label={t('common.delete')}
+        {mode === 'create' && (
+          <Stack gap='xs'>
+            <Group justify='space-between' align='flex-end' wrap='wrap' gap='sm'>
+              <Stack gap={2}>
+                <Text fw={600} size='sm'>
+                  {t('wineForm.photos')}
+                </Text>
+                <Text size='xs' c='dimmed'>
+                  {t('wineForm.photosHint')}
+                </Text>
+              </Stack>
+              <Button variant='light' leftSection={<ImagePlus size={16} />} onClick={() => setPhotosModalOpened(true)}>
+                {t('wineDetail.addPhotos')}
+              </Button>
+            </Group>
+            {photoFiles.length > 0 && (
+              <SimpleGrid
+                cols={{
+                  base: photoFiles.length === 1 ? 1 : 2,
+                  sm: photoFiles.length === 1 ? 1 : photoFiles.length === 2 ? 2 : 4,
+                }}
+                spacing='xs'
+              >
+                {photoFiles.map((item, index) => (
+                  <Card
+                    key={`${item.file.name}-${item.file.size}-${index}`}
+                    withBorder
+                    padding={4}
+                    radius='sm'
+                    pos='relative'
                   >
-                    <Trash2 size={12} />
-                  </ActionIcon>
-                  <Text size='xs' c='dimmed' lineClamp={1} mt={4}>
-                    {file.name}
-                  </Text>
-                </Card>
-              ))}
-            </SimpleGrid>
-          )}
-        </Stack>
+                    <AspectRatio ratio={photoFiles.length === 1 ? 16 / 10 : 1}>
+                      <Image src={photoPreviews[index]} alt={item.file.name} className='wine-photo' />
+                    </AspectRatio>
+                    <ActionIcon
+                      size='sm'
+                      color='red'
+                      variant='light'
+                      pos='absolute'
+                      top={8}
+                      right={8}
+                      style={{ zIndex: 2 }}
+                      onClick={() => setPhotoFiles((current) => current.filter((_, i) => i !== index))}
+                      aria-label={t('common.delete')}
+                    >
+                      <Trash2 size={12} />
+                    </ActionIcon>
+                    <Text size='xs' c='dimmed' lineClamp={1} mt={4}>
+                      {photoKindLabel(item.kind, locale)} · {item.file.name}
+                    </Text>
+                  </Card>
+                ))}
+              </SimpleGrid>
+            )}
+          </Stack>
+        )}
       </Stack>
     );
   };
@@ -586,7 +533,7 @@ export function WineForm({
         </Group>
         <Progress value={((active + 1) / steps.length) * 100} size='sm' radius='xl' />
       </Stack>
-      <Stepper visibleFrom='sm' active={active} onStepClick={setActive} size='sm' allowNextStepsSelect>
+      <Stepper visibleFrom='sm' active={active} size='sm'>
         {steps.map((step) => (
           <Stepper.Step key={step.label} label={step.label} />
         ))}
@@ -615,13 +562,23 @@ export function WineForm({
           <Button
             onClick={() => void submit()}
             loading={submitting}
-            disabled={mode === 'edit' && !form.isDirty() && photoFiles.length === 0}
+            disabled={mode === 'edit' && !form.isDirty()}
             style={{ flex: '1 1 auto' }}
           >
             {mode === 'create' ? t('wineForm.create') : t('wineForm.save')}
           </Button>
         )}
       </Group>
+      {mode === 'create' && (
+        <AddPhotosModal
+          opened={photosModalOpened}
+          kinds={WINE_PHOTO_KINDS}
+          onClose={() => setPhotosModalOpened(false)}
+          onAdd={(photos) => {
+            setPhotoFiles((current) => [...current, ...photos].slice(0, 20));
+          }}
+        />
+      )}
     </Stack>
   );
 }

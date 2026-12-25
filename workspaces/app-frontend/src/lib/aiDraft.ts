@@ -60,9 +60,7 @@ export function draftToWineInput(draft: AiRecognizeDraft, existing: WineDetail):
     grapes: wine.grapes.length > 0 ? wine.grapes : existing.grapes,
     foods: wine.foods.length > 0 ? wine.foods : existing.foods,
     attributes: wine.attributes.length > 0 ? wine.attributes : existing.attributes,
-    sources: existing.sources,
     vineyards: wine.vineyards.length > 0 ? wine.vineyards : existing.vineyards,
-    sourceNote: existing.sourceNote,
     note: wine.note ?? existing.note,
   };
 }

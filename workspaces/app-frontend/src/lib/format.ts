@@ -1,4 +1,4 @@
-import type { BottleStatus, Currency, Locale, Sweetness, WineType } from '@stassiewine/contracts';
+import type { BottleStatus, Currency, Locale, PhotoKind, Sweetness, WineType } from '@stassiewine/contracts';
 import en from '../locales/en.json';
 import ru from '../locales/ru.json';
 
@@ -60,4 +60,17 @@ export function sweetnessLabel(sweetness: Sweetness, locale: Locale): string {
 
 export function bottleStatusLabel(status: BottleStatus, locale: Locale): string {
   return lookup(locale, `bottle.status.${status}`);
+}
+
+export function photoKindLabel(kind: PhotoKind, locale: Locale): string {
+  return lookup(locale, `photo.kind.${kind}`);
+}
+
+export function formatVolume(volumeMl: number | null | undefined, locale: Locale): string {
+  if (volumeMl == null) return '-';
+  return new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'ru-RU', {
+    style: 'unit',
+    unit: 'milliliter',
+    unitDisplay: 'short',
+  }).format(volumeMl);
 }

@@ -21,6 +21,7 @@ import type { DictionaryItem, ShelfListItem, WineDetail, WineListItem } from '..
 import { showError, showSuccess } from '../lib/ui';
 import { AdaptiveSelect } from './AdaptiveSelect';
 import { NumberField } from './NumberField';
+import { type ShelfCell, ShelfCellPicker } from './ShelfCellPicker';
 
 function useSourceDictionary(enabled: boolean): string[] {
   const dictionaries = useQuery({
@@ -46,14 +47,12 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
   const { t } = useI18n();
   const sourceOptions = useSourceDictionary(modalOpened);
   const [mode, setMode] = useState<'single' | 'bulk'>('single');
-  const [formError, setFormError] = useState<string | null>(null);
   const singleForm = useForm({
     mode: 'controlled',
     initialValues: {
       vintageId: '',
       shelfId: null as string | null,
-      row: '' as number | '',
-      col: '' as number | '',
+      cell: null as ShelfCell | null,
       purchasePrice: '' as number | '',
       sources: [] as string[],
       sourceNote: '',
@@ -75,12 +74,10 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
     if (!modalOpened) return;
     const vintageId = initialVintageId ?? wine.vintages[0]?.id ?? '';
     setMode('single');
-    setFormError(null);
     singleForm.setValues({
       vintageId,
       shelfId: null,
-      row: '',
-      col: '',
+      cell: null,
       purchasePrice: '',
       sources: [],
       sourceNote: '',
@@ -126,21 +123,14 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
   });
 
   const submit = () => {
-    setFormError(null);
     if (mode === 'single') {
       const values = singleForm.values;
       if (!values.vintageId) return;
-      const rowEmpty = values.row === '' || values.row == null;
-      const colEmpty = values.col === '' || values.col == null;
-      if (singleHasGrid && rowEmpty !== colEmpty) {
-        setFormError(t('bottleDialog.rowColRequired'));
-        return;
-      }
       saveSingle.mutate({
         vintageId: values.vintageId,
         shelfId: values.shelfId,
-        rowIndex: singleHasGrid && !rowEmpty ? Number(values.row) - 1 : null,
-        colIndex: singleHasGrid && !colEmpty ? Number(values.col) - 1 : null,
+        rowIndex: singleHasGrid && values.cell ? values.cell.row : null,
+        colIndex: singleHasGrid && values.cell ? values.cell.col : null,
         purchasePrice: values.purchasePrice === '' ? null : Number(values.purchasePrice),
         drinkUntil: null,
         sources: values.sources,
@@ -193,7 +183,6 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
                 { value: 'bulk', label: t('bottleDialog.modeBulk') },
               ]}
             />
-            {formError && <Alert color='red'>{formError}</Alert>}
             {mode === 'single' ? (
               <Stack gap='sm'>
                 <SimpleGrid cols={{ base: 1, xs: 2 }} spacing='sm'>
@@ -220,29 +209,15 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
                   value={singleForm.values.shelfId}
                   onChange={(value) => {
                     singleForm.setFieldValue('shelfId', value || null);
-                    singleForm.setFieldValue('row', '');
-                    singleForm.setFieldValue('col', '');
+                    singleForm.setFieldValue('cell', null);
                   }}
                 />
                 {singleHasGrid && selectedSingleShelf && (
-                  <SimpleGrid cols={{ base: 1, xs: 2 }} spacing='sm'>
-                    <NumberField
-                      label={`${t('shelves.row')} (1–${selectedSingleShelf.rows})`}
-                      min={1}
-                      max={selectedSingleShelf.rows}
-                      allowDecimal={false}
-                      value={singleForm.values.row}
-                      onChange={(value) => singleForm.setFieldValue('row', value ?? '')}
-                    />
-                    <NumberField
-                      label={`${t('shelves.col')} (1–${selectedSingleShelf.cols})`}
-                      min={1}
-                      max={selectedSingleShelf.cols}
-                      allowDecimal={false}
-                      value={singleForm.values.col}
-                      onChange={(value) => singleForm.setFieldValue('col', value ?? '')}
-                    />
-                  </SimpleGrid>
+                  <ShelfCellPicker
+                    shelf={selectedSingleShelf}
+                    value={singleForm.values.cell}
+                    onChange={(cell) => singleForm.setFieldValue('cell', cell)}
+                  />
                 )}
                 <TagsInput
                   label={t('bottleDialog.source')}
@@ -349,19 +324,16 @@ interface MoveProps {
 
 export function MoveBottleModal({ opened: modalOpened, bottle, shelves, onClose, onDone }: MoveProps) {
   const { t } = useI18n();
-  const [formError, setFormError] = useState<string | null>(null);
   const form = useForm({
     mode: 'controlled',
-    initialValues: { shelfId: null as string | null, row: '' as number | '', col: '' as number | '' },
+    initialValues: { shelfId: null as string | null, cell: null as ShelfCell | null },
   });
 
   useEffect(() => {
     if (!modalOpened || !bottle) return;
-    setFormError(null);
     form.setValues({
       shelfId: bottle.shelfId ?? null,
-      row: bottle.rowIndex != null ? bottle.rowIndex + 1 : '',
-      col: bottle.colIndex != null ? bottle.colIndex + 1 : '',
+      cell: bottle.rowIndex != null && bottle.colIndex != null ? { row: bottle.rowIndex, col: bottle.colIndex } : null,
     });
     form.resetDirty();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -382,17 +354,10 @@ export function MoveBottleModal({ opened: modalOpened, bottle, shelves, onClose,
 
   const submit = () => {
     if (!bottle) return;
-    setFormError(null);
-    const rowEmpty = form.values.row === '' || form.values.row == null;
-    const colEmpty = form.values.col === '' || form.values.col == null;
-    if (hasGrid && rowEmpty !== colEmpty) {
-      setFormError(t('bottleDialog.rowColRequired'));
-      return;
-    }
     move.mutate({
       shelfId: form.values.shelfId,
-      rowIndex: hasGrid && !rowEmpty ? Number(form.values.row) - 1 : null,
-      colIndex: hasGrid && !colEmpty ? Number(form.values.col) - 1 : null,
+      rowIndex: hasGrid && form.values.cell ? form.values.cell.row : null,
+      colIndex: hasGrid && form.values.cell ? form.values.cell.col : null,
     });
   };
 
@@ -405,7 +370,6 @@ export function MoveBottleModal({ opened: modalOpened, bottle, shelves, onClose,
             {bottle.year != null ? ` · ${bottle.year}` : ''}
           </Text>
         )}
-        {formError && <Alert color='red'>{formError}</Alert>}
         <AdaptiveSelect
           label={t('shelves.selectShelf')}
           data={shelves.map((shelf) => ({
@@ -417,34 +381,16 @@ export function MoveBottleModal({ opened: modalOpened, bottle, shelves, onClose,
           value={form.values.shelfId}
           onChange={(value) => {
             form.setFieldValue('shelfId', value || null);
-            form.setFieldValue('row', '');
-            form.setFieldValue('col', '');
+            form.setFieldValue('cell', null);
           }}
         />
         {hasGrid && selectedShelf && (
-          <>
-            <Text size='sm' c='dimmed'>
-              {t('bottleDialog.cellOptional')}
-            </Text>
-            <Group grow align='flex-start'>
-              <NumberField
-                label={`${t('shelves.row')} (1–${selectedShelf.rows})`}
-                min={1}
-                max={selectedShelf.rows}
-                allowDecimal={false}
-                value={form.values.row}
-                onChange={(value) => form.setFieldValue('row', value ?? '')}
-              />
-              <NumberField
-                label={`${t('shelves.col')} (1–${selectedShelf.cols})`}
-                min={1}
-                max={selectedShelf.cols}
-                allowDecimal={false}
-                value={form.values.col}
-                onChange={(value) => form.setFieldValue('col', value ?? '')}
-              />
-            </Group>
-          </>
+          <ShelfCellPicker
+            shelf={selectedShelf}
+            bottleId={bottle?.id}
+            value={form.values.cell}
+            onChange={(cell) => form.setFieldValue('cell', cell)}
+          />
         )}
         <Group justify='flex-end'>
           <Button variant='default' onClick={onClose}>

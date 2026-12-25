@@ -265,7 +265,7 @@ function ImportPage() {
                   <ActionIcon
                     size='md'
                     color='red'
-                    variant='filled'
+                    variant='light'
                     pos='absolute'
                     top={10}
                     right={10}

@@ -1,10 +1,26 @@
-import { Alert, Badge, Button, Card, Group, Loader, Paper, SimpleGrid, Stack, Text, Title } from '@mantine/core';
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  Grid,
+  Group,
+  Loader,
+  NavLink,
+  Paper,
+  SimpleGrid,
+  Stack,
+  Text,
+  Title,
+} from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { geoNaturalEarth1, geoPath } from 'd3-geo';
 import { useMemo, useState } from 'react';
 import { feature } from 'topojson-client';
 import worldData from 'world-atlas/countries-110m.json';
+import { InfoTile } from '../components/InfoTile';
+import { PageHeader } from '../components/PageHeader';
 import { get } from '../lib/api';
 import { countryInfo, countryName } from '../lib/countries';
 import { formatNumber } from '../lib/format';
@@ -45,20 +61,11 @@ function MapPage() {
   const totalWines = countries.reduce((sum, item) => sum + item.wines, 0);
   const totalBottles = countries.reduce((sum, item) => sum + item.bottles, 0);
 
+  const toggleCountry = (code: string) => setSelected((current) => (current === code ? null : code));
+
   return (
     <Stack gap='lg'>
-      <Group justify='space-between' align='center' wrap='wrap'>
-        <Title order={2}>{t('map.title')}</Title>
-        <Group gap='xs'>
-          <Badge variant='light'>{t('map.countries', { count: countries.length })}</Badge>
-          <Badge variant='light' color='teal'>
-            {t('map.wines', { count: totalWines })}
-          </Badge>
-          <Badge variant='light' color='grape'>
-            {t('map.bottles', { count: totalBottles })}
-          </Badge>
-        </Group>
-      </Group>
+      <PageHeader title={t('map.title')} />
 
       {stats.isLoading && (
         <Group justify='center' p='xl'>
@@ -79,123 +86,172 @@ function MapPage() {
       )}
 
       {countries.length > 0 && (
-        <SimpleGrid cols={{ base: 1, lg: 3 }} style={{ alignItems: 'flex-start' }}>
-          <Card withBorder padding='md' radius='md' style={{ gridColumn: 'span 2' }}>
-            <Stack gap='xs'>
-              <Text size='xs' c='dimmed'>
-                {t('map.hint')}
-              </Text>
-              <svg
-                className='wine-map'
-                viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-                role='img'
-                aria-label={t('map.title')}
-                style={{ width: '100%', height: 'auto', borderRadius: 'var(--mantine-radius-sm)' }}
-              >
-                <g>
-                  {features.map((country) => (
-                    <path key={country.id} d={country.d} className='wine-map-land' />
-                  ))}
-                </g>
-                <g>
-                  {countries.map((stat) => {
-                    const info = countryInfo(stat.countryCode);
-                    if (!info) return null;
-                    const [x, y] = project(info.lon, info.lat);
-                    const isSelected = selected === stat.countryCode;
-                    const radius = Math.min(16, 4 + Math.sqrt(stat.wines) * 2.2);
-                    return (
-                      // biome-ignore lint/a11y/useSemanticElements: SVG marker is a map point, not an HTML button
-                      <g
-                        key={stat.countryCode}
-                        role='button'
-                        tabIndex={0}
-                        aria-label={countryName(stat.countryCode, locale)}
-                        onClick={() => setSelected(stat.countryCode)}
-                        onKeyDown={(event) => {
-                          if (event.key === 'Enter' || event.key === ' ') setSelected(stat.countryCode);
-                        }}
-                        style={{ cursor: 'pointer' }}
-                      >
+        <>
+          <Paper withBorder p={{ base: 'sm', sm: 'md' }} radius='md'>
+            <SimpleGrid cols={3} spacing='sm'>
+              <InfoTile label={t('dashboard.countries')} value={countries.length} />
+              <InfoTile label={t('dashboard.wines')} value={totalWines} />
+              <InfoTile label={t('dashboard.bottles')} value={totalBottles} />
+            </SimpleGrid>
+          </Paper>
+
+          <Card withBorder p={{ base: 'xs', sm: 'md' }} radius='md'>
+            <svg
+              className='wine-map'
+              viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+              role='img'
+              aria-label={t('map.title')}
+              style={{ width: '100%', height: 'auto', borderRadius: 'var(--mantine-radius-sm)', display: 'block' }}
+            >
+              <g>
+                {features.map((country) => (
+                  <path key={country.id} d={country.d} className='wine-map-land' />
+                ))}
+              </g>
+              <g>
+                {countries.map((stat) => {
+                  const info = countryInfo(stat.countryCode);
+                  if (!info) return null;
+                  const [x, y] = project(info.lon, info.lat);
+                  const isSelected = selected === stat.countryCode;
+                  const radius = Math.min(16, 4 + Math.sqrt(stat.wines) * 2.2);
+                  const labelOnLeft = x > WIDTH - 140;
+                  return (
+                    // biome-ignore lint/a11y/useSemanticElements: SVG marker is a map point, not an HTML button
+                    <g
+                      key={stat.countryCode}
+                      role='button'
+                      tabIndex={0}
+                      aria-label={countryName(stat.countryCode, locale)}
+                      aria-pressed={isSelected}
+                      onClick={() => toggleCountry(stat.countryCode)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault();
+                          toggleCountry(stat.countryCode);
+                        }
+                      }}
+                      style={{ cursor: 'pointer' }}
+                    >
+                      {isSelected && (
                         <circle
                           cx={x}
                           cy={y}
-                          r={radius}
+                          r={radius + 5}
                           fill='var(--mantine-primary-color-filled)'
-                          fillOpacity={isSelected ? 0.95 : 0.65}
-                          stroke='var(--mantine-color-body)'
-                          strokeWidth={isSelected ? 2.5 : 1}
+                          fillOpacity={0.2}
                         />
-                        <title>
-                          {countryName(stat.countryCode, locale)} · {t('map.wines', { count: stat.wines })}
-                        </title>
-                      </g>
-                    );
-                  })}
-                </g>
-              </svg>
-            </Stack>
+                      )}
+                      <circle
+                        cx={x}
+                        cy={y}
+                        r={radius}
+                        fill='var(--mantine-primary-color-filled)'
+                        fillOpacity={isSelected ? 1 : 0.65}
+                        stroke='var(--mantine-color-body)'
+                        strokeWidth={isSelected ? 2.5 : 1}
+                      />
+                      {isSelected && (
+                        <text
+                          x={labelOnLeft ? x - radius - 6 : x + radius + 6}
+                          y={y + 4}
+                          textAnchor={labelOnLeft ? 'end' : 'start'}
+                          fontSize={12}
+                          fontWeight={600}
+                          fill='var(--mantine-color-text)'
+                          stroke='var(--mantine-color-body)'
+                          strokeWidth={3}
+                          paintOrder='stroke'
+                        >
+                          {countryName(stat.countryCode, locale)}
+                        </text>
+                      )}
+                      <title>
+                        {countryName(stat.countryCode, locale)} · {t('map.wines', { count: stat.wines })}
+                      </title>
+                    </g>
+                  );
+                })}
+              </g>
+            </svg>
           </Card>
 
-          <Stack gap='md'>
-            {selectedStat ? (
-              <Card withBorder padding='lg' radius='md'>
-                <Stack gap='xs'>
-                  <Title order={4}>{countryName(selectedStat.countryCode, locale)}</Title>
-                  <Group gap='xs' wrap='wrap'>
-                    <Badge variant='light'>{t('map.wines', { count: selectedStat.wines })}</Badge>
-                    <Badge variant='light' color='teal'>
-                      {t('map.bottles', { count: selectedStat.bottles })}
-                    </Badge>
-                    {selectedStat.avgRating != null && (
-                      <Badge variant='outline'>★ {formatNumber(selectedStat.avgRating, locale)}</Badge>
-                    )}
-                  </Group>
+          <Grid gap='md'>
+            <Grid.Col span={{ base: 12, lg: 5 }}>
+              <Card withBorder p={{ base: 'md', sm: 'lg' }} radius='md' h='100%'>
+                {selectedStat ? (
+                  <Stack gap='md'>
+                    <Group justify='space-between' align='flex-start' wrap='wrap' gap='sm'>
+                      <Title order={4}>{countryName(selectedStat.countryCode, locale)}</Title>
+                      <Button
+                        component={Link as any}
+                        to='/wines'
+                        search={{ country: selectedStat.countryCode }}
+                        variant='light'
+                        size='xs'
+                      >
+                        {t('map.showWines')}
+                      </Button>
+                    </Group>
+                    <SimpleGrid cols={3} spacing='sm'>
+                      <InfoTile label={t('dashboard.wines')} value={selectedStat.wines} />
+                      <InfoTile label={t('dashboard.bottles')} value={selectedStat.bottles} />
+                      <InfoTile
+                        label={t('wines.rating')}
+                        value={
+                          selectedStat.avgRating != null ? `★ ${formatNumber(selectedStat.avgRating, locale)}` : '-'
+                        }
+                      />
+                    </SimpleGrid>
+                  </Stack>
+                ) : (
+                  <Stack justify='center' h='100%' mih={100}>
+                    <Text c='dimmed' ta='center'>
+                      {t('map.noCountry')}
+                    </Text>
+                  </Stack>
+                )}
+              </Card>
+            </Grid.Col>
+
+            <Grid.Col span={{ base: 12, lg: 7 }}>
+              <Card withBorder p='xs' radius='md'>
+                <Stack gap={2}>
+                  {countries.map((stat) => (
+                    <NavLink
+                      key={stat.countryCode}
+                      component='button'
+                      type='button'
+                      active={selected === stat.countryCode}
+                      label={
+                        <Text fw={600} size='sm'>
+                          {countryName(stat.countryCode, locale)}
+                        </Text>
+                      }
+                      description={stat.avgRating != null ? `★ ${formatNumber(stat.avgRating, locale)}` : undefined}
+                      rightSection={
+                        <Group gap={4} wrap='nowrap'>
+                          <Badge size='xs' variant='light' title={t('map.wines', { count: stat.wines })}>
+                            {stat.wines}
+                          </Badge>
+                          <Badge
+                            size='xs'
+                            variant='outline'
+                            color='teal'
+                            title={t('map.bottles', { count: stat.bottles })}
+                          >
+                            {stat.bottles}
+                          </Badge>
+                        </Group>
+                      }
+                      onClick={() => toggleCountry(stat.countryCode)}
+                    />
+                  ))}
                 </Stack>
               </Card>
-            ) : (
-              <Card withBorder padding='lg' radius='md'>
-                <Text c='dimmed'>{t('map.noCountry')}</Text>
-              </Card>
-            )}
-
-            <Card withBorder padding='md' radius='md'>
-              <Stack gap='xs'>
-                {countries.map((stat) => (
-                  <Card
-                    key={stat.countryCode}
-                    component='button'
-                    type='button'
-                    withBorder
-                    padding='xs'
-                    radius='sm'
-                    onClick={() => setSelected(stat.countryCode)}
-                    style={{
-                      cursor: 'pointer',
-                      textAlign: 'left',
-                      backgroundColor:
-                        selected === stat.countryCode ? 'var(--mantine-primary-color-light)' : 'transparent',
-                    }}
-                  >
-                    <Group justify='space-between' wrap='nowrap'>
-                      <Text fw={600} size='sm'>
-                        {countryName(stat.countryCode, locale)}
-                      </Text>
-                      <Group gap={4} wrap='nowrap'>
-                        <Badge size='xs' variant='light'>
-                          {stat.wines}
-                        </Badge>
-                        <Badge size='xs' variant='outline' color='teal'>
-                          {stat.bottles}
-                        </Badge>
-                      </Group>
-                    </Group>
-                  </Card>
-                ))}
-              </Stack>
-            </Card>
-          </Stack>
-        </SimpleGrid>
+            </Grid.Col>
+          </Grid>
+        </>
       )}
     </Stack>
   );

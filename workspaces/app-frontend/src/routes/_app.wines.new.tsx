@@ -82,10 +82,10 @@ function NewWinePage() {
           sourceNote: extras.purchaseNote ?? undefined,
         });
       }
-      for (const file of extras.photos) {
+      for (const photo of extras.photos) {
         const formData = new FormData();
-        formData.append('file', file);
-        await api(`/api/wines/${wineId}/photos?kind=${extras.photoKind}`, { method: 'POST', body: formData });
+        formData.append('file', photo.file);
+        await api(`/api/wines/${wineId}/photos?kind=${photo.kind}`, { method: 'POST', body: formData });
       }
       return result.wine;
     },
@@ -163,7 +163,7 @@ function NewWinePage() {
           }}
           onCancel={() => {
             clearPendingAiPhotos();
-            void navigate({ to: '/wines' });
+            void navigate({ to: '/wines', search: { country: undefined } });
           }}
         />
       </Paper>

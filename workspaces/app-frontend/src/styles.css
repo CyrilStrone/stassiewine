@@ -66,3 +66,139 @@ select,
   fill: var(--mantine-color-dark-3);
   stroke: var(--mantine-color-surface-sunken);
 }
+
+.shelf-picker-cell {
+  min-height: 44px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: inherit;
+  border: 1px dashed var(--mantine-color-default-border);
+  background-color: transparent;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
+}
+
+.shelf-picker-cell:hover:not(:disabled) {
+  background-color: var(--mantine-primary-color-light);
+  border-color: var(--mantine-primary-color-filled);
+}
+
+.shelf-picker-cell[data-selected] {
+  border: 2px solid var(--mantine-primary-color-filled);
+  background-color: var(--mantine-primary-color-light);
+  color: var(--mantine-primary-color-filled);
+}
+
+.shelf-picker-cell[data-occupied],
+.shelf-picker-cell:disabled {
+  cursor: not-allowed;
+  border: 1px solid var(--mantine-color-default-border);
+  background-color: var(--mantine-color-default);
+}
+
+.shelf-grid {
+  display: grid;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.shelf-grid-label {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 0 4px;
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shelf-grid-col-label {
+  justify-content: center;
+  text-align: center;
+}
+
+.shelf-grid-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 96px;
+  padding: 10px 12px;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  border: 1px dashed var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  background-color: transparent;
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease,
+    box-shadow 120ms ease,
+    transform 120ms ease;
+}
+
+.shelf-grid-cell:hover {
+  border-color: var(--mantine-primary-color-filled);
+  background-color: var(--mantine-primary-color-light);
+}
+
+.shelf-grid-cell[data-empty] {
+  align-items: center;
+  justify-content: center;
+  color: var(--mantine-color-dimmed);
+}
+
+.shelf-grid-cell[data-occupied] {
+  border-style: solid;
+  border-color: var(--mantine-color-default-border);
+  background-color: var(--mantine-color-body);
+}
+
+.shelf-grid-cell[data-occupied]:hover {
+  border-color: var(--mantine-primary-color-filled);
+  background-color: var(--mantine-color-body);
+  box-shadow: var(--mantine-shadow-sm);
+  transform: translateY(-1px);
+}
+
+.shelf-grid-cell[data-opened] {
+  border-color: var(--mantine-color-orange-4);
+  background-color: var(--mantine-color-orange-light);
+}
+
+.shelf-grid-cell[data-opened]:hover {
+  border-color: var(--mantine-color-orange-filled);
+  background-color: var(--mantine-color-orange-light);
+}
+
+.shelf-unplaced-item {
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease;
+}
+
+.shelf-unplaced-item:hover {
+  border-color: var(--mantine-primary-color-filled);
+  background-color: var(--mantine-primary-color-light);
+}
+
+.wine-bottle-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+}

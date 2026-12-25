@@ -58,7 +58,7 @@ function ShelvesPage() {
       title: t('shelves.delete'),
       children: <Text size='sm'>{t('shelves.confirmDelete', { name: shelf.name })}</Text>,
       labels: { confirm: t('common.delete'), cancel: t('common.cancel') },
-      confirmProps: { color: 'red' },
+      confirmProps: { color: 'red', variant: 'light' },
       onConfirm: () => remove.mutate(shelf.id),
     });
   };
@@ -132,7 +132,7 @@ function ShelvesPage() {
                       <Pencil size={16} />
                     </ActionIcon>
                     <ActionIcon
-                      variant='subtle'
+                      variant='light'
                       color='red'
                       onClick={() => confirmDelete(shelf)}
                       aria-label={t('common.delete')}

@@ -20,26 +20,28 @@ import {
   Title,
 } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
-import { WINE_TYPES } from '@stassiewine/contracts';
+import { type DictionaryKind, WINE_TYPES } from '@stassiewine/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { AdaptiveSelect } from '../components/AdaptiveSelect';
-import { AddWineChoiceModal } from '../components/AddWineChoiceModal';
 import { CountrySelect } from '../components/CountrySelect';
 import { EmptyState } from '../components/EmptyState';
 import { NumberField } from '../components/NumberField';
 import { PageHeader } from '../components/PageHeader';
-import { Filter, LayoutGrid, List, Plus, ScanLine, Search, Wine, X } from '../components/ui/icon';
+import { Filter, LayoutGrid, List, Search, Wine, X } from '../components/ui/icon';
 import { get, withQuery } from '../lib/api';
 import { countryName } from '../lib/countries';
 import { formatMoney, formatNumber, sweetnessLabel, wineTypeLabel } from '../lib/format';
 import { useI18n } from '../lib/i18n';
 import { useMe } from '../lib/queries';
-import type { WineListItem } from '../lib/types';
+import type { DictionaryItem, WineListItem } from '../lib/types';
 
 export const Route = createFileRoute('/_app/wines/')({
   component: WinesPage,
+  validateSearch: (search: Record<string, unknown>) => ({
+    country: typeof search.country === 'string' && search.country ? search.country.toUpperCase() : undefined,
+  }),
 });
 
 interface Filters {
@@ -79,9 +81,12 @@ const EMPTY_FILTERS: Filters = {
 function WinesPage() {
   const { t, locale } = useI18n();
   const user = useMe().data!;
-  const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
+  const search = Route.useSearch();
+  const [filters, setFilters] = useState<Filters>(() => ({
+    ...EMPTY_FILTERS,
+    country: search.country ?? null,
+  }));
   const [opened, { toggle }] = useDisclosure(false);
-  const [addWineOpen, setAddWineOpen] = useState(false);
   const [view, setView] = useState<'grid' | 'list'>(user.compactList ? 'list' : 'grid');
 
   const queryParams = useMemo(
@@ -108,9 +113,37 @@ function WinesPage() {
     queryKey: ['wines', queryParams],
     queryFn: () => get<{ items: WineListItem[] }>(withQuery('/api/wines', queryParams)).then((result) => result.items),
   });
+  const dictionaries = useQuery({
+    queryKey: ['dictionaries'],
+    queryFn: () => get<{ items: DictionaryItem[] }>('/api/dictionaries').then((result) => result.items),
+    staleTime: 60_000,
+  });
+  const dictionaryOptions = (kind: DictionaryKind, current: string) => {
+    const names = (dictionaries.data ?? []).filter((item) => item.kind === kind).map((item) => item.name);
+    const values = current.trim() && !names.includes(current) ? [current, ...names] : names;
+    return values.map((name) => ({ value: name, label: name }));
+  };
 
   const update = <K extends keyof Filters>(key: K, value: Filters[K]) =>
     setFilters((current) => ({ ...current, [key]: value }));
+
+  const activeFilterCount = [
+    filters.availability,
+    filters.type,
+    filters.country,
+    filters.grape.trim(),
+    filters.food.trim(),
+    filters.attribute.trim(),
+    filters.abvMin,
+    filters.abvMax,
+    filters.ratingMin,
+    filters.priceMin,
+    filters.priceMax,
+    filters.year,
+  ].filter((value) => value !== null && value !== '').length;
+  const hasActiveFilters = activeFilterCount > 0;
+  const resetFilters = () =>
+    setFilters((current) => ({ ...EMPTY_FILTERS, search: current.search, sort: current.sort }));
 
   const typeOptions = WINE_TYPES.map((type) => ({ value: type, label: wineTypeLabel(type, locale) }));
   const columns = user.gridColumns ? { base: 1, xs: 2, sm: 3, lg: user.gridColumns } : { base: 1, xs: 2, sm: 3, lg: 4 };
@@ -118,28 +151,7 @@ function WinesPage() {
 
   return (
     <Stack gap='lg'>
-      <PageHeader
-        title={t('wines.title')}
-        actions={[
-          {
-            key: 'add',
-            primary: true,
-            node: (
-              <Button leftSection={<Plus size={16} />} onClick={() => setAddWineOpen(true)}>
-                {t('wines.add')}
-              </Button>
-            ),
-          },
-          {
-            key: 'scan',
-            node: (
-              <Button component={Link as any} to='/scan' variant='light' leftSection={<ScanLine size={16} />}>
-                {t('nav.scan')}
-              </Button>
-            ),
-          },
-        ]}
-      />
+      <PageHeader title={t('wines.title')} />
 
       <Paper withBorder p={{ base: 'sm', sm: 'md' }} radius='md'>
         <Stack gap='sm'>
@@ -166,12 +178,28 @@ function WinesPage() {
               w={{ base: '100%', xs: 220 }}
             />
             <Button
-              variant={opened ? 'filled' : 'light'}
+              variant={opened || hasActiveFilters ? 'filled' : 'light'}
               leftSection={<Filter size={16} />}
+              rightSection={
+                hasActiveFilters ? (
+                  <Badge size='sm' variant='white' radius='xl' px={6} tt='none'>
+                    {activeFilterCount}
+                  </Badge>
+                ) : undefined
+              }
               onClick={toggle}
               w={{ base: '100%', xs: 'auto' }}
             >
               {t('wines.filters')}
+            </Button>
+            <Button
+              variant='subtle'
+              leftSection={<X size={16} />}
+              disabled={!hasActiveFilters}
+              onClick={resetFilters}
+              w={{ base: '100%', xs: 'auto' }}
+            >
+              {t('common.reset')}
             </Button>
           </Group>
 
@@ -201,20 +229,32 @@ function WinesPage() {
                 value={filters.country}
                 onChange={(value) => update('country', value)}
               />
-              <TextInput
+              <AdaptiveSelect
                 label={t('wines.grape')}
-                value={filters.grape}
-                onChange={(e) => update('grape', e.currentTarget.value)}
+                data={dictionaryOptions('grape', filters.grape)}
+                value={filters.grape || null}
+                onChange={(value) => update('grape', value ?? '')}
+                clearable
+                searchable
+                placeholder={t('common.all')}
               />
-              <TextInput
+              <AdaptiveSelect
                 label={t('wines.food')}
-                value={filters.food}
-                onChange={(e) => update('food', e.currentTarget.value)}
+                data={dictionaryOptions('food', filters.food)}
+                value={filters.food || null}
+                onChange={(value) => update('food', value ?? '')}
+                clearable
+                searchable
+                placeholder={t('common.all')}
               />
-              <TextInput
+              <AdaptiveSelect
                 label={t('wines.attribute')}
-                value={filters.attribute}
-                onChange={(e) => update('attribute', e.currentTarget.value)}
+                data={dictionaryOptions('attribute', filters.attribute)}
+                value={filters.attribute || null}
+                onChange={(value) => update('attribute', value ?? '')}
+                clearable
+                searchable
+                placeholder={t('common.all')}
               />
               <NumberField
                 label={t('wines.abvMin')}
@@ -263,11 +303,6 @@ function WinesPage() {
                 allowDecimal={false}
               />
             </SimpleGrid>
-            <Group mt='md'>
-              <Button variant='subtle' leftSection={<X size={16} />} onClick={() => setFilters(EMPTY_FILTERS)}>
-                {t('common.reset')}
-              </Button>
-            </Group>
           </Collapse>
         </Stack>
       </Paper>
@@ -307,16 +342,7 @@ function WinesPage() {
           </Group>
 
           {items.length === 0 ? (
-            <EmptyState
-              icon={<Wine size={26} />}
-              title={t('wines.empty')}
-              description={t('wines.emptyHint')}
-              actions={
-                <Button leftSection={<Plus size={16} />} onClick={() => setAddWineOpen(true)}>
-                  {t('wines.add')}
-                </Button>
-              }
-            />
+            <EmptyState icon={<Wine size={26} />} title={t('wines.empty')} description={t('wines.emptyHint')} />
           ) : view === 'grid' ? (
             <SimpleGrid cols={columns} spacing='md'>
               {items.map((wine) => (
@@ -493,8 +519,6 @@ function WinesPage() {
           )}
         </>
       )}
-
-      <AddWineChoiceModal opened={addWineOpen} onClose={() => setAddWineOpen(false)} />
     </Stack>
   );
 }

@@ -117,11 +117,9 @@ export interface FoodSuggestion {
 export interface WineDetail extends WineListItem {
   regionId: string | null;
   appellationId: string | null;
-  sourceNote: string | null;
   grapes: string[];
   foods: string[];
   attributes: string[];
-  sources: string[];
   vineyards: string[];
   photos: Photo[];
   vintages: Vintage[];

@@ -22,7 +22,7 @@ export function vintageAvgPriceSql(v: string): string {
 
 const WINE_SELECT = `
 SELECT w.id, w.name, w.type, w.sweetness, w.volume_ml, w.country_code, w.region_id, w.appellation_id,
-  w.source_note, w.note, w.created_at, w.updated_at,
+  w.note, w.created_at, w.updated_at,
   r.name AS region_name, a.name AS appellation_name,
   (SELECT COUNT(*) FROM vintages v WHERE v.wine_id = w.id AND v.deleted_at IS NULL) AS vintage_count,
   (SELECT COUNT(*) FROM bottles b JOIN vintages v ON v.id = b.vintage_id
@@ -55,7 +55,6 @@ interface WineSqlRow {
   country_code: string | null;
   region_id: string | null;
   appellation_id: string | null;
-  source_note: string | null;
   note: string | null;
   created_at: string;
   updated_at: string;
@@ -85,7 +84,6 @@ function mapWine(row: WineSqlRow) {
     regionName: row.region_name,
     appellationId: row.appellation_id,
     appellationName: row.appellation_name,
-    sourceNote: row.source_note,
     note: row.note,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -222,7 +220,6 @@ function syncWineDictionaries(db: Db, userId: string, wineId: string, input: Win
   linkKind('grape', input.grapes);
   linkKind('food', input.foods);
   linkKind('attribute', input.attributes);
-  linkKind('source', input.sources);
   linkKind('vineyard', input.vineyards);
   const regionId = input.region ? ensureDictionary(db, userId, 'region', input.region).id : null;
   const appellationId = input.appellation ? ensureDictionary(db, userId, 'appellation', input.appellation).id : null;
@@ -239,21 +236,9 @@ export function createWine(db: Db, userId: string, input: WineInput) {
   const now = nowIso();
   db.transaction(() => {
     db.prepare(
-      `INSERT INTO wines (id, user_id, name, type, sweetness, volume_ml, country_code, source_note, note, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    ).run(
-      id,
-      userId,
-      input.name,
-      input.type,
-      input.sweetness,
-      input.volumeMl,
-      input.countryCode,
-      input.sourceNote,
-      input.note,
-      now,
-      now,
-    );
+      `INSERT INTO wines (id, user_id, name, type, sweetness, volume_ml, country_code, note, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).run(id, userId, input.name, input.type, input.sweetness, input.volumeMl, input.countryCode, input.note, now, now);
     syncWineDictionaries(db, userId, id, input);
     recordEvent(db, userId, 'wine_added', { wineId: id, wineName: input.name, note: input.note });
   })();
@@ -264,7 +249,7 @@ export function updateWine(db: Db, userId: string, wineId: string, input: WineIn
   getWineRow(db, userId, wineId);
   db.transaction(() => {
     db.prepare(
-      `UPDATE wines SET name = ?, type = ?, sweetness = ?, volume_ml = ?, country_code = ?, source_note = ?, note = ?, updated_at = ?
+      `UPDATE wines SET name = ?, type = ?, sweetness = ?, volume_ml = ?, country_code = ?, note = ?, updated_at = ?
        WHERE id = ? AND user_id = ? AND deleted_at IS NULL`,
     ).run(
       input.name,
@@ -272,7 +257,6 @@ export function updateWine(db: Db, userId: string, wineId: string, input: WineIn
       input.sweetness,
       input.volumeMl,
       input.countryCode,
-      input.sourceNote,
       input.note,
       nowIso(),
       wineId,
@@ -521,7 +505,6 @@ export function getWineDetail(db: Db, userId: string, wineId: string) {
     grapes: group('grape'),
     foods: group('food'),
     attributes: group('attribute'),
-    sources: group('source'),
     vineyards: group('vineyard'),
     photos,
     vintages,

@@ -6,7 +6,15 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!**/node_modules", "!**/dist", "!**/routeTree.gen.ts", "!**/drizzle", "!pnpm-lock.yaml"]
+    "includes": [
+      "**",
+      "!**/node_modules",
+      "!**/dist",
+      "!**/.agents",
+      "!**/routeTree.gen.ts",
+      "!**/drizzle",
+      "!pnpm-lock.yaml"
+    ]
   },
   "formatter": {
     "enabled": true,
