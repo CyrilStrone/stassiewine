@@ -64,10 +64,16 @@ export function MobileNav({ isAdmin, email, themeIcon, themeLabel, onToggleTheme
     <>
       <nav
         aria-label='StassieWine'
-        className='fixed inset-x-0 bottom-0 z-50 border-t border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur sm:hidden'
-        style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+        className='fixed inset-x-0 bottom-0 z-50 px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] sm:hidden'
       >
-        <div className='grid h-[60px] grid-cols-5'>
+        <div
+          className='relative mx-auto flex w-fit max-w-[calc(100vw-2rem)] items-stretch gap-1 rounded-full border border-[var(--border)] p-1.5 shadow-[0_8px_30px_rgb(0_0_0/0.14)] backdrop-blur-2xl'
+          style={{ backgroundColor: 'color-mix(in oklab, var(--surface) 78%, transparent)' }}
+        >
+          <span
+            aria-hidden='true'
+            className='pointer-events-none absolute inset-0 rounded-full bg-gradient-to-b from-[color-mix(in_oklab,var(--foreground)_8%,transparent)] to-transparent'
+          />
           {primary.map((item) => {
             const Icon = item.icon;
             const active = section === item.key;
@@ -77,18 +83,18 @@ export function MobileNav({ isAdmin, email, themeIcon, themeLabel, onToggleTheme
                 to={item.to}
                 preload='render'
                 aria-current={active ? 'page' : undefined}
-                className={`flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition ${
-                  active ? 'text-[var(--accent)]' : 'text-[var(--muted)]'
+                aria-label={item.label}
+                className={`relative flex min-w-14 items-center justify-center rounded-full px-2 py-2.5 transition-colors ${
+                  active ? 'text-[var(--accent)]' : 'text-[var(--muted)] hover:text-[var(--foreground)]'
                 }`}
               >
-                <span
-                  className={`flex h-7 w-12 items-center justify-center rounded-full transition ${
-                    active ? 'bg-[var(--accent-soft)]' : ''
-                  }`}
-                >
-                  <Icon size={20} />
-                </span>
-                <span className='leading-none'>{item.label}</span>
+                {active && (
+                  <span
+                    aria-hidden='true'
+                    className='absolute inset-0 rounded-full bg-[var(--accent-soft)] ring-1 ring-[var(--accent)]/15'
+                  />
+                )}
+                <Icon className='relative' size={24} strokeWidth={active ? 2.4 : 2} />
               </LinkComponent>
             );
           })}
@@ -96,19 +102,21 @@ export function MobileNav({ isAdmin, email, themeIcon, themeLabel, onToggleTheme
             type='button'
             aria-haspopup='dialog'
             aria-expanded={moreOpen}
+            aria-label={t('nav.more')}
             onClick={() => setMoreOpen(true)}
-            className={`flex cursor-pointer flex-col items-center justify-center gap-1 text-[11px] font-medium transition ${
-              section === 'more' || moreOpen ? 'text-[var(--accent)]' : 'text-[var(--muted)]'
+            className={`relative flex cursor-pointer min-w-14 items-center justify-center rounded-full px-2 py-2.5 transition-colors ${
+              section === 'more' || moreOpen
+                ? 'text-[var(--accent)]'
+                : 'text-[var(--muted)] hover:text-[var(--foreground)]'
             }`}
           >
-            <span
-              className={`flex h-7 w-12 items-center justify-center rounded-full transition ${
-                section === 'more' || moreOpen ? 'bg-[var(--accent-soft)]' : ''
-              }`}
-            >
-              <Ellipsis size={20} />
-            </span>
-            <span className='leading-none'>{t('nav.more')}</span>
+            {(section === 'more' || moreOpen) && (
+              <span
+                aria-hidden='true'
+                className='absolute inset-0 rounded-full bg-[var(--accent-soft)] ring-1 ring-[var(--accent)]/15'
+              />
+            )}
+            <Ellipsis className='relative' size={24} strokeWidth={section === 'more' || moreOpen ? 2.4 : 2} />
           </button>
         </div>
       </nav>

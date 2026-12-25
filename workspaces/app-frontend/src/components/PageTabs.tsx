@@ -17,7 +17,13 @@ interface PageTabsProps {
 /** Горизонтальные табы подразделов страницы: на мобилке скроллятся свайпом. */
 export function PageTabs({ tabs, value, onChange, className }: PageTabsProps) {
   return (
-    <div role='tablist' className={cn('hide-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 py-0.5', className)}>
+    <div
+      role='tablist'
+      className={cn(
+        'hide-scrollbar inline-flex h-9 w-fit max-w-full items-center justify-start gap-0.5 overflow-x-auto rounded-lg bg-[var(--default)] p-[3px] text-[var(--muted)]',
+        className,
+      )}
+    >
       {tabs.map((tab) => {
         const active = tab.key === value;
         return (
@@ -28,10 +34,8 @@ export function PageTabs({ tabs, value, onChange, className }: PageTabsProps) {
             aria-selected={active}
             onClick={() => onChange(tab.key)}
             className={cn(
-              'inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-medium transition',
-              active
-                ? 'border-transparent bg-[var(--accent)] text-[var(--accent-foreground)] shadow-sm'
-                : 'border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] hover:border-[var(--accent)] hover:text-[var(--accent)]',
+              'inline-flex h-[calc(100%-1px)] shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-transparent px-2.5 py-1 text-sm font-medium transition-[color,box-shadow]',
+              active ? 'bg-[var(--surface)] text-[var(--foreground)] shadow-sm' : 'hover:text-[var(--foreground)]',
             )}
           >
             {tab.icon}
