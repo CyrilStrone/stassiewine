@@ -1,5 +1,4 @@
-import { NativeSelect, type NativeSelectProps, Select, type SelectProps } from '@ui/core';
-import { useMediaQuery } from '@ui/hooks';
+import { Select, type SelectProps } from '@ui/core';
 
 type SelectData = Array<string | { value: string; label?: string; disabled?: boolean }>;
 
@@ -10,9 +9,8 @@ export interface AdaptiveSelectProps extends Omit<SelectProps, 'data' | 'value' 
 }
 
 /**
- * На мобилке открывает системный picker вместо кастомного выпадающего списка Mantine:
- * внутри модалок он не дёргает layout и не перекрывает поля на пол-экрана.
- * На десктопе остаётся обычный Select с поиском.
+ * Обёртка над общим Select: на всех устройствах использует один и тот же кастомный
+ * выпадающий список (на мобилке он рендерится через портал и не обрезается модалками).
  */
 export function AdaptiveSelect({
   data,
@@ -26,36 +24,13 @@ export function AdaptiveSelect({
   renderOption,
   ...rest
 }: AdaptiveSelectProps) {
-  const isMobile = useMediaQuery('(max-width: 48em)');
-  const placeholder = rest.placeholder ? String(rest.placeholder) : null;
-
-  if (isMobile) {
-    const nativeData = [
-      ...(clearable && placeholder ? [{ value: '', label: placeholder }] : []),
-      ...data.map((item) =>
-        typeof item === 'string'
-          ? item
-          : { value: item.value, label: item.label ?? item.value, disabled: item.disabled },
-      ),
-    ];
-    return (
-      <NativeSelect
-        {...(rest as unknown as NativeSelectProps)}
-        autoComplete='off'
-        data={nativeData}
-        value={value ?? ''}
-        onChange={(event) => onChange?.(event.currentTarget.value || null)}
-      />
-    );
-  }
-
   return (
     <Select
       {...rest}
       autoComplete='off'
       data={data as SelectProps['data']}
       value={value ?? null}
-      onChange={(next) => onChange?.(next)}
+      onChange={(next: string | null) => onChange?.(next)}
       searchable={searchable}
       clearable={clearable}
       comboboxProps={comboboxProps}

@@ -153,12 +153,12 @@ export function visibilityClass(props: AnyProps): string {
   const parts: string[] = [];
   const hiddenFrom = props.hiddenFrom;
   const visibleFrom = props.visibleFrom;
-  if (hiddenFrom === 'sm') parts.push('flex sm:hidden');
-  else if (visibleFrom === 'sm') parts.push('hidden sm:flex');
-  if (hiddenFrom === 'md') parts.push('flex md:hidden');
-  else if (visibleFrom === 'md') parts.push('hidden md:flex');
-  if (hiddenFrom === 'lg') parts.push('flex lg:hidden');
-  else if (visibleFrom === 'lg') parts.push('hidden lg:flex');
+  if (hiddenFrom === 'sm') parts.push('sm:hidden');
+  else if (visibleFrom === 'sm') parts.push('max-sm:hidden');
+  if (hiddenFrom === 'md') parts.push('md:hidden');
+  else if (visibleFrom === 'md') parts.push('max-md:hidden');
+  if (hiddenFrom === 'lg') parts.push('lg:hidden');
+  else if (visibleFrom === 'lg') parts.push('max-lg:hidden');
   return parts.join(' ');
 }
 
@@ -323,6 +323,7 @@ export function Paper(props: AnyProps) {
         'rounded-xl bg-[var(--surface)] text-[var(--surface-foreground)]',
         withBorder && 'border border-[var(--border)]',
         shadow && 'shadow-[var(--surface-shadow)]',
+        visibilityClass(props),
         className,
       )}
       style={style}
@@ -352,7 +353,7 @@ export function Text(props: AnyProps) {
   return (
     <Comp
       {...rest}
-      className={cx('text-[var(--foreground)]', className)}
+      className={cx('text-[var(--foreground)]', visibilityClass(props), className)}
       style={{
         ...style,
         ...clampStyle,
