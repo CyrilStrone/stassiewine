@@ -26,13 +26,12 @@ interface MobileNavProps {
   onLogout: () => void;
 }
 
-type PrimaryKey = 'home' | 'wines' | 'shelves' | 'map' | 'more';
+type PrimaryKey = 'home' | 'wines' | 'shelves' | 'more';
 
 function resolveSection(pathname: string): PrimaryKey {
   if (pathname === '/' || pathname.startsWith('/scan')) return 'home';
   if (pathname === '/wines' || pathname.startsWith('/wines/') || pathname.startsWith('/import')) return 'wines';
   if (pathname === '/shelves' || pathname.startsWith('/shelves/')) return 'shelves';
-  if (pathname === '/map') return 'map';
   return 'more';
 }
 
@@ -48,10 +47,10 @@ export function MobileNav({ isAdmin, email, themeIcon, themeLabel, onToggleTheme
     { key: 'home' as const, to: '/', label: t('nav.dashboard'), icon: LayoutDashboard },
     { key: 'wines' as const, to: '/wines', label: t('nav.wines'), icon: Wine },
     { key: 'shelves' as const, to: '/shelves', label: t('nav.shelves'), icon: Archive },
-    { key: 'map' as const, to: '/map', label: t('nav.map'), icon: MapIcon },
   ];
 
   const moreItems: Array<{ to: string; label: MessageKey; icon: typeof History }> = [
+    { to: '/map', label: 'nav.map', icon: MapIcon },
     { to: '/history', label: 'nav.history', icon: History },
     { to: '/dictionaries', label: 'nav.dictionaries', icon: BookOpen },
     { to: '/settings', label: 'nav.settings', icon: Settings },
