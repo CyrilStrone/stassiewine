@@ -62,29 +62,27 @@ export function AddPhotosModal({ opened, kinds, onClose, onAdd }: AddPhotosModal
   return (
     <Modal opened={opened} onClose={close} title={t('wineDetail.addPhotos')} size='md' closeOnClickOutside={!busy}>
       <Stack>
-        <SimpleGrid cols={{ base: 1, xs: 2 }} spacing='sm' style={{ alignItems: 'end' }}>
-          <AdaptiveSelect
-            label={t('wineDetail.photoKind')}
-            data={kindOptions}
-            value={kind}
-            onChange={(value) => value && setKind(value as PhotoKind)}
-            allowDeselect={false}
-            disabled={kindOptions.length <= 1}
-          />
-          <FileButton
-            multiple
-            accept='image/*'
-            onChange={(selected) => {
-              if (selected.length > 0) setFiles((current) => [...current, ...selected].slice(0, 20));
-            }}
-          >
-            {(props) => (
-              <Button {...props} variant='light' leftSection={<ImagePlus size={16} />} fullWidth>
-                {t('wineDetail.choosePhotos')}
-              </Button>
-            )}
-          </FileButton>
-        </SimpleGrid>
+        <AdaptiveSelect
+          label={t('wineDetail.photoKind')}
+          data={kindOptions}
+          value={kind}
+          onChange={(value) => value && setKind(value as PhotoKind)}
+          allowDeselect={false}
+          disabled={kindOptions.length <= 1}
+        />
+        <FileButton
+          multiple
+          accept='image/*'
+          onChange={(selected) => {
+            if (selected.length > 0) setFiles((current) => [...current, ...selected].slice(0, 20));
+          }}
+        >
+          {(props) => (
+            <Button {...props} variant='light' leftSection={<ImagePlus size={16} />} fullWidth>
+              {t('wineDetail.choosePhotos')}
+            </Button>
+          )}
+        </FileButton>
         {files.length > 0 && (
           <Text size='xs' c='dimmed'>
             {t('wineDetail.photosSelected', { count: files.length })}
@@ -92,7 +90,7 @@ export function AddPhotosModal({ opened, kinds, onClose, onAdd }: AddPhotosModal
         )}
 
         {files.length > 0 && (
-          <SimpleGrid cols={3} spacing='xs'>
+          <SimpleGrid cols={4} spacing='xs'>
             {files.map((file, index) => (
               <div key={`${file.name}-${file.size}-${index}`} style={{ position: 'relative' }}>
                 <AspectRatio ratio={1}>

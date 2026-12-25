@@ -1271,6 +1271,52 @@ function normalizeOptions(data: any[] = []) {
   );
 }
 
+function useAnchoredDropdown(open: boolean, anchorRef: any, dropdownRef: any) {
+  const [position, setPosition] = useState<{
+    left: number;
+    top?: number;
+    bottom?: number;
+    width: number;
+    maxHeight: number;
+  } | null>(null);
+
+  const updatePosition = useCallback(() => {
+    const anchor = anchorRef.current;
+    if (!anchor) return;
+    const rect = anchor.getBoundingClientRect();
+    const width = Math.max(rect.width, 180);
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+    const left = Math.min(Math.max(8, rect.left), Math.max(8, viewportWidth - width - 8));
+    const spaceBelow = viewportHeight - rect.bottom - 12;
+    const spaceAbove = rect.top - 12;
+    const placeAbove = spaceBelow < 200 && spaceAbove > spaceBelow;
+    const maxHeight = Math.max(120, Math.min(320, placeAbove ? spaceAbove : spaceBelow));
+    if (placeAbove) {
+      setPosition({ left, bottom: viewportHeight - rect.top + 6, width, maxHeight });
+    } else {
+      setPosition({ left, top: rect.bottom + 6, width, maxHeight });
+    }
+  }, [anchorRef]);
+
+  useEffect(() => {
+    if (!open) return;
+    updatePosition();
+    const onScroll = (event: Event) => {
+      if (dropdownRef.current?.contains(event.target as Node)) return;
+      updatePosition();
+    };
+    window.addEventListener('resize', updatePosition);
+    window.addEventListener('scroll', onScroll, true);
+    return () => {
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', onScroll, true);
+    };
+  }, [open, updatePosition, dropdownRef]);
+
+  return { position, updatePosition };
+}
+
 export function NativeSelect(props: AnyProps) {
   const { label, description, error, required, withAsterisk, data = [], className, style, id, ...raw } = props;
   const [rest, inputStyle] = splitProps(raw);
@@ -1531,6 +1577,9 @@ export function Autocomplete(props: AnyProps) {
   const [rest, inputStyle] = splitProps(raw);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  const { position, updatePosition } = useAnchoredDropdown(open, inputRef, dropdownRef);
   const options = normalizeOptions(data);
   const query = String(value ?? '')
     .trim()
@@ -1543,7 +1592,9 @@ export function Autocomplete(props: AnyProps) {
   useEffect(() => {
     if (!open) return;
     const onDown = (event: MouseEvent) => {
-      if (ref.current && !ref.current.contains(event.target as Node)) setOpen(false);
+      const target = event.target as Node;
+      if (ref.current?.contains(target) || dropdownRef.current?.contains(target)) return;
+      setOpen(false);
     };
     document.addEventListener('mousedown', onDown);
     return () => document.removeEventListener('mousedown', onDown);
@@ -1564,13 +1615,18 @@ export function Autocomplete(props: AnyProps) {
         <div ref={ref} className='relative w-full'>
           <input
             {...rest}
+            ref={inputRef}
             id={inputId}
             value={value ?? ''}
             autoComplete='off'
             className={inputClass}
             style={inputStyle}
-            onChange={(event) => onChange?.(event.currentTarget.value)}
+            onChange={(event) => {
+              if (!open) updatePosition();
+              onChange?.(event.currentTarget.value);
+            }}
             onFocus={(event) => {
+              updatePosition();
               setOpen(true);
               onFocus?.(event);
             }}
@@ -1579,27 +1635,44 @@ export function Autocomplete(props: AnyProps) {
               onKeyDown?.(event);
             }}
           />
-          {open && filtered.length > 0 && (
-            <div className='absolute left-0 top-full z-[90] mt-1 max-h-60 w-full overflow-auto rounded-xl border border-[var(--border)] bg-[var(--overlay)] p-1 shadow-[var(--overlay-shadow)]'>
-              {filtered.map((option) => (
-                <button
-                  key={option.value}
-                  type='button'
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => {
-                    onChange?.(option.value);
-                    setOpen(false);
-                  }}
-                  className={cx(
-                    'flex w-full items-center rounded-lg px-3 py-2 text-left text-sm hover:bg-[var(--default)]',
-                    option.value === value && 'bg-[var(--accent-soft)] text-[var(--accent-soft-foreground)]',
-                  )}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-          )}
+          {open &&
+            filtered.length > 0 &&
+            position &&
+            typeof document !== 'undefined' &&
+            createPortal(
+              <div
+                ref={dropdownRef}
+                style={{
+                  position: 'fixed',
+                  left: position.left,
+                  top: position.top,
+                  bottom: position.bottom,
+                  width: position.width,
+                  maxHeight: position.maxHeight,
+                  zIndex: 120,
+                }}
+                className='ui-overlay-in overflow-auto overscroll-contain rounded-xl border border-[var(--border)] bg-[var(--overlay)] p-1 text-[var(--overlay-foreground)] shadow-[var(--overlay-shadow)]'
+              >
+                {filtered.map((option) => (
+                  <button
+                    key={option.value}
+                    type='button'
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => {
+                      onChange?.(option.value);
+                      setOpen(false);
+                    }}
+                    className={cx(
+                      'flex w-full cursor-pointer items-center rounded-lg px-3 py-2 text-left text-sm transition hover:bg-[var(--default)]',
+                      option.value === value && 'bg-[var(--accent-soft)] text-[var(--accent-soft-foreground)]',
+                    )}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>,
+              document.body,
+            )}
         </div>
       )}
     </FieldShell>
@@ -1627,7 +1700,10 @@ export function TagsInput(props: AnyProps) {
   const [text, setText] = useState('');
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const fieldRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  const { position, updatePosition } = useAnchoredDropdown(open, fieldRef, dropdownRef);
   const options = normalizeOptions(data);
   const query = text.trim().toLowerCase();
   const full = Boolean(maxTags && value.length >= maxTags);
@@ -1640,7 +1716,9 @@ export function TagsInput(props: AnyProps) {
   useEffect(() => {
     if (!open) return;
     const onDown = (event: MouseEvent) => {
-      if (ref.current && !ref.current.contains(event.target as Node)) setOpen(false);
+      const target = event.target as Node;
+      if (ref.current?.contains(target) || dropdownRef.current?.contains(target)) return;
+      setOpen(false);
     };
     document.addEventListener('mousedown', onDown);
     return () => document.removeEventListener('mousedown', onDown);
@@ -1677,11 +1755,13 @@ export function TagsInput(props: AnyProps) {
           {/* biome-ignore lint/a11y/noStaticElementInteractions: clicking the wrapper focuses its input */}
           <div
             {...rest}
+            ref={fieldRef}
             onClick={() => inputRef.current?.focus()}
             className={cx(
               'ui-input flex min-h-10 flex-wrap items-center gap-1.5',
               error && 'border-[var(--danger)]',
               disabled && 'cursor-not-allowed opacity-50',
+              open && 'border-[var(--accent)]',
             )}
             style={styleProps}
           >
@@ -1713,10 +1793,14 @@ export function TagsInput(props: AnyProps) {
               placeholder={value.length === 0 ? placeholder : undefined}
               className='min-w-24 flex-1 border-0 bg-transparent p-0 text-base outline-none'
               onChange={(event) => {
+                if (!open) updatePosition();
                 setText(event.currentTarget.value);
                 setOpen(true);
               }}
-              onFocus={() => setOpen(true)}
+              onFocus={() => {
+                updatePosition();
+                setOpen(true);
+              }}
               onKeyDown={(event) => {
                 if (event.key === 'Enter' || event.key === ',') {
                   event.preventDefault();
@@ -1730,25 +1814,43 @@ export function TagsInput(props: AnyProps) {
               onBlur={() => add(text)}
             />
           </div>
-          {open && !disabled && suggestions.length > 0 && (
-            <div className='absolute left-0 top-full z-[90] mt-1 max-h-60 w-full overflow-auto rounded-xl border border-[var(--border)] bg-[var(--overlay)] p-1 shadow-[var(--overlay-shadow)]'>
-              {suggestions.map((option) => (
-                <button
-                  key={option.value}
-                  type='button'
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => {
-                    onChange?.([...value, option.value]);
-                    setText('');
-                    inputRef.current?.focus();
-                  }}
-                  className='flex w-full items-center rounded-lg px-3 py-2 text-left text-sm hover:bg-[var(--default)]'
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-          )}
+          {open &&
+            !disabled &&
+            suggestions.length > 0 &&
+            position &&
+            typeof document !== 'undefined' &&
+            createPortal(
+              <div
+                ref={dropdownRef}
+                style={{
+                  position: 'fixed',
+                  left: position.left,
+                  top: position.top,
+                  bottom: position.bottom,
+                  width: position.width,
+                  maxHeight: position.maxHeight,
+                  zIndex: 120,
+                }}
+                className='ui-overlay-in overflow-auto overscroll-contain rounded-xl border border-[var(--border)] bg-[var(--overlay)] p-1 text-[var(--overlay-foreground)] shadow-[var(--overlay-shadow)]'
+              >
+                {suggestions.map((option) => (
+                  <button
+                    key={option.value}
+                    type='button'
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => {
+                      onChange?.([...value, option.value]);
+                      setText('');
+                      inputRef.current?.focus();
+                    }}
+                    className='flex w-full cursor-pointer items-center rounded-lg px-3 py-2 text-left text-sm transition hover:bg-[var(--default)]'
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>,
+              document.body,
+            )}
         </div>
       )}
     </FieldShell>
