@@ -1287,13 +1287,19 @@ export function NativeSelect(props: AnyProps) {
       style={{ ...style, ...inputStyle }}
     >
       {({ id: inputId }) => (
-        <select {...rest} id={inputId} className={inputClass}>
-          {options.map((option) => (
-            <option key={option.value} value={option.value} disabled={option.disabled}>
-              {option.label}
-            </option>
-          ))}
-        </select>
+        <div className='relative w-full'>
+          <select {...rest} id={inputId} className={cx(inputClass, 'appearance-none pr-9')}>
+            {options.map((option) => (
+              <option key={option.value} value={option.value} disabled={option.disabled}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+          <ChevronDown
+            size={16}
+            className='pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[var(--muted)]'
+          />
+        </div>
       )}
     </FieldShell>
   );
@@ -1325,19 +1331,68 @@ export function Select(props: AnyProps) {
   const options = normalizeOptions(data);
   const [opened, setOpened] = useState(false);
   const [search, setSearch] = useState('');
+  const [position, setPosition] = useState<{
+    left: number;
+    top?: number;
+    bottom?: number;
+    width: number;
+    maxHeight: number;
+  } | null>(null);
   const ref = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
   const selected = options.find((o) => o.value === value);
+
+  const updatePosition = useCallback(() => {
+    const trigger = triggerRef.current;
+    if (!trigger) return;
+    const rect = trigger.getBoundingClientRect();
+    const width = Math.max(rect.width, 180);
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+    const left = Math.min(Math.max(8, rect.left), Math.max(8, viewportWidth - width - 8));
+    const spaceBelow = viewportHeight - rect.bottom - 12;
+    const spaceAbove = rect.top - 12;
+    const placeAbove = spaceBelow < 200 && spaceAbove > spaceBelow;
+    const maxHeight = Math.max(120, Math.min(320, placeAbove ? spaceAbove : spaceBelow));
+    if (placeAbove) {
+      setPosition({ left, bottom: viewportHeight - rect.top + 6, width, maxHeight });
+    } else {
+      setPosition({ left, top: rect.bottom + 6, width, maxHeight });
+    }
+  }, []);
+
   useEffect(() => {
     if (!opened) return;
+    updatePosition();
     const onDown = (event: MouseEvent) => {
-      if (ref.current && !ref.current.contains(event.target as Node)) setOpened(false);
+      const target = event.target as Node;
+      if (ref.current?.contains(target) || dropdownRef.current?.contains(target)) return;
+      setOpened(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpened(false);
+    };
+    const onScroll = (event: Event) => {
+      if (dropdownRef.current?.contains(event.target as Node)) return;
+      updatePosition();
     };
     document.addEventListener('mousedown', onDown);
-    return () => document.removeEventListener('mousedown', onDown);
-  }, [opened]);
+    document.addEventListener('keydown', onKey);
+    window.addEventListener('resize', updatePosition);
+    window.addEventListener('scroll', onScroll, true);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', onScroll, true);
+    };
+  }, [opened, updatePosition]);
+
   useEffect(() => {
     if (!opened) setSearch('');
   }, [opened]);
+
   const query = search.trim().toLowerCase();
   const filtered = query ? options.filter((o) => o.label.toLowerCase().includes(query)) : options;
   const pick = (next: string | null) => {
@@ -1359,14 +1414,19 @@ export function Select(props: AnyProps) {
       {({ id: inputId }) => (
         <div ref={ref} className='relative w-full'>
           <button
+            ref={triggerRef}
             type='button'
             id={inputId}
             disabled={disabled}
-            onClick={() => setOpened((v) => !v)}
+            onClick={() => {
+              if (!opened) updatePosition();
+              setOpened((v) => !v);
+            }}
             className={cx(
               inputClass,
               'flex items-center justify-between gap-2 text-left',
               disabled && 'cursor-not-allowed opacity-50',
+              opened && 'border-[var(--accent)]',
             )}
           >
             <span className='flex min-w-0 items-center gap-2'>
@@ -1388,44 +1448,63 @@ export function Select(props: AnyProps) {
                   <X size={14} />
                 </button>
               )}
-              <ChevronDown size={16} />
+              <ChevronDown
+                size={16}
+                className={cx('shrink-0 transition-transform', opened && 'rotate-180 text-[var(--accent)]')}
+              />
             </span>
           </button>
-          {opened && (
-            <div className='absolute left-0 top-full z-[90] mt-1 max-h-72 w-full overflow-auto rounded-xl border border-[var(--border)] bg-[var(--overlay)] p-1 shadow-[var(--overlay-shadow)]'>
-              {searchable && (
-                <input
-                  value={search}
-                  onChange={(event) => setSearch(event.currentTarget.value)}
-                  placeholder={placeholder ?? ''}
-                  className={cx(inputClass, 'mb-1')}
-                />
-              )}
-              {filtered.length === 0 && (
-                <div className='px-3 py-2 text-sm text-[var(--muted)]'>{nothingFoundMessage ?? '—'}</div>
-              )}
-              {filtered.map((option) => {
-                const checked = option.value === value;
-                const content = renderOption ? renderOption({ option, checked }) : option.label;
-                return (
-                  <button
-                    key={option.value}
-                    type='button'
-                    disabled={option.disabled}
-                    onClick={() => pick(allowDeselect && checked ? null : option.value)}
-                    className={cx(
-                      'flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-[var(--default)]',
-                      checked && 'bg-[var(--accent-soft)] text-[var(--accent-soft-foreground)]',
-                      option.disabled && 'cursor-not-allowed opacity-50',
-                    )}
-                  >
-                    <span className='min-w-0 flex-1'>{content}</span>
-                    {checked && !renderOption && <Check size={16} />}
-                  </button>
-                );
-              })}
-            </div>
-          )}
+          {opened &&
+            position &&
+            typeof document !== 'undefined' &&
+            createPortal(
+              <div
+                ref={dropdownRef}
+                style={{
+                  position: 'fixed',
+                  left: position.left,
+                  top: position.top,
+                  bottom: position.bottom,
+                  width: position.width,
+                  maxHeight: position.maxHeight,
+                  zIndex: 120,
+                }}
+                className='ui-overlay-in overflow-auto overscroll-contain rounded-xl border border-[var(--border)] bg-[var(--overlay)] p-1 text-[var(--overlay-foreground)] shadow-[var(--overlay-shadow)]'
+              >
+                {searchable && (
+                  <input
+                    value={search}
+                    onChange={(event) => setSearch(event.currentTarget.value)}
+                    placeholder={placeholder ?? ''}
+                    className={cx(inputClass, 'mb-1')}
+                  />
+                )}
+                {filtered.length === 0 && (
+                  <div className='px-3 py-2 text-sm text-[var(--muted)]'>{nothingFoundMessage ?? '—'}</div>
+                )}
+                {filtered.map((option) => {
+                  const checked = option.value === value;
+                  const content = renderOption ? renderOption({ option, checked }) : option.label;
+                  return (
+                    <button
+                      key={option.value}
+                      type='button'
+                      disabled={option.disabled}
+                      onClick={() => pick(allowDeselect && checked ? null : option.value)}
+                      className={cx(
+                        'flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm transition hover:bg-[var(--default)]',
+                        checked && 'bg-[var(--accent-soft)] font-medium text-[var(--accent-soft-foreground)]',
+                        option.disabled && 'cursor-not-allowed opacity-50',
+                      )}
+                    >
+                      <span className='min-w-0 flex-1'>{content}</span>
+                      {checked && !renderOption && <Check size={16} className='shrink-0' />}
+                    </button>
+                  );
+                })}
+              </div>,
+              document.body,
+            )}
         </div>
       )}
     </FieldShell>
@@ -1440,14 +1519,36 @@ export function Autocomplete(props: AnyProps) {
     required,
     withAsterisk,
     data = [],
-    searchable,
+    value,
+    onChange,
+    onFocus,
+    onKeyDown,
     className,
     style,
     id,
     ...raw
   } = props;
   const [rest, inputStyle] = splitProps(raw);
-  const listId = useId();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const options = normalizeOptions(data);
+  const query = String(value ?? '')
+    .trim()
+    .toLowerCase();
+  const filtered = (query ? options.filter((option) => option.label.toLowerCase().includes(query)) : options).slice(
+    0,
+    50,
+  );
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (event: MouseEvent) => {
+      if (ref.current && !ref.current.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [open]);
+
   return (
     <FieldShell
       label={label}
@@ -1460,14 +1561,46 @@ export function Autocomplete(props: AnyProps) {
       style={style}
     >
       {({ id: inputId }) => (
-        <>
-          <input {...rest} id={inputId} list={listId} autoComplete='off' className={inputClass} style={inputStyle} />
-          <datalist id={listId}>
-            {normalizeOptions(data).map((option) => (
-              <option key={option.value} value={option.value} />
-            ))}
-          </datalist>
-        </>
+        <div ref={ref} className='relative w-full'>
+          <input
+            {...rest}
+            id={inputId}
+            value={value ?? ''}
+            autoComplete='off'
+            className={inputClass}
+            style={inputStyle}
+            onChange={(event) => onChange?.(event.currentTarget.value)}
+            onFocus={(event) => {
+              setOpen(true);
+              onFocus?.(event);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') setOpen(false);
+              onKeyDown?.(event);
+            }}
+          />
+          {open && filtered.length > 0 && (
+            <div className='absolute left-0 top-full z-[90] mt-1 max-h-60 w-full overflow-auto rounded-xl border border-[var(--border)] bg-[var(--overlay)] p-1 shadow-[var(--overlay-shadow)]'>
+              {filtered.map((option) => (
+                <button
+                  key={option.value}
+                  type='button'
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => {
+                    onChange?.(option.value);
+                    setOpen(false);
+                  }}
+                  className={cx(
+                    'flex w-full items-center rounded-lg px-3 py-2 text-left text-sm hover:bg-[var(--default)]',
+                    option.value === value && 'bg-[var(--accent-soft)] text-[var(--accent-soft-foreground)]',
+                  )}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       )}
     </FieldShell>
   );
@@ -1484,13 +1617,35 @@ export function TagsInput(props: AnyProps) {
     value = [],
     onChange,
     maxTags,
+    placeholder,
+    disabled,
     className,
     style,
     id,
     ...raw
   } = props;
   const [text, setText] = useState('');
-  const listId = useId();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const options = normalizeOptions(data);
+  const query = text.trim().toLowerCase();
+  const full = Boolean(maxTags && value.length >= maxTags);
+  const suggestions = options
+    .filter(
+      (option) => !value.includes(option.value) && (!query || option.label.toLowerCase().includes(query)) && !full,
+    )
+    .slice(0, 50);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (event: MouseEvent) => {
+      if (ref.current && !ref.current.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [open]);
+
   const add = (rawValue: string) => {
     const parts = rawValue
       .split(',')
@@ -1504,6 +1659,7 @@ export function TagsInput(props: AnyProps) {
     onChange?.(next);
     setText('');
   };
+  const remove = (item: string) => onChange?.(value.filter((v: string) => v !== item));
   const [rest, styleProps] = splitProps(raw);
   return (
     <FieldShell
@@ -1517,50 +1673,82 @@ export function TagsInput(props: AnyProps) {
       style={style}
     >
       {({ id: inputId }) => (
-        <div
-          {...rest}
-          className={cx('ui-input flex min-h-10 flex-wrap items-center gap-1.5', error && 'border-[var(--danger)]')}
-          style={styleProps}
-        >
-          {value.map((item: string) => (
-            <span
-              key={item}
-              className='inline-flex items-center gap-1 rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-xs text-[var(--accent-soft-foreground)]'
-            >
-              {item}
-              <button
-                type='button'
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onChange?.(value.filter((v: string) => v !== item));
-                }}
-                aria-label='remove'
+        <div ref={ref} className='relative w-full'>
+          {/* biome-ignore lint/a11y/noStaticElementInteractions: clicking the wrapper focuses its input */}
+          <div
+            {...rest}
+            onClick={() => inputRef.current?.focus()}
+            className={cx(
+              'ui-input flex min-h-10 flex-wrap items-center gap-1.5',
+              error && 'border-[var(--danger)]',
+              disabled && 'cursor-not-allowed opacity-50',
+            )}
+            style={styleProps}
+          >
+            {value.map((item: string) => (
+              <span
+                key={item}
+                className='inline-flex items-center gap-1 rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-xs text-[var(--accent-soft-foreground)]'
               >
-                ✕
-              </button>
-            </span>
-          ))}
-          <input
-            id={inputId}
-            value={text}
-            list={listId}
-            className='min-w-24 flex-1 border-0 bg-transparent p-0 text-base outline-none'
-            onChange={(event) => setText(event.currentTarget.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' || event.key === ',') {
-                event.preventDefault();
-                add(text);
-              } else if (event.key === 'Backspace' && !text && value.length > 0) {
-                onChange?.(value.slice(0, -1));
-              }
-            }}
-            onBlur={() => add(text)}
-          />
-          <datalist id={listId}>
-            {normalizeOptions(data).map((option) => (
-              <option key={option.value} value={option.value} />
+                {item}
+                <button
+                  type='button'
+                  disabled={disabled}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    remove(item);
+                  }}
+                  aria-label='remove'
+                  className='rounded-full p-0.5 transition hover:bg-[var(--accent)]/15'
+                >
+                  <X size={12} />
+                </button>
+              </span>
             ))}
-          </datalist>
+            <input
+              ref={inputRef}
+              id={inputId}
+              value={text}
+              disabled={disabled}
+              placeholder={value.length === 0 ? placeholder : undefined}
+              className='min-w-24 flex-1 border-0 bg-transparent p-0 text-base outline-none'
+              onChange={(event) => {
+                setText(event.currentTarget.value);
+                setOpen(true);
+              }}
+              onFocus={() => setOpen(true)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ',') {
+                  event.preventDefault();
+                  add(text);
+                } else if (event.key === 'Backspace' && !text && value.length > 0) {
+                  onChange?.(value.slice(0, -1));
+                } else if (event.key === 'Escape') {
+                  setOpen(false);
+                }
+              }}
+              onBlur={() => add(text)}
+            />
+          </div>
+          {open && !disabled && suggestions.length > 0 && (
+            <div className='absolute left-0 top-full z-[90] mt-1 max-h-60 w-full overflow-auto rounded-xl border border-[var(--border)] bg-[var(--overlay)] p-1 shadow-[var(--overlay-shadow)]'>
+              {suggestions.map((option) => (
+                <button
+                  key={option.value}
+                  type='button'
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => {
+                    onChange?.([...value, option.value]);
+                    setText('');
+                    inputRef.current?.focus();
+                  }}
+                  className='flex w-full items-center rounded-lg px-3 py-2 text-left text-sm hover:bg-[var(--default)]'
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </FieldShell>
