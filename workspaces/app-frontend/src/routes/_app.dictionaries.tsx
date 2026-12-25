@@ -1,3 +1,6 @@
+import { DICTIONARY_KINDS, type DictionaryKind } from '@stassiewine/contracts';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import {
   ActionIcon,
   Alert,
@@ -13,12 +16,9 @@ import {
   Text,
   TextInput,
   ThemeIcon,
-} from '@mantine/core';
-import { useForm } from '@mantine/form';
-import { modals } from '@mantine/modals';
-import { DICTIONARY_KINDS, type DictionaryKind } from '@stassiewine/contracts';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
+} from '@ui/core';
+import { useForm } from '@ui/form';
+import { modals } from '@ui/modals';
 import { useEffect, useState } from 'react';
 import { CountrySelect } from '../components/CountrySelect';
 import { PageHeader } from '../components/PageHeader';
@@ -140,12 +140,12 @@ function DictionariesPage() {
                         {count}
                       </Badge>
                     )}
-                    <ChevronRight size={16} color='var(--mantine-color-dimmed)' />
+                    <ChevronRight size={16} color='var(--muted)' />
                   </Group>
                 }
                 style={{
-                  border: '1px solid var(--mantine-color-default-border)',
-                  borderRadius: 'var(--mantine-radius-md)',
+                  border: '1px solid var(--border)',
+                  borderRadius: 'var(--radius)',
                   paddingTop: 10,
                   paddingBottom: 10,
                 }}

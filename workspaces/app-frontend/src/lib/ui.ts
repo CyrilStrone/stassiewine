@@ -1,4 +1,4 @@
-import { notifications } from '@mantine/notifications';
+import { notifications } from '@ui/notifications';
 import { ApiError } from './api';
 
 export function showError(error: unknown, fallback: string) {

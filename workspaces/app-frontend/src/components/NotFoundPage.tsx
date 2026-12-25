@@ -1,5 +1,5 @@
-import { Button, Center, Stack, Text, Title } from '@mantine/core';
 import { Link } from '@tanstack/react-router';
+import { Button, Center, Stack, Text, Title } from '@ui/core';
 import { useI18n } from '../lib/i18n';
 
 export function NotFoundPage() {

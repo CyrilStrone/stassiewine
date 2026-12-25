@@ -1,33 +1,72 @@
-html,
-body,
-#root {
-  min-height: 100%;
+@import "tailwindcss";
+@import "@heroui/styles";
+
+@layer base {
+  :root {
+    --sw-radius: var(--radius);
+  }
+
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+
+  html {
+    scrollbar-gutter: stable;
+    --scrollbar-gutter: stable;
+  }
+
+  body {
+    margin: 0;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans, ui-sans-serif, system-ui, sans-serif);
+  }
+
+  a {
+    color: inherit;
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  textarea,
+  select,
+  .ui-input,
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
 }
 
-body {
-  margin: 0;
-  background: var(--mantine-color-body);
-  color: var(--mantine-color-text);
-}
+@layer components {
+  .ui-input {
+    width: 100%;
+    min-height: 2.5rem;
+    border-radius: calc(var(--radius) * 1.5);
+    border: 1px solid var(--border);
+    background: var(--field-background, var(--surface));
+    color: var(--field-foreground, var(--foreground));
+    padding: 0.5rem 0.75rem;
+    outline: none;
+    transition:
+      border-color 120ms ease,
+      box-shadow 120ms ease;
+  }
 
-a {
-  color: inherit;
-}
+  .ui-input::placeholder {
+    color: var(--field-placeholder, var(--muted));
+  }
 
-/* Mantine input size "sm" is 14px, which is below iOS Safari's 16px threshold and triggers
-   auto-zoom on focus. Every editable control on the site uses 16px regardless of size prop. */
-input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
-textarea,
-select,
-.mantine-Input-input,
-.mantine-Textarea-input,
-.mantine-Select-input,
-.mantine-Autocomplete-input,
-.mantine-TagsInput-input,
-.mantine-DateInput-input,
-.mantine-NumberInput-input,
-.mantine-PasswordInput-input {
-  font-size: 16px !important;
+  .ui-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 18%, transparent);
+  }
+
+  .ui-input:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
 }
 
 .wine-photo {
@@ -44,12 +83,12 @@ select,
 }
 
 .wine-map {
-  background: var(--mantine-color-surface-sunken);
+  background: var(--background-secondary);
 }
 
 .wine-map-land {
-  fill: var(--mantine-color-gray-4);
-  stroke: var(--mantine-color-surface-page);
+  fill: color-mix(in oklab, var(--foreground) 24%, var(--background));
+  stroke: var(--background-secondary);
   stroke-width: 0.6;
 }
 
@@ -62,9 +101,10 @@ select,
   display: none;
 }
 
-[data-mantine-color-scheme="dark"] .wine-map-land {
-  fill: var(--mantine-color-dark-3);
-  stroke: var(--mantine-color-surface-sunken);
+html.dark .wine-map-land,
+[data-theme="dark"] .wine-map-land {
+  fill: color-mix(in oklab, var(--foreground) 32%, var(--surface));
+  stroke: var(--background-secondary);
 }
 
 .shelf-picker-cell {
@@ -75,7 +115,7 @@ select,
   justify-content: center;
   cursor: pointer;
   color: inherit;
-  border: 1px dashed var(--mantine-color-default-border);
+  border: 1px dashed var(--border);
   background-color: transparent;
   transition:
     background-color 120ms ease,
@@ -84,21 +124,21 @@ select,
 }
 
 .shelf-picker-cell:hover:not(:disabled) {
-  background-color: var(--mantine-primary-color-light);
-  border-color: var(--mantine-primary-color-filled);
+  background-color: var(--accent-soft);
+  border-color: var(--accent);
 }
 
 .shelf-picker-cell[data-selected] {
-  border: 2px solid var(--mantine-primary-color-filled);
-  background-color: var(--mantine-primary-color-light);
-  color: var(--mantine-primary-color-filled);
+  border: 2px solid var(--accent);
+  background-color: var(--accent-soft);
+  color: var(--accent);
 }
 
 .shelf-picker-cell[data-occupied],
 .shelf-picker-cell:disabled {
   cursor: not-allowed;
-  border: 1px solid var(--mantine-color-default-border);
-  background-color: var(--mantine-color-default);
+  border: 1px solid var(--border);
+  background-color: var(--default);
 }
 
 .shelf-grid {
@@ -112,8 +152,8 @@ select,
   align-items: center;
   min-width: 0;
   padding: 0 4px;
-  color: var(--mantine-color-dimmed);
-  font-size: var(--mantine-font-size-xs);
+  color: var(--muted);
+  font-size: 0.75rem;
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -138,8 +178,8 @@ select,
   color: inherit;
   text-align: left;
   cursor: pointer;
-  border: 1px dashed var(--mantine-color-default-border);
-  border-radius: var(--mantine-radius-md);
+  border: 1px dashed var(--border);
+  border-radius: calc(var(--radius) * 1.5);
   background-color: transparent;
   transition:
     border-color 120ms ease,
@@ -149,37 +189,32 @@ select,
 }
 
 .shelf-grid-cell:hover {
-  border-color: var(--mantine-primary-color-filled);
-  background-color: var(--mantine-primary-color-light);
+  border-color: var(--accent);
+  background-color: var(--accent-soft);
 }
 
 .shelf-grid-cell[data-empty] {
   align-items: center;
   justify-content: center;
-  color: var(--mantine-color-dimmed);
+  color: var(--muted);
 }
 
 .shelf-grid-cell[data-occupied] {
   border-style: solid;
-  border-color: var(--mantine-color-default-border);
-  background-color: var(--mantine-color-body);
+  border-color: var(--border);
+  background-color: var(--surface);
 }
 
 .shelf-grid-cell[data-occupied]:hover {
-  border-color: var(--mantine-primary-color-filled);
-  background-color: var(--mantine-color-body);
-  box-shadow: var(--mantine-shadow-sm);
+  border-color: var(--accent);
+  background-color: var(--surface);
+  box-shadow: var(--surface-shadow);
   transform: translateY(-1px);
 }
 
 .shelf-grid-cell[data-opened] {
-  border-color: var(--mantine-color-orange-4);
-  background-color: var(--mantine-color-orange-light);
-}
-
-.shelf-grid-cell[data-opened]:hover {
-  border-color: var(--mantine-color-orange-filled);
-  background-color: var(--mantine-color-orange-light);
+  border-color: var(--warning);
+  background-color: var(--warning-soft);
 }
 
 .shelf-unplaced-item {
@@ -191,8 +226,8 @@ select,
 }
 
 .shelf-unplaced-item:hover {
-  border-color: var(--mantine-primary-color-filled);
-  background-color: var(--mantine-primary-color-light);
+  border-color: var(--accent);
+  background-color: var(--accent-soft);
 }
 
 .wine-bottle-row {
@@ -200,5 +235,166 @@ select,
   flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--mantine-spacing-sm);
+  gap: 12px;
+}
+
+@layer components {
+  .ui-shell-main {
+    padding-left: 0;
+  }
+
+  @media (min-width: 640px) {
+    .ui-shell-main {
+      padding-left: var(--sw-sidebar-width, 250px);
+    }
+  }
+}
+
+@keyframes sw-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sw-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes sw-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes sw-drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.ui-overlay-in {
+  animation: sw-fade-in 160ms ease-out;
+}
+
+.ui-drawer-in {
+  animation: sw-drawer-in 220ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.ui-modal-panel {
+  animation: sw-sheet-in 240ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@media (min-width: 640px) {
+  .ui-modal-panel {
+    animation: sw-dialog-in 180ms ease-out;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-overlay-in,
+  .ui-drawer-in,
+  .ui-modal-panel {
+    animation: none;
+  }
+}
+
+/* Theme presets: distinct neutral palettes and surfaces (light + dark). */
+html[data-preset="warm"][data-theme="light"] {
+  --background: oklch(97.4% 0.012 78);
+  --background-secondary: oklch(95% 0.015 78);
+  --surface: oklch(99.4% 0.007 82);
+  --overlay: oklch(99.4% 0.007 82);
+  --default: oklch(93.6% 0.015 78);
+  --default-hover: oklch(91.8% 0.016 78);
+  --field-background: oklch(99.6% 0.005 82);
+  --border: oklch(90% 0.016 76);
+  --separator: oklch(92% 0.014 76);
+  --foreground: oklch(23% 0.016 58);
+  --muted: oklch(52% 0.024 68);
+}
+
+html[data-preset="warm"][data-theme="dark"] {
+  --background: oklch(15% 0.014 62);
+  --background-secondary: oklch(18% 0.016 62);
+  --surface: oklch(22% 0.014 66);
+  --overlay: oklch(22% 0.014 66);
+  --default: oklch(28% 0.016 66);
+  --default-hover: oklch(31% 0.016 66);
+  --field-background: oklch(24% 0.014 66);
+  --border: oklch(33% 0.016 66);
+  --separator: oklch(30% 0.014 66);
+  --foreground: oklch(96% 0.01 78);
+  --muted: oklch(74% 0.02 72);
+}
+
+html[data-preset="cool"][data-theme="light"] {
+  --background: oklch(98.6% 0.007 240);
+  --background-secondary: oklch(96.4% 0.01 240);
+  --surface: oklch(100% 0 0);
+  --overlay: oklch(100% 0 0);
+  --default: oklch(95% 0.01 240);
+  --default-hover: oklch(93% 0.012 240);
+  --field-background: oklch(100% 0 0);
+  --border: oklch(90.5% 0.012 240);
+  --separator: oklch(92.5% 0.01 240);
+  --foreground: oklch(21% 0.018 258);
+  --muted: oklch(53% 0.022 250);
+}
+
+html[data-preset="cool"][data-theme="dark"] {
+  --background: oklch(11.5% 0.008 250);
+  --background-secondary: oklch(14.5% 0.01 250);
+  --surface: oklch(19% 0.011 250);
+  --overlay: oklch(19% 0.011 250);
+  --default: oklch(25% 0.013 250);
+  --default-hover: oklch(28% 0.014 250);
+  --field-background: oklch(21% 0.011 250);
+  --border: oklch(29% 0.015 250);
+  --separator: oklch(26% 0.013 250);
+  --foreground: oklch(95% 0.006 250);
+  --muted: oklch(72% 0.022 250);
+}
+
+html[data-preset="tinted"][data-theme="light"] {
+  --background: color-mix(in oklab, var(--accent) 10%, oklch(97% 0 0));
+  --background-secondary: color-mix(in oklab, var(--accent) 14%, oklch(96% 0 0));
+  --surface: color-mix(in oklab, var(--accent) 6%, white);
+  --overlay: color-mix(in oklab, var(--accent) 6%, white);
+  --default: color-mix(in oklab, var(--accent) 16%, oklch(94% 0 0));
+  --default-hover: color-mix(in oklab, var(--accent) 20%, oklch(94% 0 0));
+  --field-background: color-mix(in oklab, var(--accent) 4%, white);
+  --border: color-mix(in oklab, var(--accent) 22%, oklch(90% 0 0));
+  --separator: color-mix(in oklab, var(--accent) 16%, oklch(92% 0 0));
+  --foreground: color-mix(in oklab, var(--accent) 14%, oklch(21% 0.006 286));
+  --muted: color-mix(in oklab, var(--accent) 24%, oklch(55% 0.014 286));
+}
+
+html[data-preset="tinted"][data-theme="dark"] {
+  --background: color-mix(in oklab, var(--accent) 22%, oklch(12% 0.005 285.82));
+  --background-secondary: color-mix(in oklab, var(--accent) 26%, oklch(15% 0.005 285.82));
+  --surface: color-mix(in oklab, var(--accent) 20%, oklch(21% 0.006 285.89));
+  --overlay: color-mix(in oklab, var(--accent) 20%, oklch(21% 0.006 285.89));
+  --default: color-mix(in oklab, var(--accent) 26%, oklch(27.4% 0.006 286));
+  --default-hover: color-mix(in oklab, var(--accent) 32%, oklch(27.4% 0.006 286));
+  --field-background: color-mix(in oklab, var(--accent) 22%, oklch(21% 0.006 285.89));
+  --border: color-mix(in oklab, var(--accent) 34%, oklch(28% 0.006 286));
+  --separator: color-mix(in oklab, var(--accent) 28%, oklch(25% 0.006 286));
+  --foreground: color-mix(in oklab, var(--accent) 8%, oklch(98% 0 0));
+  --muted: color-mix(in oklab, var(--accent) 24%, oklch(76% 0.015 286));
 }

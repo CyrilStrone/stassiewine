@@ -1,19 +1,6 @@
-import {
-  Alert,
-  Badge,
-  Button,
-  Card,
-  Group,
-  Loader,
-  Paper,
-  SimpleGrid,
-  Stack,
-  Text,
-  TextInput,
-  Title,
-} from '@mantine/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
+import { Alert, Badge, Button, Card, Group, Loader, Paper, SimpleGrid, Stack, Text, TextInput, Title } from '@ui/core';
 import { BrowserMultiFormatReader } from '@zxing/browser';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { PageHeader } from '../components/PageHeader';

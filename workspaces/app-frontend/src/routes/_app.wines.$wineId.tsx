@@ -1,3 +1,6 @@
+import { type Currency, PHOTO_KINDS } from '@stassiewine/contracts';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import {
   Accordion,
   ActionIcon,
@@ -16,15 +19,13 @@ import {
   Stack,
   Text,
   Title,
-} from '@mantine/core';
-import { useDisclosure, useMediaQuery } from '@mantine/hooks';
-import { modals } from '@mantine/modals';
-import { type Currency, PHOTO_KINDS } from '@stassiewine/contracts';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
+} from '@ui/core';
+import { useDisclosure, useMediaQuery } from '@ui/hooks';
+import { modals } from '@ui/modals';
 import { Fragment, useState } from 'react';
 import { ActionBar } from '../components/ActionBar';
 import { AddPhotosModal, type SelectedPhoto } from '../components/AddPhotosModal';
+import { BackButton } from '../components/BackButton';
 import {
   AddBottleModal,
   ConsumeBottleModal,
@@ -199,9 +200,7 @@ function WineDetailPage() {
     return (
       <Stack>
         <Alert color='red'>{t('wines.notFound')}</Alert>
-        <Button component={Link as any} to='/wines' search={{}} variant='light' w='fit-content'>
-          {t('common.back')}
-        </Button>
+        <BackButton to='/wines' label={t('common.back')} search={{}} />
       </Stack>
     );
   }
@@ -469,6 +468,7 @@ function WineDetailPage() {
                     size='xs'
                     color='red'
                     variant='light'
+                    className='!h-7 !w-7'
                     pos='absolute'
                     top={6}
                     right={6}
@@ -743,7 +743,7 @@ function AiPairingsButton({ wineId, onDone }: { wineId: string; onDone: () => vo
       leftSection={<Sparkles size={16} />}
       loading={generate.isPending}
       onClick={() => generate.mutate()}
-      w={{ base: '100%', xs: 'auto' }}
+      style={{ marginLeft: 'auto' }}
     >
       {t('wineDetail.generatePairings')}
     </Button>
@@ -892,6 +892,7 @@ function VintageCard(props: VintageCardProps) {
                       size='xs'
                       color='red'
                       variant='light'
+                      className='!h-7 !w-7'
                       pos='absolute'
                       top={6}
                       right={6}
@@ -994,7 +995,12 @@ function VintageCard(props: VintageCardProps) {
                         )}
                         <Menu position='bottom-end' withinPortal>
                           <Menu.Target>
-                            <ActionIcon variant='light' aria-label={t('common.actions')} title={t('common.actions')}>
+                            <ActionIcon
+                              size='xs'
+                              variant='light'
+                              aria-label={t('common.actions')}
+                              title={t('common.actions')}
+                            >
                               <Ellipsis size={16} />
                             </ActionIcon>
                           </Menu.Target>

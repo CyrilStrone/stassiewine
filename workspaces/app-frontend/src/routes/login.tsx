@@ -1,3 +1,5 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { createFileRoute, Navigate, useNavigate } from '@tanstack/react-router';
 import {
   Alert,
   Anchor,
@@ -10,9 +12,7 @@ import {
   Text,
   TextInput,
   Title,
-} from '@mantine/core';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { createFileRoute, Navigate, useNavigate } from '@tanstack/react-router';
+} from '@ui/core';
 import { type FormEvent, useState } from 'react';
 import { AdaptiveSelect } from '../components/AdaptiveSelect';
 import { ApiError, post } from '../lib/api';
@@ -56,7 +56,7 @@ function LoginPage() {
         : null;
 
   return (
-    <Center mih='100vh' bg='var(--mantine-color-body)' p='md'>
+    <Center mih='100vh' bg='var(--background)' p='md'>
       <Container size={420} w='100%'>
         <Stack gap='lg'>
           <Stack gap={4} align='center'>

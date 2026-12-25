@@ -1,4 +1,3 @@
-import { ColorSwatch, Group, Select, SimpleGrid, Switch } from '@mantine/core';
 import {
   CURRENCIES,
   type Currency,
@@ -10,8 +9,10 @@ import {
   type ThemeMode,
   type ThemePreset,
 } from '@stassiewine/contracts';
+import { ColorSwatch, Group, Select, SimpleGrid, Switch } from '@ui/core';
 import { useI18n } from '../../lib/i18n';
 import type { MessageKey } from '../../lib/messages';
+import { PRIMARY_COLOR_HEX } from '../../lib/theme';
 import { AdaptiveSelect } from '../AdaptiveSelect';
 import { Check, Palette } from '../ui/icon';
 import { SettingsSection } from './SettingsSection';
@@ -69,7 +70,7 @@ export function AppearanceSettings() {
         />
         <Select
           label={t('settings.primaryColor')}
-          leftSection={<ColorSwatch color={`var(--mantine-color-${user.primaryColor}-6)`} size={16} />}
+          leftSection={<ColorSwatch color={PRIMARY_COLOR_HEX[user.primaryColor]} size={16} />}
           data={colorOptions}
           value={user.primaryColor}
           onChange={(value) => value && apply({ primaryColor: value as PrimaryColor })}
@@ -79,7 +80,7 @@ export function AppearanceSettings() {
               <span style={{ fontWeight: checked ? 600 : undefined }}>{option.label}</span>
               <Group gap='xs' wrap='nowrap'>
                 {checked && <Check size={16} />}
-                <ColorSwatch color={`var(--mantine-color-${option.value}-6)`} size={16} />
+                <ColorSwatch color={PRIMARY_COLOR_HEX[option.value as PrimaryColor]} size={16} />
               </Group>
             </Group>
           )}

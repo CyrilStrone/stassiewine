@@ -1,13 +1,28 @@
-import { Alert, Badge, Button, Card, Divider, Group, Loader, Modal, Paper, Stack, Text, Title } from '@mantine/core';
-import { modals } from '@mantine/modals';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  Group,
+  Loader,
+  Modal,
+  Paper,
+  SimpleGrid,
+  Stack,
+  Text,
+  ThemeIcon,
+  Title,
+} from '@ui/core';
+import { modals } from '@ui/modals';
 import { Fragment, useEffect, useState } from 'react';
 import { AdaptiveSelect } from '../components/AdaptiveSelect';
+import { BackButton } from '../components/BackButton';
 import { MoveBottleModal } from '../components/BottleDialogs';
 import { PageHeader } from '../components/PageHeader';
 import { ShelfFormModal } from '../components/ShelfFormModal';
-import { ChevronRight, Move, Pencil, Plus, Trash2 } from '../components/ui/icon';
+import { ChevronRight, Move, Pencil, Plus, Trash2, Wine } from '../components/ui/icon';
 import { ApiError, del, get, patch } from '../lib/api';
 import { bottleStatusLabel, formatDate, sweetnessLabel, wineTypeLabel } from '../lib/format';
 import { useI18n } from '../lib/i18n';
@@ -77,9 +92,7 @@ function ShelfDetailPage() {
     return (
       <Stack>
         <Alert color='red'>{t('errors.generic')}</Alert>
-        <Button component={Link as any} to='/shelves' variant='light' w='fit-content'>
-          {t('common.back')}
-        </Button>
+        <BackButton to='/shelves' label={t('common.back')} />
       </Stack>
     );
   }
@@ -288,6 +301,7 @@ function ShelfDetailPage() {
         opened={selectedBottle !== null}
         onClose={() => setSelectedBottle(null)}
         title={selectedBottle?.wineName ?? ''}
+        size='sm'
       >
         {selectedBottle && (
           <Stack>
@@ -326,32 +340,31 @@ function ShelfDetailPage() {
                 {selectedBottle.sourceNote}
               </Text>
             )}
-            <Button
-              component={Link as any}
-              to='/wines/$wineId'
-              params={{ wineId: selectedBottle.wineId }}
-              variant='subtle'
-              size='compact-sm'
-              px={0}
-              w='fit-content'
-              rightSection={<ChevronRight size={14} />}
-              onClick={() => setSelectedBottle(null)}
-            >
-              {t('wineDetail.goToWine')}
-            </Button>
-            <Divider />
-            <Button
-              fullWidth
-              variant='default'
-              leftSection={<Move size={14} />}
-              onClick={() => {
-                const target = selectedBottle;
-                setSelectedBottle(null);
-                setMoveBottle(target);
-              }}
-            >
-              {t('wineDetail.moveBottle')}
-            </Button>
+            <SimpleGrid cols={2} spacing='xs'>
+              <Button
+                fullWidth
+                variant='light'
+                leftSection={<Move size={14} />}
+                onClick={() => {
+                  const target = selectedBottle;
+                  setSelectedBottle(null);
+                  setMoveBottle(target);
+                }}
+              >
+                {t('wineDetail.moveBottle')}
+              </Button>
+              <Button
+                component={Link as any}
+                to='/wines/$wineId'
+                params={{ wineId: selectedBottle.wineId }}
+                fullWidth
+                variant='default'
+                rightSection={<ChevronRight size={14} />}
+                onClick={() => setSelectedBottle(null)}
+              >
+                {t('wineDetail.goToWine')}
+              </Button>
+            </SimpleGrid>
           </Stack>
         )}
       </Modal>
@@ -424,11 +437,24 @@ function AddBottleToCellModal({ opened, shelfId, cell, onClose, onDone }: AddBot
   });
 
   return (
-    <Modal opened={opened} onClose={onClose} title={t('shelves.addBottleTitle')} size='md'>
+    <Modal opened={opened} onClose={onClose} title={t('shelves.addBottleTitle')} size='sm'>
       <Stack>
-        {unplaced.isLoading && <Loader size='sm' />}
+        {unplaced.isLoading && (
+          <Group justify='center' py='md'>
+            <Loader size='sm' />
+          </Group>
+        )}
         {unplaced.isError && <Alert color='red'>{t('errors.generic')}</Alert>}
-        {unplaced.isSuccess && availableBottles.length === 0 && <Alert color='blue'>{t('shelves.noUnplaced')}</Alert>}
+        {unplaced.isSuccess && availableBottles.length === 0 && (
+          <div className='flex flex-col items-center gap-3 py-4 text-center'>
+            <ThemeIcon variant='light' size='xl' radius='xl'>
+              <Wine size={22} />
+            </ThemeIcon>
+            <Text size='sm' c='dimmed'>
+              {t('shelves.noUnplaced')}
+            </Text>
+          </div>
+        )}
         {availableBottles.length > 0 && (
           <AdaptiveSelect
             label={t('shelves.pickBottle')}

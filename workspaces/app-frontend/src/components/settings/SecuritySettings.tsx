@@ -1,6 +1,6 @@
-import { Button, PasswordInput, SimpleGrid } from '@mantine/core';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
+import { Button, PasswordInput, SimpleGrid } from '@ui/core';
 import { type FormEvent, useState } from 'react';
 import { post } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';

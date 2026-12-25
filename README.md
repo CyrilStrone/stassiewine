@@ -12,7 +12,7 @@
 ## Стек
 
 - **Монорепозиторий:** pnpm workspaces (`workspaces/lib-contracts`, `workspaces/app-backend`, `workspaces/app-frontend`).
-- **Frontend:** React 19 + Vite + **TanStack Router** (SPA, file-based routes) + **Mantine 10** (все компоненты, тема и токены; светлая/тёмная тема автоматически, стиль темы и основной цвет Mantine настраиваются в профиле) + TanStack Query + Mantine Form + Zod.
+- **Frontend:** React 19 + Vite + **TanStack Router** (SPA, file-based routes) + **HeroUI v3 + Tailwind CSS v4** (все компоненты, тема и токены; светлая/тёмная тема автоматически, стиль темы и основной цвет HeroUI настраиваются в профиле) + TanStack Query + Zod.
 - **Backend:** Fastify 5 + `better-sqlite3` (SQLite WAL) + SQL-миграции при старте + Zod + sharp + nodemailer.
 - **Деплой:** один Docker-образ, один процесс Node, постоянный volume `/data` (SQLite + загруженные фото).
 
@@ -58,9 +58,9 @@ corepack pnpm check        # lint + icons + locales + typecheck + test
 
 - Язык интерфейса: русский / English (мгновенно).
 - Валюта отображения: RUB / USD / EUR (формат и символ, без конвертации).
-- Тема Mantine: автоматически (как в системе) / светлая / тёмная.
-- Стиль темы Mantine 10: классическая, тёплая, холодная или с оттенком акцента (нейтральные оттенки, фон и скругления).
-- Основной цвет Mantine: 12 встроенных палитр (`red`, `pink`, `grape`, …), применяется мгновенно.
+- Тема HeroUI: автоматически (как в системе) / светлая / тёмная.
+- Стиль темы HeroUI: классическая, тёплая, холодная или с оттенком акцента (нейтральные оттенки, фон и скругления).
+- Основной цвет: 12 палитр (`red`, `pink`, `grape`, …), применяется мгновенно.
 - Колонок вин в ряд (авто или 1–6), компактный вид списка.
 - Напоминания: включение, email, часовой пояс.
 - AI-помощник: OpenAI-совместимый `baseUrl`, модель, API-ключ (хранится зашифрованным на сервере).

@@ -1,3 +1,5 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { createFileRoute } from '@tanstack/react-router';
 import {
   Alert,
   Badge,
@@ -12,9 +14,7 @@ import {
   Table,
   Text,
   TextInput,
-} from '@mantine/core';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createFileRoute } from '@tanstack/react-router';
+} from '@ui/core';
 import { type FormEvent, useState } from 'react';
 import { AdaptiveSelect } from '../components/AdaptiveSelect';
 import { InfoTile } from '../components/InfoTile';

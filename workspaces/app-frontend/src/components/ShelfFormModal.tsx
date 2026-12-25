@@ -1,7 +1,7 @@
-import { Button, Group, Modal, Stack, Switch, TagsInput, Text, Textarea, TextInput } from '@mantine/core';
-import { useForm } from '@mantine/form';
 import type { ShelfInput } from '@stassiewine/contracts';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Button, Group, Modal, Stack, Switch, TagsInput, Text, Textarea, TextInput } from '@ui/core';
+import { useForm } from '@ui/form';
 import { useEffect } from 'react';
 import { post, put } from '../lib/api';
 import { useI18n } from '../lib/i18n';

@@ -1,8 +1,7 @@
-import { Button, Group, Stack, Text, Title } from '@mantine/core';
-import { Link } from '@tanstack/react-router';
+import { Group, Stack, Text, Title } from '@ui/core';
 import type { ReactNode } from 'react';
 import { ActionBar, type ActionItem } from './ActionBar';
-import { ArrowLeft } from './ui/icon';
+import { BackButton } from './BackButton';
 
 interface PageHeaderProps {
   title: string;
@@ -21,21 +20,7 @@ interface PageHeaderProps {
 export function PageHeader({ title, description, badge, back, actions }: PageHeaderProps) {
   return (
     <Stack gap='xs' w='100%'>
-      {back && (
-        <Button
-          component={Link as any}
-          to={back.to}
-          params={back.params}
-          search={back.search}
-          variant='subtle'
-          size='xs'
-          w='fit-content'
-          px={0}
-          leftSection={<ArrowLeft size={14} />}
-        >
-          {back.label}
-        </Button>
-      )}
+      {back && <BackButton to={back.to} label={back.label} params={back.params} search={back.search} />}
       <Group justify='space-between' align='flex-start' gap='md' wrap='wrap' w='100%'>
         <Stack gap={4} style={{ flex: '1 1 240px', minWidth: 0 }}>
           <Group gap='xs' wrap='wrap' align='center'>

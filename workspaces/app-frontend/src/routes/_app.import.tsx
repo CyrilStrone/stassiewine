@@ -1,3 +1,6 @@
+import type { AiRecognizeDraft } from '@stassiewine/contracts';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import {
   ActionIcon,
   Alert,
@@ -19,10 +22,7 @@ import {
   Text,
   TextInput,
   Title,
-} from '@mantine/core';
-import type { AiRecognizeDraft } from '@stassiewine/contracts';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
+} from '@ui/core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { NumberField } from '../components/NumberField';
 import { PageHeader } from '../components/PageHeader';
@@ -312,7 +312,7 @@ function ImportPage() {
 
       {recognize.isPending && (
         <>
-          <Overlay fixed zIndex={399} backgroundOpacity={0.82} blur={3} color='var(--mantine-color-body)' />
+          <Overlay fixed zIndex={399} backgroundOpacity={0.82} blur={3} color='var(--background)' />
           <Center style={{ position: 'fixed', inset: 0, zIndex: 400, pointerEvents: 'none' }}>
             <Stack align='center' gap='md' p='md'>
               <Loader size='xl' type='dots' />

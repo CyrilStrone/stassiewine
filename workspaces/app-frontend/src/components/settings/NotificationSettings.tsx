@@ -1,5 +1,5 @@
-import { Alert, Badge, Button, Group, SimpleGrid, Switch, TextInput } from '@mantine/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Alert, Badge, Button, Group, SimpleGrid, Switch, TextInput } from '@ui/core';
 import { useEffect, useMemo, useState } from 'react';
 import { get, post } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';

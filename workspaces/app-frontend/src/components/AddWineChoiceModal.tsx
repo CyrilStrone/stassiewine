@@ -1,11 +1,41 @@
-import { Button, Modal, Stack, Text } from '@mantine/core';
 import { useNavigate } from '@tanstack/react-router';
+import { Button, Group, Modal, Stack } from '@ui/core';
+import type { ReactNode } from 'react';
 import { useI18n } from '../lib/i18n';
-import { Sparkles, Wine } from './ui/icon';
+import { ChevronRight, Sparkles, Wine } from './ui/icon';
 
 interface AddWineChoiceModalProps {
   opened: boolean;
   onClose: () => void;
+}
+
+interface ChoiceOptionProps {
+  icon: ReactNode;
+  title: string;
+  hint: string;
+  onClick: () => void;
+}
+
+function ChoiceOption({ icon, title, hint, onClick }: ChoiceOptionProps) {
+  return (
+    <button
+      type='button'
+      onClick={onClick}
+      className='group flex w-full cursor-pointer items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3.5 text-left transition hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]'
+    >
+      <span className='flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)] transition group-hover:bg-[var(--surface)]'>
+        {icon}
+      </span>
+      <span className='flex min-w-0 flex-1 flex-col gap-0.5'>
+        <span className='text-sm font-semibold text-[var(--foreground)]'>{title}</span>
+        <span className='text-xs leading-snug text-[var(--muted)]'>{hint}</span>
+      </span>
+      <ChevronRight
+        size={18}
+        className='shrink-0 text-[var(--muted)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--accent)]'
+      />
+    </button>
+  );
 }
 
 /** Единая точка добавления вина: выбор между ручной формой и распознаванием с AI. */
@@ -19,49 +49,25 @@ export function AddWineChoiceModal({ opened, onClose }: AddWineChoiceModalProps)
   };
 
   return (
-    <Modal opened={opened} onClose={onClose} title={t('addWine.title')} size='md'>
+    <Modal opened={opened} onClose={onClose} title={t('addWine.title')} size='sm'>
       <Stack gap='sm'>
-        <Button
-          variant='light'
-          size='lg'
-          h='auto'
-          py='md'
-          fullWidth
-          justify='flex-start'
-          leftSection={<Wine size={20} />}
+        <ChoiceOption
+          icon={<Wine size={20} />}
+          title={t('addWine.manual')}
+          hint={t('addWine.manualHint')}
           onClick={() => go('/wines/new')}
-        >
-          <Stack gap={2} align='flex-start'>
-            <Text fw={600} size='sm'>
-              {t('addWine.manual')}
-            </Text>
-            <Text size='xs' c='dimmed' fw={400} ta='left' style={{ whiteSpace: 'normal' }}>
-              {t('addWine.manualHint')}
-            </Text>
-          </Stack>
-        </Button>
-        <Button
-          variant='light'
-          size='lg'
-          h='auto'
-          py='md'
-          fullWidth
-          justify='flex-start'
-          leftSection={<Sparkles size={20} />}
+        />
+        <ChoiceOption
+          icon={<Sparkles size={20} />}
+          title={t('addWine.ai')}
+          hint={t('addWine.aiHint')}
           onClick={() => go('/import')}
-        >
-          <Stack gap={2} align='flex-start'>
-            <Text fw={600} size='sm'>
-              {t('addWine.ai')}
-            </Text>
-            <Text size='xs' c='dimmed' fw={400} ta='left' style={{ whiteSpace: 'normal' }}>
-              {t('addWine.aiHint')}
-            </Text>
-          </Stack>
-        </Button>
-        <Button variant='subtle' onClick={onClose} fullWidth>
-          {t('common.cancel')}
-        </Button>
+        />
+        <Group justify='flex-end'>
+          <Button variant='default' onClick={onClose}>
+            {t('common.cancel')}
+          </Button>
+        </Group>
       </Stack>
     </Modal>
   );

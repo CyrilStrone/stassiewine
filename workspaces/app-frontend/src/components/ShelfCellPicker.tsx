@@ -1,5 +1,5 @@
-import { Alert, Button, Group, Loader, Paper, Text } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
+import { Alert, Button, Group, Loader, Paper, Text } from '@ui/core';
 import { Fragment } from 'react';
 import { get } from '../lib/api';
 import { useI18n } from '../lib/i18n';

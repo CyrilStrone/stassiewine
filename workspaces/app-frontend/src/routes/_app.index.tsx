@@ -1,3 +1,5 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { createFileRoute, Link } from '@tanstack/react-router';
 import {
   Alert,
   Badge,
@@ -12,9 +14,7 @@ import {
   Text,
   ThemeIcon,
   Title,
-} from '@mantine/core';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { createFileRoute, Link } from '@tanstack/react-router';
+} from '@ui/core';
 import { useState } from 'react';
 import { AddWineChoiceModal } from '../components/AddWineChoiceModal';
 import { QuickAddBottleModal } from '../components/BottleDialogs';

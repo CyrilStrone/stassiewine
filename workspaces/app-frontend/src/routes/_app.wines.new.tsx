@@ -1,7 +1,7 @@
-import { Alert, Anchor, Badge, Group, Paper, Stack, Text } from '@mantine/core';
 import type { AiRecognizeDraft, VintageInput, WineInput } from '@stassiewine/contracts';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
+import { Alert, Anchor, Badge, Group, Paper, Stack, Text } from '@ui/core';
 import { useMemo, useState } from 'react';
 import { PageHeader } from '../components/PageHeader';
 import { WineForm, type WineFormExtras } from '../components/WineForm';

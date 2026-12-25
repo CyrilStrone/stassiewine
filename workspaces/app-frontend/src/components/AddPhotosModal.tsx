@@ -1,16 +1,5 @@
-import {
-  ActionIcon,
-  AspectRatio,
-  Button,
-  FileButton,
-  Group,
-  Image,
-  Modal,
-  SimpleGrid,
-  Stack,
-  Text,
-} from '@mantine/core';
 import type { PhotoKind } from '@stassiewine/contracts';
+import { ActionIcon, AspectRatio, Button, FileButton, Group, Image, Modal, SimpleGrid, Stack, Text } from '@ui/core';
 import { useEffect, useState } from 'react';
 import { photoKindLabel } from '../lib/format';
 import { useI18n } from '../lib/i18n';
@@ -73,16 +62,15 @@ export function AddPhotosModal({ opened, kinds, onClose, onAdd }: AddPhotosModal
   return (
     <Modal opened={opened} onClose={close} title={t('wineDetail.addPhotos')} size='md' closeOnClickOutside={!busy}>
       <Stack>
-        <AdaptiveSelect
-          label={t('wineDetail.photoKind')}
-          data={kindOptions}
-          value={kind}
-          onChange={(value) => value && setKind(value as PhotoKind)}
-          allowDeselect={false}
-          disabled={kindOptions.length <= 1}
-        />
-
-        <Group gap='xs' wrap='wrap'>
+        <SimpleGrid cols={{ base: 1, xs: 2 }} spacing='sm' style={{ alignItems: 'end' }}>
+          <AdaptiveSelect
+            label={t('wineDetail.photoKind')}
+            data={kindOptions}
+            value={kind}
+            onChange={(value) => value && setKind(value as PhotoKind)}
+            allowDeselect={false}
+            disabled={kindOptions.length <= 1}
+          />
           <FileButton
             multiple
             accept='image/*'
@@ -91,17 +79,17 @@ export function AddPhotosModal({ opened, kinds, onClose, onAdd }: AddPhotosModal
             }}
           >
             {(props) => (
-              <Button {...props} variant='light' leftSection={<ImagePlus size={16} />}>
+              <Button {...props} variant='light' leftSection={<ImagePlus size={16} />} fullWidth>
                 {t('wineDetail.choosePhotos')}
               </Button>
             )}
           </FileButton>
-          {files.length > 0 && (
-            <Text size='xs' c='dimmed'>
-              {t('wineDetail.photosSelected', { count: files.length })}
-            </Text>
-          )}
-        </Group>
+        </SimpleGrid>
+        {files.length > 0 && (
+          <Text size='xs' c='dimmed'>
+            {t('wineDetail.photosSelected', { count: files.length })}
+          </Text>
+        )}
 
         {files.length > 0 && (
           <SimpleGrid cols={3} spacing='xs'>

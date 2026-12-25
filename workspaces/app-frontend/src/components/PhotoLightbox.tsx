@@ -1,4 +1,4 @@
-import { ActionIcon, Group, Image, Modal, Stack, Text } from '@mantine/core';
+import { ActionIcon, Group, Image, Modal, Stack, Text } from '@ui/core';
 import { photoKindLabel } from '../lib/format';
 import { useI18n } from '../lib/i18n';
 import type { Photo } from '../lib/types';
@@ -25,7 +25,13 @@ export function PhotoLightbox({ photos, index, onClose, onIndexChange }: PhotoLi
     >
       {photo && index != null && (
         <Stack gap='sm'>
-          <Image src={photo.url} alt={photoKindLabel(photo.kind, locale)} fit='contain' mah='70vh' radius='sm' />
+          <div className='flex min-h-[260px] w-full items-center justify-center rounded-lg bg-[var(--background-secondary)] p-2'>
+            <Image
+              src={photo.url}
+              alt={photoKindLabel(photo.kind, locale)}
+              className='mx-auto max-h-[70vh] w-auto max-w-full rounded object-contain'
+            />
+          </div>
           {photos.length > 1 && (
             <Group justify='space-between' align='center'>
               <ActionIcon

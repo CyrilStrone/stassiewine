@@ -1,3 +1,5 @@
+import { useQuery } from '@tanstack/react-query';
+import { createFileRoute, Link } from '@tanstack/react-router';
 import {
   Alert,
   Badge,
@@ -12,9 +14,7 @@ import {
   Stack,
   Text,
   Title,
-} from '@mantine/core';
-import { useQuery } from '@tanstack/react-query';
-import { createFileRoute, Link } from '@tanstack/react-router';
+} from '@ui/core';
 import { geoNaturalEarth1, geoPath } from 'd3-geo';
 import { useMemo, useState } from 'react';
 import { feature } from 'topojson-client';
@@ -101,7 +101,7 @@ function MapPage() {
               viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
               role='img'
               aria-label={t('map.title')}
-              style={{ width: '100%', height: 'auto', borderRadius: 'var(--mantine-radius-sm)', display: 'block' }}
+              style={{ width: '100%', height: 'auto', borderRadius: 'calc(var(--radius) * 0.5)', display: 'block' }}
             >
               <g>
                 {features.map((country) => (
@@ -133,22 +133,14 @@ function MapPage() {
                       }}
                       style={{ cursor: 'pointer' }}
                     >
-                      {isSelected && (
-                        <circle
-                          cx={x}
-                          cy={y}
-                          r={radius + 5}
-                          fill='var(--mantine-primary-color-filled)'
-                          fillOpacity={0.2}
-                        />
-                      )}
+                      {isSelected && <circle cx={x} cy={y} r={radius + 5} fill='var(--accent)' fillOpacity={0.2} />}
                       <circle
                         cx={x}
                         cy={y}
                         r={radius}
-                        fill='var(--mantine-primary-color-filled)'
+                        fill='var(--accent)'
                         fillOpacity={isSelected ? 1 : 0.65}
-                        stroke='var(--mantine-color-body)'
+                        stroke='var(--background)'
                         strokeWidth={isSelected ? 2.5 : 1}
                       />
                       {isSelected && (
@@ -158,8 +150,8 @@ function MapPage() {
                           textAnchor={labelOnLeft ? 'end' : 'start'}
                           fontSize={12}
                           fontWeight={600}
-                          fill='var(--mantine-color-text)'
-                          stroke='var(--mantine-color-body)'
+                          fill='var(--foreground)'
+                          stroke='var(--background)'
                           strokeWidth={3}
                           paintOrder='stroke'
                         >

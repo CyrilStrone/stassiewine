@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pluginUpdateIcons } from '@jenesei-software/jenesei-plugin-vite';
+import tailwindcss from '@tailwindcss/vite';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
@@ -14,6 +15,7 @@ const faviconSizes = [16, 32, 48];
 
 export default defineConfig({
   plugins: [
+    tailwindcss(),
     tanstackRouter({
       target: 'react',
       autoCodeSplitting: true,
@@ -58,6 +60,11 @@ export default defineConfig({
       },
     }),
   ],
+  resolve: {
+    alias: {
+      '@ui': path.resolve(appDirectory, 'src/ui'),
+    },
+  },
   server: {
     host: '0.0.0.0',
     port: 5173,

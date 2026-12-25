@@ -1,18 +1,7 @@
-import {
-  Alert,
-  Button,
-  Group,
-  Modal,
-  SegmentedControl,
-  SimpleGrid,
-  Stack,
-  TagsInput,
-  Text,
-  Textarea,
-} from '@mantine/core';
-import { DateInput } from '@mantine/dates';
-import { useForm } from '@mantine/form';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { Alert, Button, Group, Modal, SegmentedControl, SimpleGrid, Stack, TagsInput, Text, Textarea } from '@ui/core';
+import { DateInput } from '@ui/dates';
+import { useForm } from '@ui/form';
 import { useEffect, useState } from 'react';
 import { get, patch, post } from '../lib/api';
 import { formatDate } from '../lib/format';

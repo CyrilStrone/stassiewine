@@ -1,6 +1,6 @@
-import { Alert, Badge, Button, Group, Loader, PasswordInput, SimpleGrid, Text, TextInput } from '@mantine/core';
-import { modals } from '@mantine/modals';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Alert, Badge, Button, Group, Loader, PasswordInput, SimpleGrid, Text, TextInput } from '@ui/core';
+import { modals } from '@ui/modals';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { get, post, put } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';

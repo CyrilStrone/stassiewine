@@ -1,5 +1,5 @@
-import { Center, Loader, Stack, Text } from '@mantine/core';
 import { createFileRoute, Navigate, Outlet } from '@tanstack/react-router';
+import { Center, Loader, Stack, Text } from '@ui/core';
 import { AppLayout } from '../components/AppLayout';
 import { useI18n } from '../lib/i18n';
 import { useMe } from '../lib/queries';

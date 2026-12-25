@@ -1,5 +1,5 @@
-import { Stack } from '@mantine/core';
 import { createFileRoute } from '@tanstack/react-router';
+import { Stack } from '@ui/core';
 import { PageHeader } from '../components/PageHeader';
 import { AiSettings } from '../components/settings/AiSettings';
 import { AppearanceSettings } from '../components/settings/AppearanceSettings';

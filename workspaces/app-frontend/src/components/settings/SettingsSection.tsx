@@ -1,4 +1,4 @@
-import { Card, Group, Stack, Text, Title } from '@mantine/core';
+import { Card, Group, Stack, Text, Title } from '@ui/core';
 import type { ReactNode } from 'react';
 
 interface SettingsSectionProps {

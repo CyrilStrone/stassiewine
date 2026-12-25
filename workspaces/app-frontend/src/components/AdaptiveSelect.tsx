@@ -1,5 +1,5 @@
-import { NativeSelect, type NativeSelectProps, Select, type SelectProps } from '@mantine/core';
-import { useMediaQuery } from '@mantine/hooks';
+import { NativeSelect, type NativeSelectProps, Select, type SelectProps } from '@ui/core';
+import { useMediaQuery } from '@ui/hooks';
 
 type SelectData = Array<string | { value: string; label?: string; disabled?: boolean }>;
 

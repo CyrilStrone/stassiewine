@@ -1,4 +1,4 @@
-import { NumberInput, type NumberInputProps } from '@mantine/core';
+import { NumberInput, type NumberInputProps } from '@ui/core';
 import { useEffect, useRef, useState } from 'react';
 import { parseNumberInputValue } from '../lib/numberInput';
 

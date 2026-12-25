@@ -1,4 +1,4 @@
-import { Badge, Button, Group, Title } from '@mantine/core';
+import { Badge, Button, Group, Title } from '@ui/core';
 import { useI18n } from '../lib/i18n';
 import { ImagePlus } from './ui/icon';
 

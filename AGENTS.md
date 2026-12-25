@@ -10,9 +10,9 @@
 ## Стек и ограничения
 
 - pnpm workspaces, три пакета: `lib-contracts`, `app-backend`, `app-frontend`. Не добавляйте лишние workspace-пакеты без необходимости.
-- Frontend: **TanStack Router (SPA, file-based)** + Vite + **Mantine**. Не использовать React Router и TanStack Start.
-- Все UI-компоненты, тема, токены и палитра — из Mantine (10.x). Основной цвет (`primaryColor`), стиль темы (`themePreset`) и режим темы (`auto` / `light` / `dark`) настраиваются в профиле и применяются мгновенно. Не вводить собственную дизайн-систему.
-- Шрифт любых полей ввода (`input`, `textarea`, `select` и обёрток Mantine: Select, Autocomplete, TagsInput, DateInput, NumberInput, PasswordInput) — не меньше **16px**: иначе iOS Safari зумит страницу при фокусе. Правило закреплено в `styles.css`.
+- Frontend: **TanStack Router (SPA, file-based)** + Vite + **HeroUI v3 + Tailwind CSS v4**. Не использовать React Router и TanStack Start.
+- Все UI-компоненты, тема, токены и палитра — из HeroUI v3 + Tailwind CSS v4. Основной цвет (`primaryColor`), стиль темы (`themePreset`) и режим темы (`auto` / `light` / `dark`) настраиваются в профиле и применяются мгновенно. Не вводить собственную дизайн-систему.
+- Шрифт любых полей ввода (`input`, `textarea`, `select` и обёрток HeroUI: Select, Autocomplete, TagsInput, DateInput, NumberInput, PasswordInput) — не меньше **16px**: иначе iOS Safari зумит страницу при фокусе. Правило закреплено в `styles.css`.
 - Иконки, favicon и тексты — по правилам forever-wedding:
   - импорт `lucide-react` только в `workspaces/app-frontend/src/components/ui/icon/index.ts`, остальные файлы берут иконки оттуда (`pnpm icons:check`);
   - favicon/PWA-иконки и `manifest.webmanifest` генерируются из `public/assets/icons/icon.svg` плагином `pluginUpdateIcons` из `@jenesei-software/jenesei-plugin-vite` в `workspaces/app-frontend/vite.config.ts` при `vite build` (`pnpm build`); иконки и favicon прозрачные, фон только в manifest (`background_color`), а `apple-touch-icon` 180×180 — с непрозрачным фоном для iOS;

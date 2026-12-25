@@ -1,4 +1,4 @@
-import { Group, Paper, Stack, Text, ThemeIcon, Title } from '@mantine/core';
+import { Group, Paper, Stack, Text, ThemeIcon, Title } from '@ui/core';
 import type { ReactNode } from 'react';
 
 interface EmptyStateProps {

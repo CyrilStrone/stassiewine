@@ -1,19 +1,7 @@
-import {
-  ActionIcon,
-  AppShell,
-  Avatar,
-  Burger,
-  Group,
-  Menu,
-  NavLink,
-  ScrollArea,
-  Text,
-  Title,
-  Tooltip,
-} from '@mantine/core';
 import type { ThemeMode } from '@stassiewine/contracts';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
+import { ActionIcon, AppShell, Avatar, Burger, Group, Menu, NavLink, ScrollArea, Text, Title, Tooltip } from '@ui/core';
 import { type ReactNode, useState } from 'react';
 import { post, put } from '../lib/api';
 import { useI18n } from '../lib/i18n';
@@ -168,7 +156,7 @@ export function AppLayout({ user, children }: { user: User; children: ReactNode 
         </Group>
       </AppShell.Header>
 
-      <AppShell.Navbar p='sm'>
+      <AppShell.Navbar p='sm' onClose={() => setOpened(false)}>
         <ScrollArea>
           {navItems.map((item) => {
             const Icon = item.icon;

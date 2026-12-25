@@ -1,4 +1,4 @@
-import { Group, SimpleGrid, Stack } from '@mantine/core';
+import { Group, SimpleGrid, Stack } from '@ui/core';
 import { cloneElement, type ReactElement } from 'react';
 
 export interface ActionItem {

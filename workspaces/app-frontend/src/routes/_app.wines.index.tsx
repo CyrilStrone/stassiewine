@@ -1,3 +1,6 @@
+import { type DictionaryKind, WINE_TYPES } from '@stassiewine/contracts';
+import { useQuery } from '@tanstack/react-query';
+import { createFileRoute, Link } from '@tanstack/react-router';
 import {
   ActionIcon,
   Alert,
@@ -18,11 +21,8 @@ import {
   TextInput,
   ThemeIcon,
   Title,
-} from '@mantine/core';
-import { useDisclosure } from '@mantine/hooks';
-import { type DictionaryKind, WINE_TYPES } from '@stassiewine/contracts';
-import { useQuery } from '@tanstack/react-query';
-import { createFileRoute, Link } from '@tanstack/react-router';
+} from '@ui/core';
+import { useDisclosure } from '@ui/hooks';
 import { useMemo, useState } from 'react';
 import { AdaptiveSelect } from '../components/AdaptiveSelect';
 import { CountrySelect } from '../components/CountrySelect';
@@ -32,7 +32,7 @@ import { PageHeader } from '../components/PageHeader';
 import { Filter, LayoutGrid, List, Search, Wine, X } from '../components/ui/icon';
 import { get, withQuery } from '../lib/api';
 import { countryName } from '../lib/countries';
-import { formatMoney, formatNumber, sweetnessLabel, wineTypeLabel } from '../lib/format';
+import { formatMoney, formatNumber, formatVolume, sweetnessLabel, wineTypeLabel } from '../lib/format';
 import { useI18n } from '../lib/i18n';
 import { useMe } from '../lib/queries';
 import type { DictionaryItem, WineListItem } from '../lib/types';
@@ -146,7 +146,7 @@ function WinesPage() {
     setFilters((current) => ({ ...EMPTY_FILTERS, search: current.search, sort: current.sort }));
 
   const typeOptions = WINE_TYPES.map((type) => ({ value: type, label: wineTypeLabel(type, locale) }));
-  const columns = user.gridColumns ? { base: 1, xs: 2, sm: 3, lg: user.gridColumns } : { base: 1, xs: 2, sm: 3, lg: 4 };
+  const columns = user.gridColumns ? { base: 1, xs: 2, sm: 3, lg: user.gridColumns } : { base: 1, xs: 2, sm: 3, lg: 3 };
   const items = wines.data ?? [];
 
   return (
@@ -353,29 +353,42 @@ function WinesPage() {
                   params={{ wineId: wine.id }}
                   withBorder
                   padding={0}
-                  radius='md'
-                  style={{ textDecoration: 'none', color: 'inherit', display: 'flex', flexDirection: 'column' }}
+                  style={{
+                    textDecoration: 'none',
+                    color: 'inherit',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    overflow: 'hidden',
+                  }}
                 >
-                  <AspectRatio ratio={16 / 10}>
+                  <AspectRatio ratio={16 / 9}>
                     {wine.primaryPhotoUrl ? (
                       <Image src={wine.primaryPhotoUrl} alt={wine.name} className='wine-photo' />
                     ) : (
-                      <Stack
-                        align='center'
-                        justify='center'
-                        gap={0}
-                        style={{ background: 'var(--mantine-color-surface-sunken)' }}
-                      >
-                        <ThemeIcon variant='light' size={56} radius='xl'>
-                          <Wine size={28} />
-                        </ThemeIcon>
-                      </Stack>
+                      <div className='flex h-full w-full items-center justify-center bg-[var(--accent-soft)] text-[var(--accent)]'>
+                        <Wine size={30} />
+                      </div>
                     )}
                   </AspectRatio>
-                  <Stack gap={8} p='md' style={{ flex: 1 }}>
-                    <Text fw={700} size='md' lineClamp={2} lh={1.3} style={{ overflowWrap: 'anywhere' }}>
-                      {wine.name}
-                    </Text>
+                  <Stack gap='sm' p='md' style={{ flex: 1 }}>
+                    <Stack gap={4}>
+                      <Text fw={700} size='md' lineClamp={2} lh={1.3} style={{ overflowWrap: 'anywhere' }}>
+                        {wine.name}
+                      </Text>
+                      <Text size='xs' c='dimmed' lineClamp={1}>
+                        {[
+                          wine.countryCode ? countryName(wine.countryCode, locale) : null,
+                          wine.minYear
+                            ? wine.minYear === wine.maxYear
+                              ? String(wine.minYear)
+                              : `${wine.minYear}–${wine.maxYear}`
+                            : t('wines.noVintage'),
+                          wine.volumeMl ? formatVolume(wine.volumeMl, locale) : null,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </Text>
+                    </Stack>
                     <Group gap={4} wrap='wrap'>
                       <Badge size='xs' variant='light' tt='none'>
                         {wineTypeLabel(wine.type, locale)}
@@ -383,35 +396,24 @@ function WinesPage() {
                       <Badge size='xs' variant='outline' tt='none'>
                         {sweetnessLabel(wine.sweetness, locale)}
                       </Badge>
-                      {wine.countryCode && (
-                        <Badge size='xs' variant='outline' tt='none'>
-                          {countryName(wine.countryCode, locale)}
-                        </Badge>
-                      )}
                     </Group>
-                    <Text size='xs' c='dimmed'>
-                      {wine.minYear
-                        ? wine.minYear === wine.maxYear
-                          ? wine.minYear
-                          : `${wine.minYear}–${wine.maxYear}`
-                        : t('wines.noVintage')}
-                      {wine.volumeMl ? ` · ${wine.volumeMl} ml` : ''}
-                    </Text>
-                    <Group justify='space-between' mt='auto' pt={4} wrap='nowrap'>
-                      <Badge size='sm' color={wine.inStock > 0 ? 'teal' : 'gray'} variant='light' tt='none'>
-                        {t('wines.stock', { count: wine.inStock })}
-                      </Badge>
-                      {wine.avgRating != null && (
-                        <Text size='xs' fw={700} style={{ flexShrink: 0 }}>
-                          ★ {formatNumber(wine.avgRating, locale)}
+                    <Stack gap='xs' mt='auto' pt='xs' className='border-t border-[var(--border)]'>
+                      <Group justify='space-between' align='center' wrap='nowrap' gap='xs'>
+                        <Badge size='sm' color={wine.inStock > 0 ? 'teal' : 'gray'} variant='light' tt='none'>
+                          {t('wines.stock', { count: wine.inStock })}
+                        </Badge>
+                        {wine.avgRating != null && (
+                          <Text size='xs' fw={700} className='shrink-0'>
+                            ★ {formatNumber(wine.avgRating, locale)}
+                          </Text>
+                        )}
+                      </Group>
+                      {wine.avgPrice != null && (
+                        <Text size='xs' c='dimmed' lineClamp={1}>
+                          {t('wines.avgPrice')}: {formatMoney(wine.avgPrice, user.currency, locale)}
                         </Text>
                       )}
-                    </Group>
-                    {wine.avgPrice != null && (
-                      <Text size='xs' c='dimmed'>
-                        {t('wines.avgPrice')}: {formatMoney(wine.avgPrice, user.currency, locale)}
-                      </Text>
-                    )}
+                    </Stack>
                   </Stack>
                 </Card>
               ))}

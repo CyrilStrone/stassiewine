@@ -17,6 +17,8 @@ export {
   ChevronRight,
   CircleDot,
   Ellipsis,
+  Eye,
+  EyeOff,
   Filter,
   GlassWater,
   Globe2,

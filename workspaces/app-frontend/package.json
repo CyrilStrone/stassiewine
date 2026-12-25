@@ -10,13 +10,10 @@
     "preview": "vite preview --host 0.0.0.0 --port 5173"
   },
   "dependencies": {
-    "@mantine/core": "10.0.0-alpha.1",
-    "@mantine/dates": "10.0.0-alpha.1",
-    "@mantine/form": "10.0.0-alpha.1",
-    "@mantine/hooks": "10.0.0-alpha.1",
-    "@mantine/modals": "10.0.0-alpha.1",
-    "@mantine/notifications": "10.0.0-alpha.1",
+    "@heroui/react": "^3.2.9",
+    "@heroui/styles": "^3.2.9",
     "@stassiewine/contracts": "workspace:*",
+    "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-query": "5.108.8",
     "@tanstack/react-router": "1.171.0",
     "@zxing/browser": "^0.1.5",
@@ -25,6 +22,7 @@
     "lucide-react": "^1.65.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "tailwindcss": "^4.3.5",
     "topojson-client": "^3.1.0",
     "world-atlas": "^2.0.2",
     "zod": "4.6.7"

@@ -1,5 +1,5 @@
-import { Button, Center, Loader, Stack, Text, Title } from '@mantine/core';
 import { createRouter } from '@tanstack/react-router';
+import { Button, Center, Loader, Stack, Text, Title } from '@ui/core';
 import { useEffect } from 'react';
 import { isStaleChunkError, reloadForStaleChunk, reloadPage } from './lib/chunkReload';
 import { useI18n } from './lib/i18n';

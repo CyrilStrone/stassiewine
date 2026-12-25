@@ -1,4 +1,15 @@
 import {
+  PHOTO_KINDS,
+  type PhotoKind,
+  SWEETNESS_LEVELS,
+  type Sweetness,
+  type VintageInput,
+  WINE_TYPES,
+  type WineInput,
+  type WineType,
+} from '@stassiewine/contracts';
+import { useQuery } from '@tanstack/react-query';
+import {
   ActionIcon,
   Alert,
   AspectRatio,
@@ -15,20 +26,9 @@ import {
   Text,
   Textarea,
   TextInput,
-} from '@mantine/core';
-import { DateInput } from '@mantine/dates';
-import { useForm } from '@mantine/form';
-import {
-  PHOTO_KINDS,
-  type PhotoKind,
-  SWEETNESS_LEVELS,
-  type Sweetness,
-  type VintageInput,
-  WINE_TYPES,
-  type WineInput,
-  type WineType,
-} from '@stassiewine/contracts';
-import { useQuery } from '@tanstack/react-query';
+} from '@ui/core';
+import { DateInput } from '@ui/dates';
+import { useForm } from '@ui/form';
 import { useEffect, useState } from 'react';
 import { get } from '../lib/api';
 import { photoKindLabel, sweetnessLabel, wineTypeLabel } from '../lib/format';

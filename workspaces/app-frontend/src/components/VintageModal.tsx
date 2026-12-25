@@ -1,8 +1,8 @@
-import { Button, Modal, SimpleGrid, Stack, Textarea, TextInput } from '@mantine/core';
-import { DateInput } from '@mantine/dates';
-import { useForm } from '@mantine/form';
 import type { VintageInput } from '@stassiewine/contracts';
 import { useMutation } from '@tanstack/react-query';
+import { Button, Modal, SimpleGrid, Stack, Textarea, TextInput } from '@ui/core';
+import { DateInput } from '@ui/dates';
+import { useForm } from '@ui/form';
 import { useEffect } from 'react';
 import { post, put } from '../lib/api';
 import { useI18n } from '../lib/i18n';

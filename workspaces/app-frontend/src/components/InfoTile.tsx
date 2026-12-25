@@ -1,4 +1,4 @@
-import { Stack, Text } from '@mantine/core';
+import { Stack, Text } from '@ui/core';
 import type { ReactNode } from 'react';
 
 /** Компактная плитка «подпись → значение» для карточек и сеток характеристик. */

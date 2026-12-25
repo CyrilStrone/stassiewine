@@ -1,3 +1,5 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { createFileRoute, Link } from '@tanstack/react-router';
 import {
   ActionIcon,
   Alert,
@@ -12,10 +14,8 @@ import {
   Stack,
   Text,
   Title,
-} from '@mantine/core';
-import { modals } from '@mantine/modals';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createFileRoute, Link } from '@tanstack/react-router';
+} from '@ui/core';
+import { modals } from '@ui/modals';
 import { useState } from 'react';
 import { PageHeader } from '../components/PageHeader';
 import { ShelfFormModal } from '../components/ShelfFormModal';
