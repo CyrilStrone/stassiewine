@@ -1,4 +1,4 @@
-import { cn, Group, Loader, Paper, Stack, Text, Title } from '@ui/core';
+import { Card, cn, Group, Loader, Stack, Text, Title } from '@ui/core';
 import type { ReactNode } from 'react';
 
 interface StateViewProps {
@@ -65,7 +65,7 @@ export function StateView({
   }
 
   return (
-    <Paper
+    <Card
       withBorder
       p={compact ? 'md' : 'xl'}
       radius='md'
@@ -73,6 +73,6 @@ export function StateView({
       style={style}
     >
       {content}
-    </Paper>
+    </Card>
   );
 }

@@ -12,6 +12,7 @@
   "dependencies": {
     "@heroui/react": "^3.2.9",
     "@heroui/styles": "^3.2.9",
+    "@internationalized/date": "3.12.4",
     "@stassiewine/contracts": "workspace:*",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-query": "5.108.8",
@@ -21,6 +22,7 @@
     "dayjs": "^1.11.20",
     "lucide-react": "^1.65.0",
     "react": "19.3.1",
+    "react-aria-components": "1.23.0",
     "react-dom": "19.3.1",
     "tailwindcss": "^4.3.5",
     "topojson-client": "^3.1.0",

@@ -20,7 +20,8 @@
     "format": "biome format --write .",
     "icons:check": "node scripts/check-icons.mjs && node scripts/check-icon-imports.mjs",
     "locales:check": "node scripts/check-locales.mjs",
-    "check": "pnpm lint:check && pnpm icons:check && pnpm locales:check && pnpm typecheck && pnpm test"
+    "cards:check": "node scripts/check-card-nesting.mjs",
+    "check": "pnpm lint:check && pnpm icons:check && pnpm locales:check && pnpm cards:check && pnpm typecheck && pnpm test"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",

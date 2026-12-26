@@ -12,18 +12,20 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppIndexRouteImport } from './routes/_app.index'
-import { Route as AppDictionariesRouteImport } from './routes/_app.dictionaries'
 import { Route as AppHistoryRouteImport } from './routes/_app.history'
-import { Route as AppImportRouteImport } from './routes/_app.import'
 import { Route as AppMapRouteImport } from './routes/_app.map'
-import { Route as AppScanRouteImport } from './routes/_app.scan'
-import { Route as AppSettingsRouteImport } from './routes/_app.settings'
-import { Route as AppAdminUsersRouteImport } from './routes/_app.admin.users'
+import { Route as AppDictionariesIndexRouteImport } from './routes/_app.dictionaries.index'
+import { Route as AppDictionariesKindRouteImport } from './routes/_app.dictionaries.$kind'
+import { Route as AppSettingsIndexRouteImport } from './routes/_app.settings.index'
+import { Route as AppSettingsTabRouteImport } from './routes/_app.settings.$tab'
+import { Route as AppSettingsUsersRouteImport } from './routes/_app.settings.users'
 import { Route as AppShelvesIndexRouteImport } from './routes/_app.shelves.index'
 import { Route as AppShelvesShelfIdRouteImport } from './routes/_app.shelves.$shelfId'
 import { Route as AppWinesIndexRouteImport } from './routes/_app.wines.index'
 import { Route as AppWinesWineIdRouteImport } from './routes/_app.wines.$wineId'
+import { Route as AppWinesImportRouteImport } from './routes/_app.wines.import'
 import { Route as AppWinesNewRouteImport } from './routes/_app.wines.new'
+import { Route as AppWinesScanRouteImport } from './routes/_app.wines.scan'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -39,19 +41,9 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppRoute,
 } as any)
-const AppDictionariesRoute = AppDictionariesRouteImport.update({
-  id: '/dictionaries',
-  path: '/dictionaries',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppHistoryRoute = AppHistoryRouteImport.update({
   id: '/history',
   path: '/history',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppImportRoute = AppImportRouteImport.update({
-  id: '/import',
-  path: '/import',
   getParentRoute: () => AppRoute,
 } as any)
 const AppMapRoute = AppMapRouteImport.update({
@@ -59,19 +51,29 @@ const AppMapRoute = AppMapRouteImport.update({
   path: '/map',
   getParentRoute: () => AppRoute,
 } as any)
-const AppScanRoute = AppScanRouteImport.update({
-  id: '/scan',
-  path: '/scan',
+const AppDictionariesIndexRoute = AppDictionariesIndexRouteImport.update({
+  id: '/dictionaries/',
+  path: '/dictionaries/',
   getParentRoute: () => AppRoute,
 } as any)
-const AppSettingsRoute = AppSettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
+const AppDictionariesKindRoute = AppDictionariesKindRouteImport.update({
+  id: '/dictionaries/$kind',
+  path: '/dictionaries/$kind',
   getParentRoute: () => AppRoute,
 } as any)
-const AppAdminUsersRoute = AppAdminUsersRouteImport.update({
-  id: '/admin/users',
-  path: '/admin/users',
+const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
+  id: '/settings/',
+  path: '/settings/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSettingsTabRoute = AppSettingsTabRouteImport.update({
+  id: '/settings/$tab',
+  path: '/settings/$tab',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSettingsUsersRoute = AppSettingsUsersRouteImport.update({
+  id: '/settings/users',
+  path: '/settings/users',
   getParentRoute: () => AppRoute,
 } as any)
 const AppShelvesIndexRoute = AppShelvesIndexRouteImport.update({
@@ -94,41 +96,55 @@ const AppWinesWineIdRoute = AppWinesWineIdRouteImport.update({
   path: '/wines/$wineId',
   getParentRoute: () => AppRoute,
 } as any)
+const AppWinesImportRoute = AppWinesImportRouteImport.update({
+  id: '/wines/import',
+  path: '/wines/import',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppWinesNewRoute = AppWinesNewRouteImport.update({
   id: '/wines/new',
   path: '/wines/new',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppWinesScanRoute = AppWinesScanRouteImport.update({
+  id: '/wines/scan',
+  path: '/wines/scan',
   getParentRoute: () => AppRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/login': typeof LoginRoute
-  '/dictionaries': typeof AppDictionariesRoute
   '/history': typeof AppHistoryRoute
-  '/import': typeof AppImportRoute
   '/map': typeof AppMapRoute
-  '/scan': typeof AppScanRoute
-  '/settings': typeof AppSettingsRoute
-  '/admin/users': typeof AppAdminUsersRoute
+  '/dictionaries/$kind': typeof AppDictionariesKindRoute
+  '/settings/$tab': typeof AppSettingsTabRoute
+  '/settings/users': typeof AppSettingsUsersRoute
   '/shelves/$shelfId': typeof AppShelvesShelfIdRoute
   '/wines/$wineId': typeof AppWinesWineIdRoute
+  '/wines/import': typeof AppWinesImportRoute
   '/wines/new': typeof AppWinesNewRoute
+  '/wines/scan': typeof AppWinesScanRoute
+  '/dictionaries/': typeof AppDictionariesIndexRoute
+  '/settings/': typeof AppSettingsIndexRoute
   '/shelves/': typeof AppShelvesIndexRoute
   '/wines/': typeof AppWinesIndexRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
-  '/dictionaries': typeof AppDictionariesRoute
   '/history': typeof AppHistoryRoute
-  '/import': typeof AppImportRoute
   '/map': typeof AppMapRoute
-  '/scan': typeof AppScanRoute
-  '/settings': typeof AppSettingsRoute
   '/': typeof AppIndexRoute
-  '/admin/users': typeof AppAdminUsersRoute
+  '/dictionaries/$kind': typeof AppDictionariesKindRoute
+  '/settings/$tab': typeof AppSettingsTabRoute
+  '/settings/users': typeof AppSettingsUsersRoute
   '/shelves/$shelfId': typeof AppShelvesShelfIdRoute
   '/wines/$wineId': typeof AppWinesWineIdRoute
+  '/wines/import': typeof AppWinesImportRoute
   '/wines/new': typeof AppWinesNewRoute
+  '/wines/scan': typeof AppWinesScanRoute
+  '/dictionaries': typeof AppDictionariesIndexRoute
+  '/settings': typeof AppSettingsIndexRoute
   '/shelves': typeof AppShelvesIndexRoute
   '/wines': typeof AppWinesIndexRoute
 }
@@ -136,17 +152,19 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
-  '/_app/dictionaries': typeof AppDictionariesRoute
   '/_app/history': typeof AppHistoryRoute
-  '/_app/import': typeof AppImportRoute
   '/_app/map': typeof AppMapRoute
-  '/_app/scan': typeof AppScanRoute
-  '/_app/settings': typeof AppSettingsRoute
   '/_app/': typeof AppIndexRoute
-  '/_app/admin/users': typeof AppAdminUsersRoute
+  '/_app/dictionaries/$kind': typeof AppDictionariesKindRoute
+  '/_app/settings/$tab': typeof AppSettingsTabRoute
+  '/_app/settings/users': typeof AppSettingsUsersRoute
   '/_app/shelves/$shelfId': typeof AppShelvesShelfIdRoute
   '/_app/wines/$wineId': typeof AppWinesWineIdRoute
+  '/_app/wines/import': typeof AppWinesImportRoute
   '/_app/wines/new': typeof AppWinesNewRoute
+  '/_app/wines/scan': typeof AppWinesScanRoute
+  '/_app/dictionaries/': typeof AppDictionariesIndexRoute
+  '/_app/settings/': typeof AppSettingsIndexRoute
   '/_app/shelves/': typeof AppShelvesIndexRoute
   '/_app/wines/': typeof AppWinesIndexRoute
 }
@@ -155,49 +173,55 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/login'
-    | '/dictionaries'
     | '/history'
-    | '/import'
     | '/map'
-    | '/scan'
-    | '/settings'
-    | '/admin/users'
+    | '/dictionaries/$kind'
+    | '/settings/$tab'
+    | '/settings/users'
     | '/shelves/$shelfId'
     | '/wines/$wineId'
+    | '/wines/import'
     | '/wines/new'
+    | '/wines/scan'
+    | '/dictionaries/'
+    | '/settings/'
     | '/shelves/'
     | '/wines/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
-    | '/dictionaries'
     | '/history'
-    | '/import'
     | '/map'
-    | '/scan'
-    | '/settings'
     | '/'
-    | '/admin/users'
+    | '/dictionaries/$kind'
+    | '/settings/$tab'
+    | '/settings/users'
     | '/shelves/$shelfId'
     | '/wines/$wineId'
+    | '/wines/import'
     | '/wines/new'
+    | '/wines/scan'
+    | '/dictionaries'
+    | '/settings'
     | '/shelves'
     | '/wines'
   id:
     | '__root__'
     | '/_app'
     | '/login'
-    | '/_app/dictionaries'
     | '/_app/history'
-    | '/_app/import'
     | '/_app/map'
-    | '/_app/scan'
-    | '/_app/settings'
     | '/_app/'
-    | '/_app/admin/users'
+    | '/_app/dictionaries/$kind'
+    | '/_app/settings/$tab'
+    | '/_app/settings/users'
     | '/_app/shelves/$shelfId'
     | '/_app/wines/$wineId'
+    | '/_app/wines/import'
     | '/_app/wines/new'
+    | '/_app/wines/scan'
+    | '/_app/dictionaries/'
+    | '/_app/settings/'
     | '/_app/shelves/'
     | '/_app/wines/'
   fileRoutesById: FileRoutesById
@@ -230,25 +254,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/dictionaries': {
-      id: '/_app/dictionaries'
-      path: '/dictionaries'
-      fullPath: '/dictionaries'
-      preLoaderRoute: typeof AppDictionariesRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/history': {
       id: '/_app/history'
       path: '/history'
       fullPath: '/history'
       preLoaderRoute: typeof AppHistoryRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/import': {
-      id: '/_app/import'
-      path: '/import'
-      fullPath: '/import'
-      preLoaderRoute: typeof AppImportRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/map': {
@@ -258,25 +268,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMapRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/scan': {
-      id: '/_app/scan'
-      path: '/scan'
-      fullPath: '/scan'
-      preLoaderRoute: typeof AppScanRouteImport
+    '/_app/dictionaries/': {
+      id: '/_app/dictionaries/'
+      path: '/dictionaries'
+      fullPath: '/dictionaries/'
+      preLoaderRoute: typeof AppDictionariesIndexRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/settings': {
-      id: '/_app/settings'
+    '/_app/dictionaries/$kind': {
+      id: '/_app/dictionaries/$kind'
+      path: '/dictionaries/$kind'
+      fullPath: '/dictionaries/$kind'
+      preLoaderRoute: typeof AppDictionariesKindRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settings/': {
+      id: '/_app/settings/'
       path: '/settings'
-      fullPath: '/settings'
-      preLoaderRoute: typeof AppSettingsRouteImport
+      fullPath: '/settings/'
+      preLoaderRoute: typeof AppSettingsIndexRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/admin/users': {
-      id: '/_app/admin/users'
-      path: '/admin/users'
-      fullPath: '/admin/users'
-      preLoaderRoute: typeof AppAdminUsersRouteImport
+    '/_app/settings/$tab': {
+      id: '/_app/settings/$tab'
+      path: '/settings/$tab'
+      fullPath: '/settings/$tab'
+      preLoaderRoute: typeof AppSettingsTabRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settings/users': {
+      id: '/_app/settings/users'
+      path: '/settings/users'
+      fullPath: '/settings/users'
+      preLoaderRoute: typeof AppSettingsUsersRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/shelves/': {
@@ -307,6 +331,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWinesWineIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/wines/import': {
+      id: '/_app/wines/import'
+      path: '/wines/import'
+      fullPath: '/wines/import'
+      preLoaderRoute: typeof AppWinesImportRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/wines/new': {
       id: '/_app/wines/new'
       path: '/wines/new'
@@ -314,37 +345,48 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWinesNewRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/wines/scan': {
+      id: '/_app/wines/scan'
+      path: '/wines/scan'
+      fullPath: '/wines/scan'
+      preLoaderRoute: typeof AppWinesScanRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
 interface AppRouteChildren {
-  AppDictionariesRoute: typeof AppDictionariesRoute
   AppHistoryRoute: typeof AppHistoryRoute
-  AppImportRoute: typeof AppImportRoute
   AppMapRoute: typeof AppMapRoute
-  AppScanRoute: typeof AppScanRoute
-  AppSettingsRoute: typeof AppSettingsRoute
   AppIndexRoute: typeof AppIndexRoute
-  AppAdminUsersRoute: typeof AppAdminUsersRoute
+  AppDictionariesKindRoute: typeof AppDictionariesKindRoute
+  AppSettingsTabRoute: typeof AppSettingsTabRoute
+  AppSettingsUsersRoute: typeof AppSettingsUsersRoute
   AppShelvesShelfIdRoute: typeof AppShelvesShelfIdRoute
   AppWinesWineIdRoute: typeof AppWinesWineIdRoute
+  AppWinesImportRoute: typeof AppWinesImportRoute
   AppWinesNewRoute: typeof AppWinesNewRoute
+  AppWinesScanRoute: typeof AppWinesScanRoute
+  AppDictionariesIndexRoute: typeof AppDictionariesIndexRoute
+  AppSettingsIndexRoute: typeof AppSettingsIndexRoute
   AppShelvesIndexRoute: typeof AppShelvesIndexRoute
   AppWinesIndexRoute: typeof AppWinesIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
-  AppDictionariesRoute: AppDictionariesRoute,
   AppHistoryRoute: AppHistoryRoute,
-  AppImportRoute: AppImportRoute,
   AppMapRoute: AppMapRoute,
-  AppScanRoute: AppScanRoute,
-  AppSettingsRoute: AppSettingsRoute,
   AppIndexRoute: AppIndexRoute,
-  AppAdminUsersRoute: AppAdminUsersRoute,
+  AppDictionariesKindRoute: AppDictionariesKindRoute,
+  AppSettingsTabRoute: AppSettingsTabRoute,
+  AppSettingsUsersRoute: AppSettingsUsersRoute,
   AppShelvesShelfIdRoute: AppShelvesShelfIdRoute,
   AppWinesWineIdRoute: AppWinesWineIdRoute,
+  AppWinesImportRoute: AppWinesImportRoute,
   AppWinesNewRoute: AppWinesNewRoute,
+  AppWinesScanRoute: AppWinesScanRoute,
+  AppDictionariesIndexRoute: AppDictionariesIndexRoute,
+  AppSettingsIndexRoute: AppSettingsIndexRoute,
   AppShelvesIndexRoute: AppShelvesIndexRoute,
   AppWinesIndexRoute: AppWinesIndexRoute,
 }

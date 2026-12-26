@@ -14,7 +14,6 @@
 
   html {
     scrollbar-gutter: stable;
-    --scrollbar-gutter: stable;
   }
 
   body {
@@ -54,44 +53,10 @@
     color: inherit;
   }
 
-  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
-  textarea,
-  select,
-  .ui-input,
   input,
   textarea,
   select {
     font-size: 16px;
-  }
-}
-
-@layer components {
-  .ui-input {
-    width: 100%;
-    min-height: 2.5rem;
-    border-radius: calc(var(--radius) * 1.5);
-    border: 1px solid var(--border);
-    background: var(--field-background, var(--surface));
-    color: var(--field-foreground, var(--foreground));
-    padding: 0.5rem 0.75rem;
-    outline: none;
-    transition:
-      border-color 120ms ease,
-      box-shadow 120ms ease;
-  }
-
-  .ui-input::placeholder {
-    color: var(--field-placeholder, var(--muted));
-  }
-
-  .ui-input:focus {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 18%, transparent);
-  }
-
-  .ui-input:disabled {
-    cursor: not-allowed;
-    opacity: 0.5;
   }
 }
 
@@ -269,14 +234,72 @@ html.dark .wine-map-land,
     padding-left: 0;
     padding-top: env(safe-area-inset-top);
     padding-bottom: calc(122px + env(safe-area-inset-bottom));
+    overflow-x: clip;
   }
 
   @media (min-width: 640px) {
     .ui-shell-main {
       padding-left: var(--sw-sidebar-width, 250px);
-      padding-top: 60px;
+      padding-top: 0;
       padding-bottom: 0;
     }
+  }
+}
+
+@keyframes sw-page-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sw-page-forward {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes sw-page-back {
+  from {
+    opacity: 0;
+    transform: translateX(-18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.page-transition {
+  min-width: 0;
+}
+
+.page-transition--up {
+  animation: sw-page-up 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.page-transition--forward {
+  animation: sw-page-forward 190ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.page-transition--back {
+  animation: sw-page-back 190ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-transition--up,
+  .page-transition--forward,
+  .page-transition--back {
+    animation: none;
   }
 }
 
@@ -289,57 +312,12 @@ html.dark .wine-map-land,
   }
 }
 
-@keyframes sw-sheet-in {
-  from {
-    transform: translateY(100%);
-  }
-  to {
-    transform: translateY(0);
-  }
-}
-
-@keyframes sw-dialog-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes sw-drawer-in {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(0);
-  }
-}
-
 .ui-overlay-in {
   animation: sw-fade-in 160ms ease-out;
 }
 
-.ui-drawer-in {
-  animation: sw-drawer-in 220ms cubic-bezier(0.32, 0.72, 0, 1);
-}
-
-.ui-modal-panel {
-  animation: sw-sheet-in 240ms cubic-bezier(0.32, 0.72, 0, 1);
-}
-
-@media (min-width: 640px) {
-  .ui-modal-panel {
-    animation: sw-dialog-in 180ms ease-out;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .ui-overlay-in,
-  .ui-drawer-in,
-  .ui-modal-panel {
+  .ui-overlay-in {
     animation: none;
   }
 }
@@ -427,4 +405,28 @@ html[data-preset="tinted"][data-theme="dark"] {
   --separator: color-mix(in oklab, var(--accent) 28%, oklch(25% 0.006 286));
   --foreground: color-mix(in oklab, var(--accent) 8%, oklch(98% 0 0));
   --muted: color-mix(in oklab, var(--accent) 24%, oklch(76% 0.015 286));
+}
+
+/* Match HeroUI Select trigger size/typography with inputs and ComboBox fields. */
+.select__trigger {
+  min-height: 2.5rem;
+  font-size: 1rem;
+}
+
+.select__value {
+  font-size: 1rem;
+}
+
+/* Same label-to-field gap for HeroUI field wrappers and local FieldShell inputs. */
+.select,
+.combo-box,
+.date-picker {
+  gap: 0.375rem;
+}
+
+/* Clean single focus indicator for HeroUI buttons instead of double ring + offset. */
+.button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+  box-shadow: none;
 }

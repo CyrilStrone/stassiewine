@@ -1,7 +1,8 @@
+import { Dropdown, Label, Separator } from '@heroui/react';
 import type { ThemeMode } from '@stassiewine/contracts';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
-import { ActionIcon, AppShell, Avatar, Group, Menu, NavLink, ScrollArea, Text, Title, Tooltip } from '@ui/core';
+import { ActionIcon, AppShell, Avatar, NavLink, ScrollArea, Title, Tooltip } from '@ui/core';
 import type { ReactNode } from 'react';
 import { post, put } from '../lib/api';
 import { useI18n } from '../lib/i18n';
@@ -10,6 +11,7 @@ import { ME_QUERY_KEY, writeCachedAppearance } from '../lib/queries';
 import type { User } from '../lib/types';
 import { showError } from '../lib/ui';
 import { MobileNav } from './MobileNav';
+import { PageTransition } from './PageTransition';
 import {
   Archive,
   BookOpen,
@@ -39,7 +41,7 @@ const BASE_NAV: NavItem[] = [
   { to: '/map', label: 'nav.map', icon: MapIcon },
   { to: '/history', label: 'nav.history', icon: History },
   { to: '/dictionaries', label: 'nav.dictionaries', icon: BookOpen },
-  { to: '/settings', label: 'nav.settings', icon: Settings },
+  { to: '/settings/appearance', label: 'nav.settings', icon: Settings },
 ];
 
 export function AppLayout({ user, children }: { user: User; children: ReactNode }) {
@@ -97,10 +99,13 @@ export function AppLayout({ user, children }: { user: User; children: ReactNode 
 
   const navItems =
     user.role === 'admin'
-      ? [...BASE_NAV, { to: '/admin/users', label: 'nav.admin' as MessageKey, icon: Users }]
+      ? [...BASE_NAV, { to: '/settings/users', label: 'nav.admin' as MessageKey, icon: Users }]
       : BASE_NAV;
 
   const isActive = (item: NavItem) => {
+    if (item.to === '/settings/appearance') {
+      return pathname !== '/settings/users' && (pathname === '/settings' || pathname.startsWith('/settings/'));
+    }
     if (item.exact) return pathname === item.to || pathname === '/';
     return pathname === item.to || pathname.startsWith(`${item.to}/`);
   };
@@ -108,17 +113,40 @@ export function AppLayout({ user, children }: { user: User; children: ReactNode 
   const LinkComponent = Link as any;
 
   return (
-    <AppShell header={{ height: 60 }} navbar={{ width: 250, breakpoint: 'sm' }} padding='md'>
-      <AppShell.Header>
-        <Group h='100%' px='md' justify='space-between' wrap='nowrap'>
-          <Group gap='sm' wrap='nowrap'>
+    <AppShell navbar={{ width: 250, breakpoint: 'sm' }} padding='md'>
+      <AppShell.Navbar p='sm'>
+        <div className='flex h-full min-h-0 flex-col gap-3'>
+          <LinkComponent
+            to='/'
+            preload='render'
+            className='flex items-center rounded-xl px-2 py-2 text-[var(--foreground)] no-underline'
+          >
             <Title order={3}>StassieWine</Title>
-          </Group>
-          <Group gap='xs' wrap='nowrap'>
+          </LinkComponent>
+
+          <ScrollArea className='min-h-0 flex-1'>
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              return (
+                <NavLink
+                  key={item.to}
+                  component={LinkComponent}
+                  to={item.to}
+                  preload='render'
+                  active={isActive(item)}
+                  label={t(item.label)}
+                  leftSection={<Icon size={18} />}
+                  mb={4}
+                />
+              );
+            })}
+          </ScrollArea>
+
+          <div className='flex items-center justify-between px-2 pb-1 pt-2'>
             <Tooltip label={`${t('settings.theme')}: ${themeLabel}`} withArrow>
               <ActionIcon
                 variant='subtle'
-                size='lg'
+                size='md'
                 aria-label={`${t('settings.theme')}: ${themeLabel}`}
                 loading={toggleTheme.isPending}
                 onClick={() => toggleTheme.mutate(nextTheme[user.theme])}
@@ -126,50 +154,35 @@ export function AppLayout({ user, children }: { user: User; children: ReactNode 
                 {themeIcon}
               </ActionIcon>
             </Tooltip>
-            <Menu position='bottom-end' withinPortal>
-              <Menu.Target>
-                <ActionIcon variant='subtle' size='lg' radius='xl' aria-label={user.email}>
-                  <Avatar size='sm' color={user.primaryColor} radius='xl'>
-                    {user.email.slice(0, 2).toUpperCase()}
-                  </Avatar>
-                </ActionIcon>
-              </Menu.Target>
-              <Menu.Dropdown>
-                <Menu.Label>{user.email}</Menu.Label>
-                <Menu.Item leftSection={<LogOut size={16} />} onClick={() => logout.mutate()}>
-                  {t('common.logout')}
-                </Menu.Item>
-              </Menu.Dropdown>
-            </Menu>
-          </Group>
-        </Group>
-      </AppShell.Header>
-
-      <AppShell.Navbar p='sm'>
-        <ScrollArea>
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            return (
-              <NavLink
-                key={item.to}
-                component={LinkComponent}
-                to={item.to}
-                preload='render'
-                active={isActive(item)}
-                label={t(item.label)}
-                leftSection={<Icon size={18} />}
-                mb={4}
-              />
-            );
-          })}
-        </ScrollArea>
+            <Dropdown>
+              <ActionIcon variant='subtle' size='sm' radius='xl' className='!h-8 !w-8' aria-label={user.email}>
+                <Avatar size='sm' color={user.primaryColor} radius='xl'>
+                  {user.email.slice(0, 2).toUpperCase()}
+                </Avatar>
+              </ActionIcon>
+              <Dropdown.Popover placement='bottom end'>
+                <Dropdown.Menu
+                  onAction={(key) => {
+                    if (key === 'logout') logout.mutate();
+                  }}
+                >
+                  <Dropdown.Item id='account' textValue={user.email} isDisabled>
+                    <Label>{user.email}</Label>
+                  </Dropdown.Item>
+                  <Separator />
+                  <Dropdown.Item id='logout' textValue={t('common.logout')} variant='danger'>
+                    <LogOut size={16} />
+                    <Label>{t('common.logout')}</Label>
+                  </Dropdown.Item>
+                </Dropdown.Menu>
+              </Dropdown.Popover>
+            </Dropdown>
+          </div>
+        </div>
       </AppShell.Navbar>
 
       <AppShell.Main>
-        <div style={{ maxWidth: 1400, margin: '0 auto' }}>{children}</div>
-        <Text size='xs' c='dimmed' ta='center' mt='xl' className='hidden sm:block'>
-          StassieWine
-        </Text>
+        <PageTransition>{children}</PageTransition>
       </AppShell.Main>
 
       <MobileNav

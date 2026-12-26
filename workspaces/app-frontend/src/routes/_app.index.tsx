@@ -1,13 +1,14 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { Alert, Badge, Button, Card, Grid, Group, Paper, SimpleGrid, Stack, Text, ThemeIcon, Title } from '@ui/core';
+import { Alert, Badge, Button, Card, Grid, Group, SimpleGrid, Stack, Text, ThemeIcon, Title } from '@ui/core';
 import { useState } from 'react';
+import type { ActionItem } from '../components/ActionBar';
 import { AddWineChoiceModal } from '../components/AddWineChoiceModal';
 import { QuickAddBottleModal } from '../components/BottleDialogs';
 import { HistoryFeed } from '../components/HistoryFeed';
 import { PageHeader } from '../components/PageHeader';
-import { StateView } from '../components/StateView';
-import { Archive, CalendarClock, GlassWater, Globe2, LayoutDashboard, ScanLine, Wine } from '../components/ui/icon';
+import { DashboardPageSkeleton } from '../components/PageSkeletons';
+import { Archive, CalendarClock, GlassWater, Globe2, ScanLine, Wine } from '../components/ui/icon';
 import { get } from '../lib/api';
 import { formatDate, formatMoney } from '../lib/format';
 import { useI18n } from '../lib/i18n';
@@ -30,11 +31,39 @@ function DashboardPage() {
     queryFn: () => get<{ dashboard: Dashboard }>('/api/dashboard').then((result) => result.dashboard),
   });
 
+  const headerActions = (disabled = false): ActionItem[] => [
+    {
+      key: 'add-bottle',
+      label: t('wineDetail.addBottle'),
+      icon: <GlassWater size={18} />,
+      primary: true,
+      variant: 'filled',
+      onClick: () => setAddBottleOpen(true),
+      disabled,
+    },
+    {
+      key: 'add',
+      label: t('dashboard.addWine'),
+      icon: <Wine size={18} />,
+      variant: 'light',
+      onClick: () => setAddWineOpen(true),
+      disabled,
+    },
+    {
+      key: 'scan',
+      label: t('nav.scan'),
+      icon: <ScanLine size={18} />,
+      to: '/wines/scan',
+      variant: 'light',
+      disabled,
+    },
+  ];
+
   if (dashboard.isLoading) {
     return (
       <Stack gap='lg'>
-        <PageHeader title={t('dashboard.title')} />
-        <StateView loading icon={<LayoutDashboard size={26} />} title={t('common.loading')} minHeight={320} />
+        <PageHeader title={t('dashboard.title')} actions={headerActions(true)} />
+        <DashboardPageSkeleton />
       </Stack>
     );
   }
@@ -56,42 +85,13 @@ function DashboardPage() {
 
   return (
     <Stack gap='lg'>
-      <PageHeader
-        title={t('dashboard.title')}
-        actions={[
-          {
-            key: 'add-bottle',
-            primary: true,
-            node: (
-              <Button leftSection={<GlassWater size={16} />} onClick={() => setAddBottleOpen(true)}>
-                {t('wineDetail.addBottle')}
-              </Button>
-            ),
-          },
-          {
-            key: 'add',
-            node: (
-              <Button variant='light' leftSection={<Wine size={16} />} onClick={() => setAddWineOpen(true)}>
-                {t('dashboard.addWine')}
-              </Button>
-            ),
-          },
-          {
-            key: 'scan',
-            node: (
-              <Button component={Link as any} to='/scan' variant='light' leftSection={<ScanLine size={16} />}>
-                {t('nav.scan')}
-              </Button>
-            ),
-          },
-        ]}
-      />
+      <PageHeader title={t('dashboard.title')} actions={headerActions()} />
 
       <SimpleGrid cols={{ base: 2, md: 4 }} spacing='sm'>
         {stats.map((item) => {
           const Icon = item.icon;
           return (
-            <Paper key={item.label} withBorder p={{ base: 'sm', sm: 'md' }} radius='md' h='100%'>
+            <Card key={item.label} withBorder p={{ base: 'sm', sm: 'md' }} h='100%'>
               <Stack gap='xs' h='100%' justify='space-between'>
                 <Group justify='space-between' align='flex-start' gap='xs' wrap='nowrap'>
                   <Text size='xs' c='dimmed' lh={1.3} style={{ flex: 1 }}>
@@ -105,7 +105,7 @@ function DashboardPage() {
                   {item.value}
                 </Text>
               </Stack>
-            </Paper>
+            </Card>
           );
         })}
       </SimpleGrid>
@@ -115,7 +115,7 @@ function DashboardPage() {
           { label: t('dashboard.oldest'), item: data.oldest },
           { label: t('dashboard.youngest'), item: data.youngest },
         ].map(({ label, item }) => (
-          <Paper key={label} withBorder p={{ base: 'sm', sm: 'md' }} radius='md'>
+          <Card key={label} withBorder p={{ base: 'sm', sm: 'md' }}>
             <Stack gap={6}>
               <Text size='xs' c='dimmed'>
                 {label}
@@ -143,7 +143,7 @@ function DashboardPage() {
                 </Text>
               )}
             </Stack>
-          </Paper>
+          </Card>
         ))}
       </SimpleGrid>
 
@@ -166,9 +166,9 @@ function DashboardPage() {
                     {t('dashboard.noSoon')}
                   </Text>
                 ) : (
-                  <Stack gap='xs'>
+                  <div className='divide-y divide-[var(--border)]'>
                     {data.soon.map((item) => (
-                      <Paper key={item.bottleId} withBorder p='sm' radius='sm'>
+                      <div key={item.bottleId} className='py-3 first:pt-0 last:pb-0'>
                         <Group justify='space-between' align='flex-start' wrap='nowrap' gap='sm'>
                           <Stack gap={2} miw={0}>
                             <Text
@@ -200,9 +200,9 @@ function DashboardPage() {
                               : t('dashboard.daysLeft', { days: item.daysLeft })}
                           </Badge>
                         </Group>
-                      </Paper>
+                      </div>
                     ))}
-                  </Stack>
+                  </div>
                 )}
               </Stack>
             </Card>
@@ -220,9 +220,9 @@ function DashboardPage() {
                     {t('dashboard.noOpened')}
                   </Text>
                 ) : (
-                  <Stack gap='xs'>
+                  <div className='divide-y divide-[var(--border)]'>
                     {data.opened.map((item) => (
-                      <Paper key={item.bottleId} withBorder p='sm' radius='sm'>
+                      <div key={item.bottleId} className='py-3 first:pt-0 last:pb-0'>
                         <Group justify='space-between' align='flex-start' wrap='wrap' gap='xs'>
                           <Stack gap={2} miw={0} style={{ flex: '1 1 160px' }}>
                             <Text
@@ -247,9 +247,9 @@ function DashboardPage() {
                             </Badge>
                           )}
                         </Group>
-                      </Paper>
+                      </div>
                     ))}
-                  </Stack>
+                  </div>
                 )}
               </Stack>
             </Card>
@@ -278,6 +278,7 @@ function DashboardPage() {
           void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
           void queryClient.invalidateQueries({ queryKey: ['wines'] });
           void queryClient.invalidateQueries({ queryKey: ['wine'] });
+          void queryClient.invalidateQueries({ queryKey: ['bottles'] });
           void queryClient.invalidateQueries({ queryKey: ['shelves'] });
           void queryClient.invalidateQueries({ queryKey: ['history'] });
         }}

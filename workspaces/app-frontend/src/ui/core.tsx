@@ -1,19 +1,31 @@
-import { cn as heroCn } from '@heroui/react';
-import { buttonVariants } from '@heroui/styles';
 import {
-  type CSSProperties,
-  createContext,
-  type ReactNode,
-  useCallback,
-  useContext,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
-import { createPortal } from 'react-dom';
-import { Check, ChevronDown, Eye, EyeOff, X } from '../components/ui/icon';
+  Accordion as HeroAccordion,
+  Alert as HeroAlert,
+  Button as HeroButton,
+  Card as HeroCard,
+  Chip as HeroChip,
+  ComboBox as HeroComboBox,
+  Description as HeroDescription,
+  Input as HeroInput,
+  Label as HeroLabel,
+  ListBox as HeroListBox,
+  Modal as HeroModal,
+  ProgressBar as HeroProgressBar,
+  Select as HeroSelect,
+  Sheet as HeroSheet,
+  Spinner as HeroSpinner,
+  Switch as HeroSwitch,
+  Tag as HeroTag,
+  TagGroup as HeroTagGroup,
+  TextArea as HeroTextArea,
+  Tooltip as HeroTooltip,
+  cn as heroCn,
+} from '@heroui/react';
+import { buttonVariants } from '@heroui/styles';
+import { Link, useNavigate } from '@tanstack/react-router';
+import { type CSSProperties, createContext, useContext, useEffect, useId, useRef, useState } from 'react';
+import { Check, Eye, EyeOff, X } from '../components/ui/icon';
+import { useMediaQuery } from './hooks';
 
 export type AnyProps = Record<string, any>;
 
@@ -311,16 +323,26 @@ export const Grid: any = (props: AnyProps) => {
 };
 Grid.Col = GridCol;
 
-export function Paper(props: AnyProps) {
+function componentRender(component: any) {
+  if (!component) return undefined;
+  return (domProps: any) => {
+    const { ref, ...rest } = domProps;
+    const Comp = component;
+    return <Comp {...rest} ref={ref} />;
+  };
+}
+
+export function Card(props: AnyProps) {
   const { className, children, withBorder = false, shadow, component, padding, ...raw } = props;
   const [rest, style] = splitProps(raw);
   if (padding !== undefined) (style as AnyProps).padding = sp(padding);
-  const Comp: any = component ?? 'div';
+  const render = componentRender(component);
   return (
-    <Comp
-      {...rest}
+    <HeroCard
+      {...(rest as any)}
+      render={render}
+      variant='default'
       className={cx(
-        'rounded-xl bg-[var(--surface)] text-[var(--surface-foreground)]',
         withBorder && 'border border-[var(--border)]',
         shadow && 'shadow-[var(--surface-shadow)]',
         visibilityClass(props),
@@ -329,12 +351,8 @@ export function Paper(props: AnyProps) {
       style={style}
     >
       {children}
-    </Comp>
+    </HeroCard>
   );
-}
-
-export function Card(props: AnyProps) {
-  return <Paper {...props} />;
 }
 
 export function Text(props: AnyProps) {
@@ -390,71 +408,81 @@ export function Title(props: AnyProps) {
   );
 }
 
-const colorStyles: Record<string, { bg: string; text?: string }> = {
-  accent: { bg: 'var(--accent-soft)', text: 'var(--accent-soft-foreground)' },
-  teal: { bg: 'var(--success-soft)', text: 'var(--success-soft-foreground)' },
-  green: { bg: 'var(--success-soft)', text: 'var(--success-soft-foreground)' },
-  orange: { bg: 'var(--warning-soft)', text: 'var(--warning-soft-foreground)' },
-  yellow: { bg: 'var(--warning-soft)', text: 'var(--warning-soft-foreground)' },
-  red: { bg: 'var(--danger-soft)', text: 'var(--danger-soft-foreground)' },
-  pink: { bg: 'var(--danger-soft)', text: 'var(--danger-soft-foreground)' },
-  blue: { bg: 'var(--accent-soft)', text: 'var(--accent-soft-foreground)' },
-  cyan: { bg: 'var(--accent-soft)', text: 'var(--accent-soft-foreground)' },
-  grape: { bg: 'var(--accent-soft)', text: 'var(--accent-soft-foreground)' },
-  gray: { bg: 'var(--default)', text: 'var(--default-foreground)' },
-};
+function mapChipColor(color: any) {
+  if (color === 'teal' || color === 'green' || color === 'success') return 'success';
+  if (color === 'orange' || color === 'yellow' || color === 'warning') return 'warning';
+  if (color === 'red' || color === 'pink' || color === 'danger') return 'danger';
+  if (color === 'gray' || color === 'default') return 'default';
+  return 'accent';
+}
 
 export function Badge(props: AnyProps) {
-  const { className, children, variant = 'light', color = 'accent', size = 'sm', tt, ...raw } = props;
-  const [rest, style] = splitProps(raw);
-  const c = color === 'primary' ? 'accent' : color;
-  const palette = colorStyles[c] ?? colorStyles.accent;
-  const styles: CSSProperties =
-    variant === 'outline'
-      ? { background: 'transparent', color: palette.text ?? 'var(--foreground)', border: '1px solid var(--border)' }
-      : variant === 'filled'
-        ? {
-            background: c === 'red' ? 'var(--danger)' : c === 'teal' ? 'var(--success)' : 'var(--accent)',
-            color: 'var(--accent-foreground)',
-          }
-        : variant === 'white'
-          ? { background: 'var(--white)', color: 'var(--accent-soft-foreground)' }
-          : { background: palette.bg, color: palette.text };
+  const {
+    className,
+    children,
+    variant = 'light',
+    color = 'accent',
+    size = 'sm',
+    tt,
+    radius,
+    px,
+    style,
+    ...raw
+  } = props;
+  const [rest, styleProps] = splitProps(raw);
+  const isWhite = variant === 'white';
+  const chipVariant =
+    variant === 'outline' ? 'secondary' : variant === 'filled' ? 'primary' : isWhite ? 'tertiary' : 'soft';
+  const chipSize = size === 'xs' ? 'sm' : size === 'md' || size === 'lg' ? 'lg' : 'md';
   return (
-    <span
+    <HeroChip
       {...rest}
-      className={cx(
-        'inline-flex max-w-full items-center gap-1 whitespace-normal break-words rounded-full font-semibold leading-tight',
-        size === 'xs' ? 'px-1.5 py-0.5 text-[10px]' : 'px-2 py-1 text-xs',
+      color={mapChipColor(color) as any}
+      variant={chipVariant as any}
+      size={chipSize as any}
+      className={heroCn(
+        'max-w-full whitespace-normal break-words leading-tight',
         tt === 'none' && 'normal-case',
         className,
       )}
-      style={{ ...style, ...styles, ...(tt === 'none' ? { textTransform: 'none' } : {}) }}
+      style={{
+        ...style,
+        ...styleProps,
+        ...(tt === 'none' ? { textTransform: 'none' } : {}),
+        ...(isWhite ? { backgroundColor: 'color-mix(in oklab, white 24%, transparent)', color: '#fff' } : {}),
+      }}
     >
-      {children}
-    </span>
+      <HeroChip.Label>{children}</HeroChip.Label>
+    </HeroChip>
   );
 }
 
+function mapAlertStatus(color: any) {
+  if (color === 'red' || color === 'pink') return 'danger';
+  if (color === 'orange' || color === 'yellow') return 'warning';
+  if (color === 'teal' || color === 'green') return 'success';
+  if (color === 'blue' || color === 'accent' || color === 'primary' || color === 'cyan' || color === 'grape') {
+    return 'accent';
+  }
+  return 'default';
+}
+
 export function Alert(props: AnyProps) {
-  const { className, children, color = 'accent', variant, title, p, ...raw } = props;
-  const [rest, style] = splitProps({ ...raw, p });
-  const palette = colorStyles[color === 'red' ? 'red' : color] ?? colorStyles.accent;
+  const { className, children, color = 'accent', title, p, style, ...raw } = props;
+  const [rest, styleProps] = splitProps({ ...raw, p });
   return (
-    <div
+    <HeroAlert
       {...rest}
-      role='alert'
-      className={cx('rounded-lg border p-3 text-sm', className)}
-      style={{
-        ...style,
-        background: variant === 'light' ? palette.bg : 'var(--surface)',
-        color: palette.text ?? 'var(--foreground)',
-        borderColor: 'var(--border)',
-      }}
+      status={mapAlertStatus(color) as any}
+      className={heroCn(p === 'xs' && 'p-3 text-xs', className)}
+      style={{ ...style, ...styleProps }}
     >
-      {title && <div className='mb-1 font-semibold'>{title}</div>}
-      {children}
-    </div>
+      <HeroAlert.Indicator />
+      <HeroAlert.Content>
+        {title && <HeroAlert.Title>{title}</HeroAlert.Title>}
+        {children && <div className={title ? 'mt-1 text-sm' : 'text-sm'}>{children}</div>}
+      </HeroAlert.Content>
+    </HeroAlert>
   );
 }
 
@@ -468,6 +496,7 @@ function mapHeroVariant(variant: any, color: any) {
 }
 
 export function Button(props: AnyProps) {
+  const navigate = useNavigate();
   const {
     className,
     children,
@@ -481,83 +510,164 @@ export function Button(props: AnyProps) {
     fullWidth,
     component,
     type = 'button',
+    onClick,
     ...raw
   } = props;
   const [rest, style] = splitProps(raw);
   const heroVariant = mapHeroVariant(variant, color);
   const heroSize = size === 'lg' ? 'lg' : size === 'md' ? 'md' : 'sm';
-  const classes = heroCn(
-    buttonVariants({ variant: heroVariant as any, size: heroSize as any, fullWidth: Boolean(fullWidth) }),
-    size === 'xs' && '!h-8 !px-2.5 !text-xs',
-    className,
-  );
+  const customClasses = cx(size === 'xs' && '!h-8 !px-2.5 !text-xs', className);
   const content = (
     <>
       {loading && (
-        <span className='mr-1 inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent' />
+        <span className='mr-1 inline-flex'>
+          <HeroSpinner size='sm' color='current' />
+        </span>
       )}
       {leftSection}
       {children}
       {rightSection}
     </>
   );
+
+  if (component === Link) {
+    const { to, params, search, preload, ...linkRest } = rest;
+    return (
+      <HeroButton
+        {...linkRest}
+        variant={heroVariant as any}
+        size={heroSize as any}
+        fullWidth={Boolean(fullWidth)}
+        isDisabled={Boolean(disabled || loading)}
+        className={customClasses}
+        style={style}
+        onPress={(event) => {
+          if (to) void navigate({ to, params, search } as any);
+          onClick?.(event);
+        }}
+      >
+        {content}
+      </HeroButton>
+    );
+  }
+
   if (component) {
     const Comp: any = component;
     const { to, params, search, href, target, rel, ...compRest } = rest;
     const extra = component === 'a' ? { href, target, rel } : { to, params, search };
+    const classes = heroCn(
+      buttonVariants({ variant: heroVariant as any, size: heroSize as any, fullWidth: Boolean(fullWidth) }),
+      customClasses,
+    );
     return (
       <Comp {...compRest} {...extra} className={classes} style={style}>
         {content}
       </Comp>
     );
   }
+
   return (
-    <button {...rest} type={type} disabled={Boolean(disabled || loading)} className={classes} style={style}>
+    <HeroButton
+      {...rest}
+      type={type}
+      variant={heroVariant as any}
+      size={heroSize as any}
+      fullWidth={Boolean(fullWidth)}
+      isDisabled={Boolean(disabled || loading)}
+      className={customClasses}
+      style={style}
+      onPress={(event) => onClick?.(event)}
+    >
       {content}
-    </button>
+    </HeroButton>
   );
 }
 
 export function ActionIcon(props: AnyProps) {
-  const { className, children, variant = 'subtle', color, size = 'md', loading, disabled, ...raw } = props;
+  const navigate = useNavigate();
+  const {
+    className,
+    children,
+    variant = 'subtle',
+    color,
+    size = 'md',
+    loading,
+    disabled,
+    component,
+    onClick,
+    ...raw
+  } = props;
   const [rest, style] = splitProps(raw);
   const heroVariant = mapHeroVariant(variant, color);
   const dim = size === 'xs' ? 'h-8 w-8' : size === 'sm' ? 'h-9 w-9' : size === 'lg' ? 'h-11 w-11' : 'h-10 w-10';
+  const classes = cx(dim, 'inline-flex shrink-0 items-center justify-center rounded-full p-0', className);
+  const content = loading ? <HeroSpinner size='sm' color='current' /> : children;
+
+  if (component === Link) {
+    const { to, params, search, preload, ...linkRest } = rest;
+    return (
+      <HeroButton
+        {...linkRest}
+        isIconOnly
+        variant={heroVariant as any}
+        size='sm'
+        isDisabled={Boolean(disabled || loading)}
+        className={classes}
+        style={style}
+        onPress={(event) => {
+          if (to) void navigate({ to, params, search } as any);
+          onClick?.(event);
+        }}
+      >
+        {content}
+      </HeroButton>
+    );
+  }
+
+  if (component) {
+    const Comp: any = component;
+    const { to, params, search, href, target, rel, ...compRest } = rest;
+    const extra = component === 'a' ? { href, target, rel } : { to, params, search };
+    const legacyClasses = heroCn(
+      buttonVariants({ variant: heroVariant as any, isIconOnly: true, size: 'sm' as any }),
+      classes,
+    );
+    return (
+      <Comp {...compRest} {...extra} className={legacyClasses} style={style}>
+        {content}
+      </Comp>
+    );
+  }
+
   return (
-    <button
+    <HeroButton
       {...rest}
       type={rest.type ?? 'button'}
-      disabled={Boolean(disabled || loading)}
-      className={cx(
-        buttonVariants({ variant: heroVariant as any, isIconOnly: true, size: 'sm' as any }),
-        dim,
-        'inline-flex shrink-0 items-center justify-center rounded-full p-0',
-        className,
-      )}
+      isIconOnly
+      variant={heroVariant as any}
+      size='sm'
+      isDisabled={Boolean(disabled || loading)}
+      className={classes}
       style={style}
+      onPress={(event) => onClick?.(event)}
     >
-      {loading ? (
-        <span className='inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent' />
-      ) : (
-        children
-      )}
-    </button>
+      {content}
+    </HeroButton>
   );
 }
 
 export function Loader(props: AnyProps) {
   const { size = 'md', className, ...raw } = props;
   const [rest, style] = splitProps(raw);
-  const px = size === 'xs' ? 14 : size === 'sm' ? 18 : size === 'lg' ? 32 : size === 'xl' ? 40 : 24;
+  const heroSize = size === 'xs' || size === 'sm' ? 'sm' : size === 'lg' ? 'lg' : size === 'xl' ? 'xl' : 'md';
   return (
-    <span
+    <HeroSpinner
       {...rest}
-      role='status'
-      className={cx(
-        'inline-block animate-spin rounded-full border-2 border-[var(--border)] border-t-[var(--accent)]',
-        className,
-      )}
-      style={{ ...style, width: px, height: px }}
+      role={rest.role ?? 'status'}
+      size={heroSize as any}
+      color={rest.color ?? 'accent'}
+      className={className}
+      style={style}
     />
   );
 }
@@ -651,22 +761,14 @@ export function ThemeIcon(props: AnyProps) {
 }
 
 export function Progress(props: AnyProps) {
-  const { value = 0, color, className, ...raw } = props;
-  const [rest, style] = splitProps(raw);
+  const { value = 0, color, className, 'aria-label': ariaLabel, ...raw } = props;
+  const pct = Math.max(0, Math.min(100, Number(value) || 0));
   return (
-    <div
-      {...rest}
-      className={cx('h-2 w-full overflow-hidden rounded-full bg-[var(--default)]', className)}
-      style={style}
-    >
-      <div
-        className='h-full rounded-full transition-all'
-        style={{
-          width: `${Math.max(0, Math.min(100, value))}%`,
-          background: color === 'red' ? 'var(--danger)' : 'var(--accent)',
-        }}
-      />
-    </div>
+    <HeroProgressBar {...raw} aria-label={ariaLabel ?? 'Progress'} value={pct} className={cx('w-full', className)}>
+      <HeroProgressBar.Track>
+        <HeroProgressBar.Fill className={color === 'red' ? 'bg-[var(--danger)]' : undefined} />
+      </HeroProgressBar.Track>
+    </HeroProgressBar>
   );
 }
 
@@ -681,30 +783,6 @@ export function ColorSwatch(props: AnyProps) {
       className={cx('inline-block shrink-0 rounded-full border border-black/10', className)}
       style={{ ...style, width: size, height: size, background: color }}
     />
-  );
-}
-
-export function Burger(props: AnyProps) {
-  const { opened, onClick, className, 'aria-label': ariaLabel, ...raw } = props;
-  const [rest, style] = splitProps(raw);
-  return (
-    <button
-      {...rest}
-      type='button'
-      aria-label={ariaLabel}
-      aria-expanded={opened}
-      onClick={onClick}
-      className={cx(
-        'inline-flex h-9 w-9 flex-col items-center justify-center gap-1 rounded-lg',
-        visibilityClass(props),
-        className,
-      )}
-      style={style}
-    >
-      <span className={cx('h-0.5 w-5 bg-current transition', opened && 'translate-y-1.5 rotate-45')} />
-      <span className={cx('h-0.5 w-5 bg-current transition', opened && 'opacity-0')} />
-      <span className={cx('h-0.5 w-5 bg-current transition', opened && '-translate-y-1.5 -rotate-45')} />
-    </button>
   );
 }
 
@@ -739,84 +817,6 @@ export function ScrollArea(props: AnyProps) {
     </div>
   );
 }
-
-export function Table(props: AnyProps) {
-  const {
-    children,
-    className,
-    withTableBorder,
-    withColumnBorders,
-    striped,
-    highlightOnHover,
-    verticalSpacing,
-    horizontalSpacing,
-    ...raw
-  } = props;
-  const [rest, style] = splitProps(raw);
-  return (
-    <table {...rest} className={cx('w-full border-collapse text-sm', className)} style={style}>
-      {children}
-    </table>
-  );
-}
-Table.ScrollContainer = (props: AnyProps) => {
-  const { children, minWidth, className, ...raw } = props;
-  const [rest, style] = splitProps(raw);
-  return (
-    <div {...rest} className={cx('overflow-x-auto', className)} style={{ ...style, minWidth }}>
-      {children}
-    </div>
-  );
-};
-Table.Thead = (props: AnyProps) => {
-  const { children, ...raw } = props;
-  const [rest, style] = splitProps(raw);
-  return (
-    <thead {...rest} style={style}>
-      {children}
-    </thead>
-  );
-};
-Table.Tbody = (props: AnyProps) => {
-  const { children, ...raw } = props;
-  const [rest, style] = splitProps(raw);
-  return (
-    <tbody {...rest} style={style}>
-      {children}
-    </tbody>
-  );
-};
-Table.Tr = (props: AnyProps) => {
-  const { children, ...raw } = props;
-  const [rest, style] = splitProps(raw);
-  return (
-    <tr {...rest} className={cx('border-b border-[var(--border)]', props.className)} style={style}>
-      {children}
-    </tr>
-  );
-};
-Table.Th = (props: AnyProps) => {
-  const { children, ...raw } = props;
-  const [rest, style] = splitProps(raw);
-  return (
-    <th
-      {...rest}
-      className={cx('px-2 py-2 text-left text-xs font-semibold text-[var(--muted)]', props.className)}
-      style={style}
-    >
-      {children}
-    </th>
-  );
-};
-Table.Td = (props: AnyProps) => {
-  const { children, ...raw } = props;
-  const [rest, style] = splitProps(raw);
-  return (
-    <td {...rest} className={cx('px-2 py-2 align-middle', props.className)} style={style}>
-      {children}
-    </td>
-  );
-};
 
 export function Stepper(props: AnyProps) {
   const { children, active = 0, className, ...raw } = props;
@@ -864,28 +864,6 @@ export function Stepper(props: AnyProps) {
 }
 Stepper.Step = (_props: AnyProps) => null;
 
-export function Timeline(props: AnyProps) {
-  const { children, className, ...raw } = props;
-  const [rest, style] = splitProps(raw);
-  return (
-    <div {...rest} className={cx('relative flex flex-col gap-4', className)} style={style}>
-      {children}
-    </div>
-  );
-}
-Timeline.Item = (props: AnyProps) => {
-  const { children, bullet, className, ...raw } = props;
-  const [rest, style] = splitProps(raw);
-  return (
-    <div {...rest} className={cx('relative flex gap-3', className)} style={style}>
-      <span className='flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent-soft-foreground)]'>
-        {bullet}
-      </span>
-      <div className='min-w-0 flex-1 pb-2'>{children}</div>
-    </div>
-  );
-};
-
 export function List(props: AnyProps) {
   const { children, className, ...raw } = props;
   const [rest, style] = splitProps(raw);
@@ -906,199 +884,88 @@ List.Item = (props: AnyProps) => {
   );
 };
 
-export function Overlay(props: AnyProps) {
-  const { className, ...raw } = props;
-  const [rest, style] = splitProps(raw);
-  return <div {...rest} className={cx('fixed inset-0 z-40 bg-black/40', className)} style={style} />;
-}
-
 export function Tooltip(props: AnyProps) {
-  const { children, label } = props;
+  const { children, label, withArrow, ...raw } = props;
+  if (!label) return children;
   return (
-    <span title={typeof label === 'string' ? label : undefined} className='inline-flex'>
+    <HeroTooltip delay={0} {...raw}>
       {children}
-    </span>
+      <HeroTooltip.Content showArrow={Boolean(withArrow)}>
+        {typeof label === 'string' || typeof label === 'number' ? <p>{label}</p> : label}
+      </HeroTooltip.Content>
+    </HeroTooltip>
   );
 }
 
 // --- Modal ---
 export function Modal(props: AnyProps) {
   const { opened, onClose, title, children, size, fullScreen, closeOnClickOutside = true, centered, ...raw } = props;
-  const [rest, style] = splitProps(raw);
-  useEffect(() => {
-    if (!opened) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose?.();
-    };
-    document.addEventListener('keydown', onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prev;
-    };
-  }, [opened, onClose]);
-  if (!opened || typeof document === 'undefined') return null;
-  const maxWidth = fullScreen
-    ? '100vw'
+  const isMobile = useMediaQuery('(max-width: 639px)');
+  const [, style] = splitProps(raw);
+  if (!opened) return null;
+  const widthClass = fullScreen
+    ? 'sm:!max-w-[100vw]'
     : size === 'xl'
-      ? '1120px'
+      ? 'sm:!max-w-[1120px]'
       : size === 'lg'
-        ? '880px'
+        ? 'sm:!max-w-[880px]'
         : size === 'sm'
-          ? '420px'
-          : '560px';
-  return createPortal(
-    // biome-ignore lint/a11y/noStaticElementInteractions: modal backdrop closes on click
-    <div
-      className='ui-overlay-in fixed inset-0 z-[100] flex items-end justify-center bg-black/50 backdrop-blur-[2px] sm:items-center sm:p-6'
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget && closeOnClickOutside) onClose?.();
-      }}
-    >
-      <div
-        {...rest}
-        role='dialog'
-        aria-modal='true'
-        className={cx(
-          'ui-modal-panel flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-b-0 border-[var(--border)] bg-[var(--overlay)] text-[var(--overlay-foreground)] shadow-[var(--overlay-shadow)] sm:max-h-[92vh] sm:max-w-[var(--modal-max-width)] sm:rounded-2xl sm:border-b',
-          fullScreen && 'h-[100dvh] max-h-none rounded-none border-0 sm:rounded-none',
-        )}
-        style={{ ...style, width: fullScreen ? '100vw' : '100%', ['--modal-max-width' as any]: maxWidth }}
-      >
-        {!fullScreen && (
-          <div className='mx-auto mt-2.5 h-1.5 w-10 shrink-0 rounded-full bg-[var(--border)] sm:hidden' />
-        )}
-        {(title !== undefined || onClose) && (
-          <div className='flex items-center justify-between gap-3 border-b border-[var(--border)] px-5 py-4'>
-            <div className='min-w-0 text-base font-semibold [overflow-wrap:anywhere]'>{title}</div>
-            {onClose && (
-              <button
-                type='button'
-                onClick={onClose}
-                aria-label='Close'
-                className='flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--muted)] transition hover:bg-[var(--default)] hover:text-[var(--foreground)]'
-              >
-                <X size={18} />
-              </button>
-            )}
-          </div>
-        )}
-        <div className='min-h-0 flex-1 overflow-auto overscroll-contain p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:p-6'>
-          {children}
-        </div>
-      </div>
-    </div>,
-    document.body,
-  );
-}
+          ? 'sm:!max-w-[420px]'
+          : 'sm:!max-w-[560px]';
+  const handleOpenChange = (open: boolean) => {
+    if (!open) onClose?.();
+  };
 
-// --- Menu ---
-const MenuCtx = createContext<AnyProps>({});
-export function Menu(props: AnyProps) {
-  const { children, position, withinPortal, ...raw } = props;
-  const [opened, setOpened] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!opened) return;
-    const onDown = (event: MouseEvent) => {
-      if (ref.current && !ref.current.contains(event.target as Node)) setOpened(false);
-    };
-    document.addEventListener('mousedown', onDown);
-    return () => document.removeEventListener('mousedown', onDown);
-  }, [opened]);
-  const [rest, style] = splitProps(raw);
+  if (isMobile) {
+    return (
+      <HeroSheet isOpen={opened} onOpenChange={handleOpenChange} placement='bottom' isDismissable={closeOnClickOutside}>
+        <HeroSheet.Backdrop variant='blur' className='!z-[100]'>
+          <HeroSheet.Content className='mx-auto w-full'>
+            <HeroSheet.Dialog className={cx(fullScreen && 'h-[100dvh] max-h-none rounded-none')}>
+              <HeroSheet.CloseTrigger />
+              {!fullScreen && <HeroSheet.Handle />}
+              {title !== undefined && (
+                <HeroSheet.Header className='pr-12'>
+                  <HeroSheet.Heading>{title}</HeroSheet.Heading>
+                </HeroSheet.Header>
+              )}
+              <HeroSheet.Body className='px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-2'>
+                {children}
+              </HeroSheet.Body>
+            </HeroSheet.Dialog>
+          </HeroSheet.Content>
+        </HeroSheet.Backdrop>
+      </HeroSheet>
+    );
+  }
+
   return (
-    <MenuCtx.Provider value={{ opened, close: () => setOpened(false), toggle: () => setOpened((v) => !v) }}>
-      <div ref={ref} className='relative inline-flex' {...rest} style={style}>
-        {children}
-      </div>
-    </MenuCtx.Provider>
+    <HeroModal isOpen={opened} onOpenChange={handleOpenChange}>
+      <HeroModal.Backdrop variant='blur' isDismissable={closeOnClickOutside} className='!z-[100]'>
+        <HeroModal.Container placement={centered ? 'center' : 'auto'} className='!p-3 sm:!w-full sm:!p-4'>
+          <HeroModal.Dialog
+            className={cx(
+              'max-h-[92vh] overflow-hidden',
+              widthClass,
+              fullScreen && 'h-[100vh] max-h-none rounded-none',
+            )}
+            style={style}
+          >
+            <HeroModal.CloseTrigger />
+            {title !== undefined && (
+              <HeroModal.Header className='pr-10'>
+                <HeroModal.Heading>{title}</HeroModal.Heading>
+              </HeroModal.Header>
+            )}
+            <HeroModal.Body className='min-h-0 flex-1 overflow-auto'>{children}</HeroModal.Body>
+          </HeroModal.Dialog>
+        </HeroModal.Container>
+      </HeroModal.Backdrop>
+    </HeroModal>
   );
 }
-Menu.Target = (props: AnyProps) => {
-  const { children } = props;
-  const ctx = useContext(MenuCtx);
-  if (!children) return null;
-  const child = Array.isArray(children) ? children[0] : children;
-  return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: menu trigger wraps an existing action button
-    // biome-ignore lint/a11y/useSemanticElements: wrapper cannot be a button because it contains another button
-    <span
-      role='button'
-      tabIndex={0}
-      className='inline-flex cursor-pointer'
-      onClick={(event) => {
-        event.stopPropagation();
-        ctx.toggle?.();
-      }}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault();
-          ctx.toggle?.();
-        }
-      }}
-    >
-      {child}
-    </span>
-  );
-};
-Menu.Dropdown = (props: AnyProps) => {
-  const { children, className, ...raw } = props;
-  const ctx = useContext(MenuCtx);
-  const [rest, style] = splitProps(raw);
-  if (!ctx.opened) return null;
-  return (
-    <div
-      {...rest}
-      className={cx(
-        'absolute right-0 top-full z-[80] mt-1 min-w-44 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--overlay)] p-1 text-[var(--overlay-foreground)] shadow-[var(--overlay-shadow)]',
-        className,
-      )}
-      style={style}
-    >
-      {children}
-    </div>
-  );
-};
-Menu.Item = (props: AnyProps) => {
-  const { children, leftSection, onClick, className, color, ...raw } = props;
-  const ctx = useContext(MenuCtx);
-  const [rest, style] = splitProps(raw);
-  return (
-    <button
-      {...rest}
-      type='button'
-      onClick={(event) => {
-        onClick?.(event);
-        ctx.close?.();
-      }}
-      className={cx(
-        'flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-[var(--default)]',
-        color === 'red' && 'text-[var(--danger)]',
-        className,
-      )}
-      style={style}
-    >
-      {leftSection}
-      {children}
-    </button>
-  );
-};
-Menu.Label = (props: AnyProps) => {
-  const { children, className, ...raw } = props;
-  const [rest, style] = splitProps(raw);
-  return (
-    <div {...rest} className={cx('px-3 py-1.5 text-xs text-[var(--muted)]', className)} style={style}>
-      {children}
-    </div>
-  );
-};
-Menu.Divider = () => <div className='my-1 h-px bg-[var(--border)]' />;
 
 // --- Form fields ---
-const inputClass = 'ui-input';
-
 function FieldShell(props: AnyProps) {
   const { label, description, error, required, withAsterisk, children, className, style, id, ...raw } = props;
   const autoId = useId();
@@ -1106,13 +973,12 @@ function FieldShell(props: AnyProps) {
   return (
     <div {...raw} className={cx('flex w-full min-w-0 flex-col gap-1.5', className)} style={style}>
       {label !== undefined && (
-        <label htmlFor={inputId} className='text-sm font-medium text-[var(--foreground)]'>
+        <HeroLabel htmlFor={inputId} isRequired={Boolean(required || withAsterisk)}>
           {label}
-          {(required || withAsterisk) && <span className='text-[var(--danger)]'> *</span>}
-        </label>
+        </HeroLabel>
       )}
       {children({ id: inputId })}
-      {description && <div className='text-xs leading-snug text-[var(--muted)]'>{description}</div>}
+      {description && <HeroDescription>{description}</HeroDescription>}
       {error && <div className='text-xs text-[var(--danger)]'>{error}</div>}
     </div>
   );
@@ -1136,15 +1002,17 @@ export function TextInput(props: AnyProps) {
       {({ id: inputId }) => (
         <div className='relative flex w-full items-center'>
           {leftSection && (
-            <span className='pointer-events-none absolute left-3 flex text-[var(--muted)]'>{leftSection}</span>
+            <span className='pointer-events-none absolute left-3 z-10 flex text-[var(--muted)]'>{leftSection}</span>
           )}
-          <input
+          <HeroInput
             {...rest}
+            fullWidth
             id={inputId}
-            className={cx(inputClass, leftSection && 'pl-9', rightSection && 'pr-9')}
+            aria-invalid={error ? true : undefined}
+            className={heroCn('text-base', leftSection && 'pl-9', rightSection && 'pr-9')}
             style={inputStyle}
           />
-          {rightSection && <span className='absolute right-3 flex text-[var(--muted)]'>{rightSection}</span>}
+          {rightSection && <span className='absolute right-3 z-10 flex text-[var(--muted)]'>{rightSection}</span>}
         </div>
       )}
     </FieldShell>
@@ -1204,11 +1072,13 @@ export function Textarea(props: AnyProps) {
       style={style}
     >
       {({ id: inputId }) => (
-        <textarea
+        <HeroTextArea
           {...rest}
+          fullWidth
           id={inputId}
+          aria-invalid={error ? true : undefined}
           rows={minRows ?? 3}
-          className={cx(inputClass, 'min-h-20 resize-y py-2')}
+          className={heroCn('min-h-20 resize-y text-base', rest.disabled && 'opacity-50')}
           style={inputStyle}
         />
       )}
@@ -1249,14 +1119,16 @@ export function NumberInput(props: AnyProps) {
       style={style}
     >
       {({ id: inputId }) => (
-        <input
+        <HeroInput
           {...rest}
+          fullWidth
           id={inputId}
+          aria-invalid={error ? true : undefined}
           type='text'
           inputMode={allowDecimal === false || decimalScale === 0 ? 'numeric' : 'decimal'}
           value={value ?? ''}
           onChange={(event) => onChange?.(event.currentTarget.value)}
-          className={inputClass}
+          className='text-base'
           style={inputStyle}
         />
       )}
@@ -1272,87 +1144,13 @@ function normalizeOptions(data: any[] = []) {
   );
 }
 
-function useAnchoredDropdown(open: boolean, anchorRef: any, dropdownRef: any) {
-  const [position, setPosition] = useState<{
-    left: number;
-    top?: number;
-    bottom?: number;
-    width: number;
-    maxHeight: number;
-  } | null>(null);
-
-  const updatePosition = useCallback(() => {
-    const anchor = anchorRef.current;
-    if (!anchor) return;
-    const rect = anchor.getBoundingClientRect();
-    const width = Math.max(rect.width, 180);
-    const viewportWidth = window.innerWidth;
-    const viewportHeight = window.innerHeight;
-    const left = Math.min(Math.max(8, rect.left), Math.max(8, viewportWidth - width - 8));
-    const spaceBelow = viewportHeight - rect.bottom - 12;
-    const spaceAbove = rect.top - 12;
-    const placeAbove = spaceBelow < 200 && spaceAbove > spaceBelow;
-    const maxHeight = Math.max(120, Math.min(320, placeAbove ? spaceAbove : spaceBelow));
-    if (placeAbove) {
-      setPosition({ left, bottom: viewportHeight - rect.top + 6, width, maxHeight });
-    } else {
-      setPosition({ left, top: rect.bottom + 6, width, maxHeight });
-    }
-  }, [anchorRef]);
-
-  useEffect(() => {
-    if (!open) return;
-    updatePosition();
-    const onScroll = (event: Event) => {
-      if (dropdownRef.current?.contains(event.target as Node)) return;
-      updatePosition();
-    };
-    window.addEventListener('resize', updatePosition);
-    window.addEventListener('scroll', onScroll, true);
-    return () => {
-      window.removeEventListener('resize', updatePosition);
-      window.removeEventListener('scroll', onScroll, true);
-    };
-  }, [open, updatePosition, dropdownRef]);
-
-  return { position, updatePosition };
-}
-
-export function NativeSelect(props: AnyProps) {
-  const { label, description, error, required, withAsterisk, data = [], className, style, id, ...raw } = props;
-  const [rest, inputStyle] = splitProps(raw);
-  const options = normalizeOptions(data);
-  return (
-    <FieldShell
-      label={label}
-      description={description}
-      error={error}
-      required={required}
-      withAsterisk={withAsterisk}
-      id={id}
-      className={className}
-      style={{ ...style, ...inputStyle }}
-    >
-      {({ id: inputId }) => (
-        <div className='relative w-full'>
-          <select {...rest} id={inputId} className={cx(inputClass, 'appearance-none pr-9')}>
-            {options.map((option) => (
-              <option key={option.value} value={option.value} disabled={option.disabled}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-          <ChevronDown
-            size={16}
-            className='pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[var(--muted)]'
-          />
-        </div>
-      )}
-    </FieldShell>
-  );
-}
-
 export function Select(props: AnyProps) {
+  const { searchable, ...rest } = props;
+  if (searchable) return <SelectSearchable {...rest} />;
+  return <HeroSelectField {...rest} />;
+}
+
+function HeroSelectField(props: AnyProps) {
   const {
     label,
     description,
@@ -1364,7 +1162,6 @@ export function Select(props: AnyProps) {
     onChange,
     placeholder,
     clearable,
-    searchable,
     nothingFoundMessage,
     allowDeselect,
     disabled,
@@ -1376,187 +1173,157 @@ export function Select(props: AnyProps) {
     'aria-label': ariaLabel,
     ...raw
   } = props;
+  const [rest, styleProps] = splitProps(raw);
   const options = normalizeOptions(data);
-  const [opened, setOpened] = useState(false);
-  const [search, setSearch] = useState('');
-  const [position, setPosition] = useState<{
-    left: number;
-    top?: number;
-    bottom?: number;
-    width: number;
-    maxHeight: number;
-  } | null>(null);
-  const ref = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-  const selected = options.find((o) => o.value === value);
-
-  const updatePosition = useCallback(() => {
-    const trigger = triggerRef.current;
-    if (!trigger) return;
-    const rect = trigger.getBoundingClientRect();
-    const width = Math.max(rect.width, 180);
-    const viewportWidth = window.innerWidth;
-    const viewportHeight = window.innerHeight;
-    const left = Math.min(Math.max(8, rect.left), Math.max(8, viewportWidth - width - 8));
-    const spaceBelow = viewportHeight - rect.bottom - 12;
-    const spaceAbove = rect.top - 12;
-    const placeAbove = spaceBelow < 200 && spaceAbove > spaceBelow;
-    const maxHeight = Math.max(120, Math.min(320, placeAbove ? spaceAbove : spaceBelow));
-    if (placeAbove) {
-      setPosition({ left, bottom: viewportHeight - rect.top + 6, width, maxHeight });
-    } else {
-      setPosition({ left, top: rect.bottom + 6, width, maxHeight });
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!opened) return;
-    updatePosition();
-    const onDown = (event: MouseEvent) => {
-      const target = event.target as Node;
-      if (ref.current?.contains(target) || dropdownRef.current?.contains(target)) return;
-      setOpened(false);
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpened(false);
-    };
-    const onScroll = (event: Event) => {
-      if (dropdownRef.current?.contains(event.target as Node)) return;
-      updatePosition();
-    };
-    document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey);
-    window.addEventListener('resize', updatePosition);
-    window.addEventListener('scroll', onScroll, true);
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      document.removeEventListener('keydown', onKey);
-      window.removeEventListener('resize', updatePosition);
-      window.removeEventListener('scroll', onScroll, true);
-    };
-  }, [opened, updatePosition]);
-
-  useEffect(() => {
-    if (!opened) setSearch('');
-  }, [opened]);
-
-  const query = search.trim().toLowerCase();
-  const filtered = query ? options.filter((o) => o.label.toLowerCase().includes(query)) : options;
-  const pick = (next: string | null) => {
-    onChange?.(next);
-    setOpened(false);
-  };
-  const [, styleProps] = splitProps(raw);
+  const disabledKeys = options.filter((option) => option.disabled).map((option) => option.value);
   return (
-    <FieldShell
-      label={label}
-      description={description}
-      error={error}
-      required={required}
-      withAsterisk={withAsterisk}
-      id={id}
-      className={className}
-      style={{ ...style, ...styleProps }}
-    >
-      {({ id: inputId }) => (
-        <div ref={ref} className='relative w-full'>
-          <button
-            ref={triggerRef}
-            type='button'
-            id={inputId}
-            disabled={disabled}
+    <div className={cx('flex w-full min-w-0 flex-col gap-1.5', className)} style={{ ...style, ...styleProps }}>
+      <HeroSelect
+        {...rest}
+        aria-label={ariaLabel ?? (typeof label === 'string' ? label : undefined)}
+        value={value ?? null}
+        onChange={(next) => onChange?.(next == null ? null : String(next))}
+        onClear={clearable ? () => onChange?.(null) : undefined}
+        placeholder={placeholder ?? ''}
+        isDisabled={Boolean(disabled)}
+        isRequired={Boolean(required || withAsterisk)}
+        isInvalid={Boolean(error)}
+        fullWidth
+        className='w-full'
+        disabledKeys={disabledKeys}
+      >
+        {label !== undefined && <HeroLabel isRequired={Boolean(required || withAsterisk)}>{label}</HeroLabel>}
+        <HeroSelect.Trigger aria-label={ariaLabel ?? (typeof label === 'string' ? label : undefined)}>
+          {leftSection && <span className='me-2 flex shrink-0 items-center'>{leftSection}</span>}
+          <HeroSelect.Value>
+            {({ isPlaceholder, selectedText }: any) =>
+              isPlaceholder
+                ? (placeholder ?? '')
+                : (options.find((option) => option.value === value)?.label ?? selectedText)
+            }
+          </HeroSelect.Value>
+          {clearable && <HeroSelect.ClearButton />}
+          <HeroSelect.Indicator />
+        </HeroSelect.Trigger>
+        {description && <HeroDescription>{description}</HeroDescription>}
+        {error && <div className='text-xs text-[var(--danger)]'>{error}</div>}
+        <HeroSelect.Popover placement='bottom start'>
+          <HeroListBox>
+            {options.length === 0 && (
+              <HeroListBox.Item id='__empty' textValue={nothingFoundMessage ?? '—'} isDisabled>
+                {nothingFoundMessage ?? '—'}
+              </HeroListBox.Item>
+            )}
+            {options.map((option) => {
+              const checked = option.value === value;
+              const content = renderOption ? renderOption({ option, checked }) : option.label;
+              return (
+                <HeroListBox.Item
+                  key={option.value}
+                  id={option.value}
+                  textValue={option.label}
+                  isDisabled={option.disabled}
+                >
+                  {content}
+                  {!renderOption && <HeroListBox.ItemIndicator />}
+                </HeroListBox.Item>
+              );
+            })}
+          </HeroListBox>
+        </HeroSelect.Popover>
+      </HeroSelect>
+    </div>
+  );
+}
+
+function SelectSearchable(props: AnyProps) {
+  const {
+    label,
+    description,
+    error,
+    required,
+    withAsterisk,
+    data = [],
+    value,
+    onChange,
+    placeholder,
+    clearable,
+    nothingFoundMessage,
+    allowDeselect,
+    disabled,
+    leftSection,
+    renderOption,
+    className,
+    style,
+    id,
+    'aria-label': ariaLabel,
+    ...raw
+  } = props;
+  const [rest, styleProps] = splitProps(raw);
+  const options = normalizeOptions(data);
+  void allowDeselect;
+  void leftSection;
+  void id;
+  return (
+    <div className={cx('flex w-full min-w-0 flex-col gap-1.5', className)} style={{ ...style, ...styleProps }}>
+      <HeroComboBox
+        {...rest}
+        selectedKey={value ?? null}
+        onSelectionChange={(key) => onChange?.(key == null ? null : String(key))}
+        isDisabled={Boolean(disabled)}
+        isRequired={Boolean(required || withAsterisk)}
+        isInvalid={Boolean(error)}
+        allowsEmptyCollection
+        fullWidth
+        className='w-full'
+      >
+        {label !== undefined && <HeroLabel isRequired={Boolean(required || withAsterisk)}>{label}</HeroLabel>}
+        <HeroComboBox.InputGroup>
+          <HeroInput
             aria-label={ariaLabel}
-            onClick={() => {
-              if (!opened) updatePosition();
-              setOpened((v) => !v);
-            }}
-            className={cx(
-              inputClass,
-              'flex items-center justify-between gap-2 text-left',
-              disabled && 'cursor-not-allowed opacity-50',
-              opened && 'border-[var(--accent)]',
+            placeholder={placeholder ?? ''}
+            className='text-base'
+            style={clearable && value != null && value !== '' ? { paddingInlineEnd: '3.5rem' } : undefined}
+          />
+          {clearable && value != null && value !== '' && (
+            <button
+              type='button'
+              onClick={() => onChange?.(null)}
+              aria-label='Clear'
+              className='absolute end-7 top-1/2 z-10 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-[var(--muted)] hover:bg-[var(--default)]'
+            >
+              <X size={14} />
+            </button>
+          )}
+          <HeroComboBox.Trigger />
+        </HeroComboBox.InputGroup>
+        {description && <HeroDescription>{description}</HeroDescription>}
+        {error && <div className='text-xs text-[var(--danger)]'>{error}</div>}
+        <HeroComboBox.Popover placement='bottom start'>
+          <HeroListBox
+            renderEmptyState={() => (
+              <div className='px-3 py-2 text-sm text-[var(--muted)]'>{nothingFoundMessage ?? '—'}</div>
             )}
           >
-            <span className='flex min-w-0 items-center gap-2'>
-              {leftSection}
-              <span className={cx('truncate', !selected && 'text-[var(--field-placeholder)]')}>
-                {selected?.label ?? placeholder ?? ''}
-              </span>
-            </span>
-            <span className='flex items-center gap-1 text-[var(--muted)]'>
-              {clearable && selected && (
-                <button
-                  type='button'
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    pick(null);
-                  }}
-                  className='px-1'
+            {options.map((option) => {
+              const checked = option.value === value;
+              const content = renderOption ? renderOption({ option, checked }) : option.label;
+              return (
+                <HeroListBox.Item
+                  key={option.value}
+                  id={option.value}
+                  textValue={option.label}
+                  isDisabled={option.disabled}
                 >
-                  <X size={14} />
-                </button>
-              )}
-              <ChevronDown
-                size={16}
-                className={cx('shrink-0 transition-transform', opened && 'rotate-180 text-[var(--accent)]')}
-              />
-            </span>
-          </button>
-          {opened &&
-            position &&
-            typeof document !== 'undefined' &&
-            createPortal(
-              <div
-                ref={dropdownRef}
-                style={{
-                  position: 'fixed',
-                  left: position.left,
-                  top: position.top,
-                  bottom: position.bottom,
-                  width: position.width,
-                  maxHeight: position.maxHeight,
-                  zIndex: 120,
-                }}
-                className='ui-overlay-in overflow-auto overscroll-contain rounded-xl border border-[var(--border)] bg-[var(--overlay)] p-1 text-[var(--overlay-foreground)] shadow-[var(--overlay-shadow)]'
-              >
-                {searchable && (
-                  <input
-                    value={search}
-                    onChange={(event) => setSearch(event.currentTarget.value)}
-                    placeholder={placeholder ?? ''}
-                    className={cx(inputClass, 'mb-1')}
-                  />
-                )}
-                {filtered.length === 0 && (
-                  <div className='px-3 py-2 text-sm text-[var(--muted)]'>{nothingFoundMessage ?? '—'}</div>
-                )}
-                {filtered.map((option) => {
-                  const checked = option.value === value;
-                  const content = renderOption ? renderOption({ option, checked }) : option.label;
-                  return (
-                    <button
-                      key={option.value}
-                      type='button'
-                      disabled={option.disabled}
-                      onClick={() => pick(allowDeselect && checked ? null : option.value)}
-                      className={cx(
-                        'flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm transition hover:bg-[var(--default)]',
-                        checked && 'bg-[var(--accent-soft)] font-medium text-[var(--accent-soft-foreground)]',
-                        option.disabled && 'cursor-not-allowed opacity-50',
-                      )}
-                    >
-                      <span className='min-w-0 flex-1'>{content}</span>
-                      {checked && !renderOption && <Check size={16} className='shrink-0' />}
-                    </button>
-                  );
-                })}
-              </div>,
-              document.body,
-            )}
-        </div>
-      )}
-    </FieldShell>
+                  {content}
+                  {!renderOption && <HeroListBox.ItemIndicator />}
+                </HeroListBox.Item>
+              );
+            })}
+          </HeroListBox>
+        </HeroComboBox.Popover>
+      </HeroComboBox>
+    </div>
   );
 }
 
@@ -1570,115 +1337,50 @@ export function Autocomplete(props: AnyProps) {
     data = [],
     value,
     onChange,
-    onFocus,
-    onKeyDown,
     className,
     style,
     id,
     ...raw
   } = props;
   const [rest, inputStyle] = splitProps(raw);
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-  const { position, updatePosition } = useAnchoredDropdown(open, inputRef, dropdownRef);
   const options = normalizeOptions(data);
-  const query = String(value ?? '')
-    .trim()
-    .toLowerCase();
-  const filtered = (query ? options.filter((option) => option.label.toLowerCase().includes(query)) : options).slice(
-    0,
-    50,
-  );
-
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (event: MouseEvent) => {
-      const target = event.target as Node;
-      if (ref.current?.contains(target) || dropdownRef.current?.contains(target)) return;
-      setOpen(false);
-    };
-    document.addEventListener('mousedown', onDown);
-    return () => document.removeEventListener('mousedown', onDown);
-  }, [open]);
-
+  void id;
   return (
-    <FieldShell
-      label={label}
-      description={description}
-      error={error}
-      required={required}
-      withAsterisk={withAsterisk}
-      id={id}
-      className={className}
-      style={style}
-    >
-      {({ id: inputId }) => (
-        <div ref={ref} className='relative w-full'>
-          <input
-            {...rest}
-            ref={inputRef}
-            id={inputId}
-            value={value ?? ''}
-            autoComplete='off'
-            className={inputClass}
-            style={inputStyle}
-            onChange={(event) => {
-              if (!open) updatePosition();
-              onChange?.(event.currentTarget.value);
-            }}
-            onFocus={(event) => {
-              updatePosition();
-              setOpen(true);
-              onFocus?.(event);
-            }}
-            onKeyDown={(event) => {
-              if (event.key === 'Escape') setOpen(false);
-              onKeyDown?.(event);
-            }}
-          />
-          {open &&
-            filtered.length > 0 &&
-            position &&
-            typeof document !== 'undefined' &&
-            createPortal(
-              <div
-                ref={dropdownRef}
-                style={{
-                  position: 'fixed',
-                  left: position.left,
-                  top: position.top,
-                  bottom: position.bottom,
-                  width: position.width,
-                  maxHeight: position.maxHeight,
-                  zIndex: 120,
-                }}
-                className='ui-overlay-in overflow-auto overscroll-contain rounded-xl border border-[var(--border)] bg-[var(--overlay)] p-1 text-[var(--overlay-foreground)] shadow-[var(--overlay-shadow)]'
+    <div className={cx('flex w-full min-w-0 flex-col gap-1.5', className)} style={{ ...style, ...inputStyle }}>
+      <HeroComboBox
+        {...rest}
+        inputValue={value == null ? '' : String(value)}
+        onInputChange={(next) => onChange?.(next)}
+        allowsCustomValue
+        allowsEmptyCollection
+        fullWidth
+        isInvalid={Boolean(error)}
+        isRequired={Boolean(required || withAsterisk)}
+        className='w-full'
+      >
+        {label !== undefined && <HeroLabel isRequired={Boolean(required || withAsterisk)}>{label}</HeroLabel>}
+        <HeroComboBox.InputGroup>
+          <HeroInput className='text-base' />
+          <HeroComboBox.Trigger />
+        </HeroComboBox.InputGroup>
+        {description && <HeroDescription>{description}</HeroDescription>}
+        {error && <div className='text-xs text-[var(--danger)]'>{error}</div>}
+        <HeroComboBox.Popover placement='bottom start'>
+          <HeroListBox>
+            {options.map((option) => (
+              <HeroListBox.Item
+                key={option.value}
+                id={option.value}
+                textValue={option.label}
+                isDisabled={option.disabled}
               >
-                {filtered.map((option) => (
-                  <button
-                    key={option.value}
-                    type='button'
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => {
-                      onChange?.(option.value);
-                      setOpen(false);
-                    }}
-                    className={cx(
-                      'flex w-full cursor-pointer items-center rounded-lg px-3 py-2 text-left text-sm transition hover:bg-[var(--default)]',
-                      option.value === value && 'bg-[var(--accent-soft)] text-[var(--accent-soft-foreground)]',
-                    )}
-                  >
-                    {option.label}
-                  </button>
-                ))}
-              </div>,
-              document.body,
-            )}
-        </div>
-      )}
-    </FieldShell>
+                {option.label}
+              </HeroListBox.Item>
+            ))}
+          </HeroListBox>
+        </HeroComboBox.Popover>
+      </HeroComboBox>
+    </div>
   );
 }
 
@@ -1701,12 +1403,7 @@ export function TagsInput(props: AnyProps) {
     ...raw
   } = props;
   const [text, setText] = useState('');
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  const fieldRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-  const { position, updatePosition } = useAnchoredDropdown(open, fieldRef, dropdownRef);
   const options = normalizeOptions(data);
   const query = text.trim().toLowerCase();
   const full = Boolean(maxTags && value.length >= maxTags);
@@ -1715,17 +1412,6 @@ export function TagsInput(props: AnyProps) {
       (option) => !value.includes(option.value) && (!query || option.label.toLowerCase().includes(query)) && !full,
     )
     .slice(0, 50);
-
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (event: MouseEvent) => {
-      const target = event.target as Node;
-      if (ref.current?.contains(target) || dropdownRef.current?.contains(target)) return;
-      setOpen(false);
-    };
-    document.addEventListener('mousedown', onDown);
-    return () => document.removeEventListener('mousedown', onDown);
-  }, [open]);
 
   const add = (rawValue: string) => {
     const parts = rawValue
@@ -1737,10 +1423,12 @@ export function TagsInput(props: AnyProps) {
     for (const part of parts) {
       if (!next.includes(part) && (!maxTags || next.length < maxTags)) next.push(part);
     }
-    onChange?.(next);
+    if (next.length !== value.length) onChange?.(next);
     setText('');
   };
-  const remove = (item: string) => onChange?.(value.filter((v: string) => v !== item));
+  const removeKeys = (keys: Set<unknown>) => {
+    onChange?.(value.filter((item: string) => !keys.has(item)));
+  };
   const [rest, styleProps] = splitProps(raw);
   return (
     <FieldShell
@@ -1754,106 +1442,70 @@ export function TagsInput(props: AnyProps) {
       style={style}
     >
       {({ id: inputId }) => (
-        <div ref={ref} className='relative w-full'>
-          {/* biome-ignore lint/a11y/noStaticElementInteractions: clicking the wrapper focuses its input */}
-          <div
-            {...rest}
-            ref={fieldRef}
-            onClick={() => inputRef.current?.focus()}
-            className={cx(
-              'ui-input flex min-h-10 flex-wrap items-center gap-1.5',
-              error && 'border-[var(--danger)]',
-              disabled && 'cursor-not-allowed opacity-50',
-              open && 'border-[var(--accent)]',
-            )}
-            style={styleProps}
-          >
-            {value.map((item: string) => (
-              <span
-                key={item}
-                className='inline-flex items-center gap-1 rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-xs text-[var(--accent-soft-foreground)]'
-              >
-                {item}
-                <button
-                  type='button'
-                  disabled={disabled}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    remove(item);
-                  }}
-                  aria-label='remove'
-                  className='rounded-full p-0.5 transition hover:bg-[var(--accent)]/15'
-                >
-                  <X size={12} />
-                </button>
-              </span>
-            ))}
-            <input
-              ref={inputRef}
-              id={inputId}
-              value={text}
-              disabled={disabled}
-              placeholder={value.length === 0 ? placeholder : undefined}
-              className='min-w-24 flex-1 border-0 bg-transparent p-0 text-base outline-none'
-              onChange={(event) => {
-                if (!open) updatePosition();
-                setText(event.currentTarget.value);
-                setOpen(true);
-              }}
-              onFocus={() => {
-                updatePosition();
-                setOpen(true);
-              }}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' || event.key === ',') {
-                  event.preventDefault();
-                  add(text);
-                } else if (event.key === 'Backspace' && !text && value.length > 0) {
-                  onChange?.(value.slice(0, -1));
-                } else if (event.key === 'Escape') {
-                  setOpen(false);
-                }
-              }}
-              onBlur={() => add(text)}
-            />
-          </div>
-          {open &&
-            !disabled &&
-            suggestions.length > 0 &&
-            position &&
-            typeof document !== 'undefined' &&
-            createPortal(
-              <div
-                ref={dropdownRef}
-                style={{
-                  position: 'fixed',
-                  left: position.left,
-                  top: position.top,
-                  bottom: position.bottom,
-                  width: position.width,
-                  maxHeight: position.maxHeight,
-                  zIndex: 120,
-                }}
-                className='ui-overlay-in overflow-auto overscroll-contain rounded-xl border border-[var(--border)] bg-[var(--overlay)] p-1 text-[var(--overlay-foreground)] shadow-[var(--overlay-shadow)]'
-              >
-                {suggestions.map((option) => (
-                  <button
-                    key={option.value}
-                    type='button'
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => {
-                      onChange?.([...value, option.value]);
-                      setText('');
-                      inputRef.current?.focus();
-                    }}
-                    className='flex w-full cursor-pointer items-center rounded-lg px-3 py-2 text-left text-sm transition hover:bg-[var(--default)]'
-                  >
-                    {option.label}
-                  </button>
+        <div className='flex w-full min-w-0 flex-col gap-2' style={styleProps}>
+          {value.length > 0 && (
+            <HeroTagGroup
+              aria-label={typeof label === 'string' ? label : 'tags'}
+              selectionMode='none'
+              size='sm'
+              variant='default'
+              onRemove={removeKeys}
+            >
+              <HeroTagGroup.List>
+                {value.map((item: string) => (
+                  <HeroTag key={item} id={item} textValue={item}>
+                    {item}
+                    <HeroTag.RemoveButton />
+                  </HeroTag>
                 ))}
-              </div>,
-              document.body,
+              </HeroTagGroup.List>
+            </HeroTagGroup>
+          )}
+          <HeroComboBox
+            {...rest}
+            aria-label={typeof label === 'string' ? label : 'tags'}
+            inputValue={text}
+            onInputChange={(next) => setText(next)}
+            onSelectionChange={(key) => {
+              if (key != null) add(String(key));
+            }}
+            allowsCustomValue
+            allowsEmptyCollection
+            isDisabled={Boolean(disabled) || full}
+            isInvalid={Boolean(error)}
+            fullWidth
+            className='w-full'
+          >
+            <HeroComboBox.InputGroup>
+              <HeroInput
+                ref={inputRef}
+                id={inputId}
+                placeholder={full ? undefined : (placeholder ?? '')}
+                className='text-base'
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ',') {
+                    event.preventDefault();
+                    add(text);
+                  } else if (event.key === 'Backspace' && !text && value.length > 0) {
+                    onChange?.(value.slice(0, -1));
+                  }
+                }}
+                onBlur={() => add(text)}
+              />
+              <HeroComboBox.Trigger />
+            </HeroComboBox.InputGroup>
+            {!full && suggestions.length > 0 && (
+              <HeroComboBox.Popover placement='bottom start'>
+                <HeroListBox>
+                  {suggestions.map((option) => (
+                    <HeroListBox.Item key={option.value} id={option.value} textValue={option.label}>
+                      {option.label}
+                    </HeroListBox.Item>
+                  ))}
+                </HeroListBox>
+              </HeroComboBox.Popover>
             )}
+          </HeroComboBox>
         </div>
       )}
     </FieldShell>
@@ -1864,30 +1516,22 @@ export function Switch(props: AnyProps) {
   const { label, description, checked, onChange, disabled, className, style, ...raw } = props;
   const [rest, styleProps] = splitProps(raw);
   return (
-    <label
-      className={cx('flex cursor-pointer items-start gap-3', disabled && 'cursor-not-allowed opacity-50', className)}
-      style={style}
+    <HeroSwitch
+      {...rest}
+      isSelected={Boolean(checked)}
+      isDisabled={Boolean(disabled)}
+      onChange={(selected) => onChange?.(selected)}
+      className={className}
+      style={{ ...style, ...styleProps }}
     >
-      <span className='relative mt-0.5 inline-flex h-5 w-9 shrink-0 items-center'>
-        <input
-          {...rest}
-          type='checkbox'
-          className='peer sr-only'
-          checked={Boolean(checked)}
-          disabled={disabled}
-          onChange={onChange}
-        />
-        <span className='h-5 w-9 rounded-full bg-[var(--border)] transition peer-checked:bg-[var(--accent)]' />
-        <span className='absolute left-0.5 h-4 w-4 rounded-full bg-white shadow transition peer-checked:translate-x-4' />
-      </span>
-      {(label || description) && (
-        <span className='flex min-w-0 flex-col gap-0.5'>
-          {label && <span className='text-sm font-medium'>{label}</span>}
-          {description && <span className='text-xs text-[var(--muted)]'>{description}</span>}
-        </span>
-      )}
-      <span style={styleProps} />
-    </label>
+      <HeroSwitch.Content>
+        <HeroSwitch.Control>
+          <HeroSwitch.Thumb />
+        </HeroSwitch.Control>
+        {label}
+      </HeroSwitch.Content>
+      {description && <HeroDescription>{description}</HeroDescription>}
+    </HeroSwitch>
   );
 }
 
@@ -1950,83 +1594,51 @@ export function FileButton(props: AnyProps) {
 }
 
 export function Accordion(props: AnyProps) {
-  const { children, multiple, defaultValue, value, onChange, className, ...raw } = props;
-  const [state, setState] = useState<string[]>(controlledValue(value, defaultValue));
-  const current = value !== undefined ? (Array.isArray(value) ? value : value ? [value] : []) : state;
-  const toggle = (itemValue: string) => {
-    const has = current.includes(itemValue);
-    const next = multiple
-      ? has
-        ? current.filter((v) => v !== itemValue)
-        : [...current, itemValue]
-      : has
-        ? []
-        : [itemValue];
-    if (value === undefined) setState(next);
-    onChange?.(multiple ? next : (next[0] ?? null));
-  };
+  const { children, multiple, defaultValue, value, onChange, variant, chevronPosition, className, ...raw } = props;
   const [rest, style] = splitProps(raw);
   return (
-    <AccordionCtx.Provider value={{ open: current, toggle }}>
-      <div {...rest} className={cx('flex flex-col gap-2', className)} style={style}>
-        {children}
-      </div>
-    </AccordionCtx.Provider>
+    <HeroAccordion
+      {...rest}
+      allowsMultipleExpanded={Boolean(multiple)}
+      defaultExpandedKeys={defaultValue}
+      expandedKeys={value}
+      onExpandedChange={onChange}
+      variant={variant === 'separated' ? 'surface' : variant}
+      className={className}
+      style={style}
+    >
+      {children}
+    </HeroAccordion>
   );
-  function controlledValue(v: any, def: any) {
-    const val = v !== undefined ? v : def;
-    if (Array.isArray(val)) return val;
-    return val ? [val] : [];
-  }
 }
-const AccordionCtx = createContext<{ open: string[]; toggle: (value: string) => void }>({ open: [], toggle: () => {} });
 Accordion.Item = (props: AnyProps) => {
   const { children, value, className, ...raw } = props;
   const [rest, style] = splitProps(raw);
   return (
-    <div
-      {...rest}
-      className={cx('rounded-xl border border-[var(--border)] bg-[var(--surface)]', className)}
-      style={style}
-    >
-      <AccordionItemCtx.Provider value={String(value)}>{children}</AccordionItemCtx.Provider>
-    </div>
+    <HeroAccordion.Item {...rest} id={value} className={className} style={style}>
+      {children}
+    </HeroAccordion.Item>
   );
 };
-const AccordionItemCtx = createContext<string>('');
 Accordion.Control = (props: AnyProps) => {
   const { children, className, ...raw } = props;
-  const ctx = useContext(AccordionCtx);
-  const item = useContext(AccordionItemCtx);
-  const opened = ctx.open.includes(item);
   const [rest, style] = splitProps(raw);
   return (
-    <button
-      {...rest}
-      type='button'
-      onClick={() => ctx.toggle(item)}
-      aria-expanded={opened}
-      className={cx('flex w-full items-center justify-between gap-3 px-4 py-3 text-left', className)}
-      style={style}
-    >
-      <span className='min-w-0 flex-1'>{children}</span>
-      <ChevronDown
-        size={18}
-        className={cx('shrink-0 text-[var(--muted)] transition-transform', opened && 'rotate-180')}
-      />
-    </button>
+    <HeroAccordion.Heading>
+      <HeroAccordion.Trigger {...rest} className={className} style={style}>
+        {children}
+        <HeroAccordion.Indicator />
+      </HeroAccordion.Trigger>
+    </HeroAccordion.Heading>
   );
 };
 Accordion.Panel = (props: AnyProps) => {
   const { children, className, ...raw } = props;
-  const ctx = useContext(AccordionCtx);
-  const item = useContext(AccordionItemCtx);
   const [rest, style] = splitProps(raw);
-  if (!ctx.open.includes(item)) return null;
   return (
-    <div {...rest} className={cx('border-t border-[var(--border)] px-4 py-3', className)} style={style}>
-      {children}
-    </div>
+    <HeroAccordion.Panel {...rest} className={className} style={style}>
+      <HeroAccordion.Body>{children}</HeroAccordion.Body>
+    </HeroAccordion.Panel>
   );
 };
 
@@ -2099,7 +1711,7 @@ AppShell.Navbar = (props: AnyProps) => {
     <aside
       {...rest}
       className={cx(
-        'fixed bottom-0 left-0 top-[60px] z-40 hidden overflow-y-auto border-r border-[var(--border)] bg-[var(--surface)] p-3 sm:block',
+        'fixed bottom-0 left-0 top-0 z-40 hidden overflow-hidden border-r border-[var(--border)] bg-[var(--surface)] p-3 sm:block',
         className,
       )}
       style={{ ...style, width }}
@@ -2113,11 +1725,10 @@ AppShell.Main = (props: AnyProps) => {
   const [rest, style] = splitProps(raw);
   return (
     <main {...rest} className={cx('ui-shell-main min-h-screen bg-[var(--background)]', className)} style={style}>
-      <div className='mx-auto w-full max-w-[1400px] p-4'>{children}</div>
+      <div className='mx-auto w-full max-w-[1400px] px-4 pb-4 pt-4 sm:pt-6'>{children}</div>
     </main>
   );
 };
 
 export type SelectProps = AnyProps;
-export type NativeSelectProps = AnyProps;
 export type NumberInputProps = AnyProps;

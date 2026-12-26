@@ -96,7 +96,7 @@ export function AppearanceSettings() {
       <Switch
         label={t('settings.compactList')}
         checked={user.compactList}
-        onChange={(event) => apply({ compactList: event.currentTarget.checked })}
+        onChange={(checked) => apply({ compactList: Boolean(checked) })}
       />
     </SettingsSection>
   );

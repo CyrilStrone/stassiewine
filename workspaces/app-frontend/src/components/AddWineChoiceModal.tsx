@@ -43,7 +43,7 @@ export function AddWineChoiceModal({ opened, onClose }: AddWineChoiceModalProps)
   const { t } = useI18n();
   const navigate = useNavigate();
 
-  const go = (to: '/wines/new' | '/import') => {
+  const go = (to: '/wines/new' | '/wines/import') => {
     onClose();
     void navigate({ to });
   };
@@ -61,7 +61,7 @@ export function AddWineChoiceModal({ opened, onClose }: AddWineChoiceModalProps)
           icon={<Sparkles size={20} />}
           title={t('addWine.ai')}
           hint={t('addWine.aiHint')}
-          onClick={() => go('/import')}
+          onClick={() => go('/wines/import')}
         />
         <Group justify='flex-end'>
           <Button variant='default' onClick={onClose}>

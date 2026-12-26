@@ -1,18 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Navigate, useNavigate } from '@tanstack/react-router';
-import {
-  Alert,
-  Anchor,
-  Button,
-  Center,
-  Container,
-  Paper,
-  PasswordInput,
-  Stack,
-  Text,
-  TextInput,
-  Title,
-} from '@ui/core';
+import { Alert, Anchor, Button, Card, Center, Container, PasswordInput, Stack, Text, TextInput, Title } from '@ui/core';
 import { type FormEvent, useState } from 'react';
 import { AdaptiveSelect } from '../components/AdaptiveSelect';
 import { ApiError, post } from '../lib/api';
@@ -63,7 +51,7 @@ function LoginPage() {
             <Title order={1}>StassieWine</Title>
             <Text c='dimmed'>{t('auth.subtitle')}</Text>
           </Stack>
-          <Paper withBorder shadow='md' p='xl' radius='md'>
+          <Card withBorder shadow='md' p='xl' radius='md'>
             <form onSubmit={submit}>
               <Stack>
                 <Title order={3}>{t('auth.title')}</Title>
@@ -104,7 +92,7 @@ function LoginPage() {
                 </Anchor>
               </Stack>
             </form>
-          </Paper>
+          </Card>
         </Stack>
       </Container>
     </Center>

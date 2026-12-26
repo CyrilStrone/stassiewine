@@ -1,3 +1,4 @@
+import { Table as HeroTable } from '@heroui/react';
 import { type DictionaryKind, WINE_TYPES } from '@stassiewine/contracts';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
@@ -13,24 +14,22 @@ import {
   Group,
   Image,
   Loader,
-  Paper,
   SimpleGrid,
   Stack,
-  Table,
   Text,
   TextInput,
-  ThemeIcon,
-  Title,
 } from '@ui/core';
 import { useDisclosure } from '@ui/hooks';
 import { useMemo, useState } from 'react';
 import { AdaptiveSelect } from '../components/AdaptiveSelect';
+import { AddWineChoiceModal } from '../components/AddWineChoiceModal';
 import { CountrySelect } from '../components/CountrySelect';
 import { NumberField } from '../components/NumberField';
 import { PageHeader } from '../components/PageHeader';
+import { WinesPageSkeleton } from '../components/PageSkeletons';
 import { PageTabs } from '../components/PageTabs';
 import { StateView } from '../components/StateView';
-import { Filter, LayoutGrid, List, Search, Wine, X } from '../components/ui/icon';
+import { Filter, LayoutGrid, List, ScanLine, Search, Wine, X } from '../components/ui/icon';
 import { get, withQuery } from '../lib/api';
 import { countryName } from '../lib/countries';
 import { formatMoney, formatNumber, formatVolume, sweetnessLabel, wineTypeLabel } from '../lib/format';
@@ -89,6 +88,7 @@ function WinesPage() {
   }));
   const [opened, { toggle }] = useDisclosure(false);
   const [view, setView] = useState<'grid' | 'list'>(user.compactList ? 'list' : 'grid');
+  const [addWineOpen, setAddWineOpen] = useState(false);
 
   const queryParams = useMemo(
     () => ({
@@ -157,7 +157,26 @@ function WinesPage() {
 
   return (
     <Stack gap='lg'>
-      <PageHeader title={t('wines.title')} />
+      <PageHeader
+        title={t('wines.title')}
+        actions={[
+          {
+            key: 'add-wine',
+            label: t('dashboard.addWine'),
+            icon: <Wine size={18} />,
+            primary: true,
+            variant: 'filled',
+            onClick: () => setAddWineOpen(true),
+          },
+          {
+            key: 'scan',
+            label: t('nav.scan'),
+            icon: <ScanLine size={18} />,
+            to: '/wines/scan',
+            variant: 'light',
+          },
+        ]}
+      />
 
       <PageTabs
         tabs={[
@@ -169,7 +188,7 @@ function WinesPage() {
         onChange={(value) => update('availability', value === 'all' ? null : value)}
       />
 
-      <Paper withBorder p={{ base: 'sm', sm: 'md' }} radius='md'>
+      <Card withBorder p={{ base: 'sm', sm: 'md' }} radius='md'>
         <Stack gap='sm'>
           <TextInput
             placeholder={t('wines.search')}
@@ -310,9 +329,9 @@ function WinesPage() {
             </SimpleGrid>
           </Collapse>
         </Stack>
-      </Paper>
+      </Card>
 
-      {wines.isLoading && <StateView loading icon={<Wine size={26} />} title={t('common.loading')} />}
+      {wines.isLoading && <WinesPageSkeleton view={view} columns={columns} />}
       {wines.isError && <Alert color='red'>{t('errors.generic')}</Alert>}
 
       {!wines.isLoading && !wines.isError && (
@@ -478,58 +497,63 @@ function WinesPage() {
                   </Card>
                 ))}
               </Stack>
-              <Paper withBorder radius='md' visibleFrom='sm' style={{ overflow: 'hidden' }}>
-                <Table.ScrollContainer minWidth={720}>
-                  <Table highlightOnHover verticalSpacing='sm'>
-                    <Table.Thead>
-                      <Table.Tr>
-                        <Table.Th>{t('wineForm.name')}</Table.Th>
-                        <Table.Th>{t('wines.type')}</Table.Th>
-                        <Table.Th>{t('wines.country')}</Table.Th>
-                        <Table.Th>{t('wines.years')}</Table.Th>
-                        <Table.Th>{t('dashboard.bottles')}</Table.Th>
-                        <Table.Th>{t('wines.rating')}</Table.Th>
-                        <Table.Th>{t('wines.avgPrice')}</Table.Th>
-                      </Table.Tr>
-                    </Table.Thead>
-                    <Table.Tbody>
-                      {items.map((wine) => (
-                        <Table.Tr key={wine.id}>
-                          <Table.Td>
-                            <Anchor component={Link as any} to='/wines/$wineId' params={{ wineId: wine.id }} fw={600}>
-                              {wine.name}
-                            </Anchor>
-                          </Table.Td>
-                          <Table.Td>
-                            {wineTypeLabel(wine.type, locale)} · {sweetnessLabel(wine.sweetness, locale)}
-                          </Table.Td>
-                          <Table.Td>{wine.countryCode ? countryName(wine.countryCode, locale) : '—'}</Table.Td>
-                          <Table.Td>
-                            {wine.minYear
-                              ? wine.minYear === wine.maxYear
-                                ? wine.minYear
-                                : `${wine.minYear}–${wine.maxYear}`
-                              : '—'}
-                          </Table.Td>
-                          <Table.Td>
-                            <Badge color={wine.inStock > 0 ? 'teal' : 'gray'} variant='light' tt='none'>
-                              {wine.inStock}
-                            </Badge>
-                          </Table.Td>
-                          <Table.Td>{wine.avgRating != null ? formatNumber(wine.avgRating, locale) : '—'}</Table.Td>
-                          <Table.Td>
-                            {wine.avgPrice != null ? formatMoney(wine.avgPrice, user.currency, locale) : '—'}
-                          </Table.Td>
-                        </Table.Tr>
-                      ))}
-                    </Table.Tbody>
-                  </Table>
-                </Table.ScrollContainer>
-              </Paper>
+              <div className='hidden sm:block'>
+                <HeroTable>
+                  <HeroTable.ScrollContainer>
+                    <HeroTable.Content aria-label={t('wines.title')} className='min-w-[720px]'>
+                      <HeroTable.Header>
+                        <HeroTable.Column isRowHeader>{t('wineForm.name')}</HeroTable.Column>
+                        <HeroTable.Column>{t('wines.type')}</HeroTable.Column>
+                        <HeroTable.Column>{t('wines.country')}</HeroTable.Column>
+                        <HeroTable.Column>{t('wines.years')}</HeroTable.Column>
+                        <HeroTable.Column>{t('dashboard.bottles')}</HeroTable.Column>
+                        <HeroTable.Column>{t('wines.rating')}</HeroTable.Column>
+                        <HeroTable.Column>{t('wines.avgPrice')}</HeroTable.Column>
+                      </HeroTable.Header>
+                      <HeroTable.Body>
+                        {items.map((wine) => (
+                          <HeroTable.Row key={wine.id} id={wine.id}>
+                            <HeroTable.Cell>
+                              <Anchor component={Link as any} to='/wines/$wineId' params={{ wineId: wine.id }} fw={600}>
+                                {wine.name}
+                              </Anchor>
+                            </HeroTable.Cell>
+                            <HeroTable.Cell>
+                              {wineTypeLabel(wine.type, locale)} · {sweetnessLabel(wine.sweetness, locale)}
+                            </HeroTable.Cell>
+                            <HeroTable.Cell>
+                              {wine.countryCode ? countryName(wine.countryCode, locale) : '—'}
+                            </HeroTable.Cell>
+                            <HeroTable.Cell>
+                              {wine.minYear
+                                ? wine.minYear === wine.maxYear
+                                  ? wine.minYear
+                                  : `${wine.minYear}–${wine.maxYear}`
+                                : '—'}
+                            </HeroTable.Cell>
+                            <HeroTable.Cell>
+                              <Badge color={wine.inStock > 0 ? 'teal' : 'gray'} variant='light' tt='none'>
+                                {wine.inStock}
+                              </Badge>
+                            </HeroTable.Cell>
+                            <HeroTable.Cell>
+                              {wine.avgRating != null ? formatNumber(wine.avgRating, locale) : '—'}
+                            </HeroTable.Cell>
+                            <HeroTable.Cell>
+                              {wine.avgPrice != null ? formatMoney(wine.avgPrice, user.currency, locale) : '—'}
+                            </HeroTable.Cell>
+                          </HeroTable.Row>
+                        ))}
+                      </HeroTable.Body>
+                    </HeroTable.Content>
+                  </HeroTable.ScrollContainer>
+                </HeroTable>
+              </div>
             </>
           )}
         </>
       )}
+      <AddWineChoiceModal opened={addWineOpen} onClose={() => setAddWineOpen(false)} />
     </Stack>
   );
 }

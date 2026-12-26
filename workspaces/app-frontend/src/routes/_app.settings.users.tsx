@@ -1,25 +1,13 @@
+import { Table as HeroTable } from '@heroui/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
-import {
-  Alert,
-  Badge,
-  Button,
-  Group,
-  Modal,
-  Paper,
-  PasswordInput,
-  SimpleGrid,
-  Stack,
-  Table,
-  Text,
-  TextInput,
-} from '@ui/core';
+import { Alert, Badge, Button, Card, Group, Modal, PasswordInput, SimpleGrid, Stack, Text, TextInput } from '@ui/core';
 import { type FormEvent, useState } from 'react';
 import { AdaptiveSelect } from '../components/AdaptiveSelect';
 import { InfoTile } from '../components/InfoTile';
 import { PageHeader } from '../components/PageHeader';
-import { StateView } from '../components/StateView';
-import { KeyRound, Plus, UserCheck, Users, UserX } from '../components/ui/icon';
+import { UsersPageSkeleton } from '../components/PageSkeletons';
+import { KeyRound, Plus, UserCheck, UserX } from '../components/ui/icon';
 import { get, patch, post } from '../lib/api';
 import { formatDate } from '../lib/format';
 import { useI18n } from '../lib/i18n';
@@ -27,7 +15,7 @@ import { useMe } from '../lib/queries';
 import type { User } from '../lib/types';
 import { showError, showSuccess } from '../lib/ui';
 
-export const Route = createFileRoute('/_app/admin/users')({
+export const Route = createFileRoute('/_app/settings/users')({
   component: AdminUsersPage,
 });
 
@@ -98,20 +86,20 @@ function AdminUsersPage() {
       <PageHeader
         title={t('settings.admin')}
         description={t('settings.usersHint')}
+        back={{ to: '/settings/appearance', label: t('settings.title') }}
         actions={[
           {
             key: 'create',
+            label: t('settings.addUser'),
+            icon: <Plus size={18} />,
             primary: true,
-            node: (
-              <Button leftSection={<Plus size={16} />} onClick={() => setCreateOpened(true)}>
-                {t('settings.addUser')}
-              </Button>
-            ),
+            variant: 'filled',
+            onClick: () => setCreateOpened(true),
           },
         ]}
       />
 
-      {users.isLoading && <StateView loading icon={<Users size={26} />} title={t('common.loading')} />}
+      {users.isLoading && <UsersPageSkeleton />}
       {users.isError && <Alert color='red'>{t('errors.generic')}</Alert>}
 
       {list.length > 0 && (
@@ -120,7 +108,7 @@ function AdminUsersPage() {
             {list.map((user) => {
               const isSelf = user.id === me.id;
               return (
-                <Paper key={user.id} withBorder p='md' radius='md'>
+                <Card key={user.id} withBorder p='md' radius='md'>
                   <Stack gap='sm'>
                     <Group justify='space-between' align='flex-start' wrap='nowrap' gap='xs'>
                       <Stack gap={2} miw={0} style={{ flex: 1 }}>
@@ -187,86 +175,92 @@ function AdminUsersPage() {
                       </Button>
                     </SimpleGrid>
                   </Stack>
-                </Paper>
+                </Card>
               );
             })}
           </Stack>
 
-          <Paper withBorder radius='md' visibleFrom='sm' style={{ overflow: 'hidden' }}>
-            <Table highlightOnHover verticalSpacing='sm'>
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th>{t('settings.email')}</Table.Th>
-                  <Table.Th>{t('settings.role')}</Table.Th>
-                  <Table.Th>{t('settings.status')}</Table.Th>
-                  <Table.Th>{t('common.language')}</Table.Th>
-                  <Table.Th>{t('settings.currency')}</Table.Th>
-                  <Table.Th>{t('common.actions')}</Table.Th>
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {list.map((user) => {
-                  const isSelf = user.id === me.id;
-                  return (
-                    <Table.Tr key={user.id}>
-                      <Table.Td>
-                        <Stack gap={0}>
-                          <Text fw={600}>{user.email}</Text>
-                          <Text size='xs' c='dimmed'>
-                            {formatDate(user.createdAt.slice(0, 10), locale)}
-                          </Text>
-                        </Stack>
-                      </Table.Td>
-                      <Table.Td>
-                        <AdaptiveSelect
-                          size='xs'
-                          w={160}
-                          data={roleOptions}
-                          value={user.role}
-                          onChange={(value) =>
-                            value && value !== user.role && updateUser.mutate({ id: user.id, payload: { role: value } })
-                          }
-                          disabled={isSelf || updateUser.isPending}
-                          allowDeselect={false}
-                        />
-                      </Table.Td>
-                      <Table.Td>
-                        <Badge color={user.isActive ? 'teal' : 'gray'} variant='light' tt='none'>
-                          {user.isActive ? t('settings.active') : t('settings.inactive')}
-                        </Badge>
-                      </Table.Td>
-                      <Table.Td>{user.locale}</Table.Td>
-                      <Table.Td>{user.currency}</Table.Td>
-                      <Table.Td>
-                        <Group gap={6} wrap='nowrap'>
-                          <Button
-                            size='compact-xs'
-                            variant='light'
-                            leftSection={user.isActive ? <UserX size={14} /> : <UserCheck size={14} />}
-                            disabled={isSelf}
-                            onClick={() => updateUser.mutate({ id: user.id, payload: { isActive: !user.isActive } })}
-                          >
-                            {user.isActive ? t('settings.deactivate') : t('settings.activate')}
-                          </Button>
-                          <Button
-                            size='compact-xs'
-                            variant='light'
-                            leftSection={<KeyRound size={14} />}
-                            onClick={() => {
-                              setResetTarget(user);
-                              setResetPassword('');
-                            }}
-                          >
-                            {t('settings.resetPassword')}
-                          </Button>
-                        </Group>
-                      </Table.Td>
-                    </Table.Tr>
-                  );
-                })}
-              </Table.Tbody>
-            </Table>
-          </Paper>
+          <div className='hidden sm:block'>
+            <HeroTable>
+              <HeroTable.ScrollContainer>
+                <HeroTable.Content aria-label={t('settings.admin')} className='min-w-[780px]'>
+                  <HeroTable.Header>
+                    <HeroTable.Column isRowHeader>{t('settings.email')}</HeroTable.Column>
+                    <HeroTable.Column>{t('settings.role')}</HeroTable.Column>
+                    <HeroTable.Column>{t('settings.status')}</HeroTable.Column>
+                    <HeroTable.Column>{t('common.language')}</HeroTable.Column>
+                    <HeroTable.Column>{t('settings.currency')}</HeroTable.Column>
+                    <HeroTable.Column>{t('common.actions')}</HeroTable.Column>
+                  </HeroTable.Header>
+                  <HeroTable.Body>
+                    {list.map((user) => {
+                      const isSelf = user.id === me.id;
+                      return (
+                        <HeroTable.Row key={user.id} id={user.id}>
+                          <HeroTable.Cell>
+                            <Stack gap={0}>
+                              <Text fw={600}>{user.email}</Text>
+                              <Text size='xs' c='dimmed'>
+                                {formatDate(user.createdAt.slice(0, 10), locale)}
+                              </Text>
+                            </Stack>
+                          </HeroTable.Cell>
+                          <HeroTable.Cell>
+                            <AdaptiveSelect
+                              size='xs'
+                              w={160}
+                              data={roleOptions}
+                              value={user.role}
+                              onChange={(value) =>
+                                value &&
+                                value !== user.role &&
+                                updateUser.mutate({ id: user.id, payload: { role: value } })
+                              }
+                              disabled={isSelf || updateUser.isPending}
+                              allowDeselect={false}
+                            />
+                          </HeroTable.Cell>
+                          <HeroTable.Cell>
+                            <Badge color={user.isActive ? 'teal' : 'gray'} variant='light' tt='none'>
+                              {user.isActive ? t('settings.active') : t('settings.inactive')}
+                            </Badge>
+                          </HeroTable.Cell>
+                          <HeroTable.Cell>{user.locale}</HeroTable.Cell>
+                          <HeroTable.Cell>{user.currency}</HeroTable.Cell>
+                          <HeroTable.Cell>
+                            <Group gap={6} wrap='nowrap'>
+                              <Button
+                                size='xs'
+                                variant='light'
+                                leftSection={user.isActive ? <UserX size={14} /> : <UserCheck size={14} />}
+                                disabled={isSelf}
+                                onClick={() =>
+                                  updateUser.mutate({ id: user.id, payload: { isActive: !user.isActive } })
+                                }
+                              >
+                                {user.isActive ? t('settings.deactivate') : t('settings.activate')}
+                              </Button>
+                              <Button
+                                size='xs'
+                                variant='light'
+                                leftSection={<KeyRound size={14} />}
+                                onClick={() => {
+                                  setResetTarget(user);
+                                  setResetPassword('');
+                                }}
+                              >
+                                {t('settings.resetPassword')}
+                              </Button>
+                            </Group>
+                          </HeroTable.Cell>
+                        </HeroTable.Row>
+                      );
+                    })}
+                  </HeroTable.Body>
+                </HeroTable.Content>
+              </HeroTable.ScrollContainer>
+            </HeroTable>
+          </div>
         </>
       )}
 

@@ -1,28 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
-import {
-  Alert,
-  Badge,
-  Button,
-  Card,
-  Group,
-  Loader,
-  Modal,
-  Paper,
-  SimpleGrid,
-  Stack,
-  Text,
-  ThemeIcon,
-  Title,
-} from '@ui/core';
+import { Alert, Badge, Button, Card, Group, Loader, Modal, SimpleGrid, Stack, Text, ThemeIcon, Title } from '@ui/core';
 import { modals } from '@ui/modals';
 import { Fragment, useEffect, useState } from 'react';
 import { AdaptiveSelect } from '../components/AdaptiveSelect';
 import { BackButton } from '../components/BackButton';
 import { MoveBottleModal } from '../components/BottleDialogs';
 import { PageHeader } from '../components/PageHeader';
+import { ShelfDetailPageSkeleton, UnplacedBottlesSkeleton } from '../components/PageSkeletons';
 import { ShelfFormModal } from '../components/ShelfFormModal';
-import { StateView } from '../components/StateView';
 import { Archive, ChevronRight, Move, Pencil, Plus, Trash2, Wine } from '../components/ui/icon';
 import { ApiError, del, get, patch } from '../lib/api';
 import { bottleStatusLabel, formatDate, sweetnessLabel, wineTypeLabel } from '../lib/format';
@@ -60,6 +46,7 @@ function ShelfDetailPage() {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ['shelf', shelfId] }),
       queryClient.invalidateQueries({ queryKey: ['shelves'] }),
+      queryClient.invalidateQueries({ queryKey: ['bottles'] }),
       queryClient.invalidateQueries({ queryKey: ['wines'] }),
       queryClient.invalidateQueries({ queryKey: ['wine'] }),
       queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
@@ -83,7 +70,7 @@ function ShelfDetailPage() {
   });
 
   if (shelfQuery.isLoading) {
-    return <StateView loading icon={<Archive size={26} />} title={t('common.loading')} minHeight={320} />;
+    return <ShelfDetailPageSkeleton />;
   }
   if (shelfQuery.isError || !shelf) {
     return (
@@ -123,9 +110,8 @@ function ShelfDetailPage() {
     const bottle = cellBottle(row, col);
     if (bottle) {
       return (
-        <Paper
+        <button
           key={`${row}:${col}`}
-          component='button'
           type='button'
           className='shelf-grid-cell'
           data-occupied
@@ -143,13 +129,12 @@ function ShelfDetailPage() {
               {bottleStatusLabel(bottle.status, locale)}
             </Badge>
           </Group>
-        </Paper>
+        </button>
       );
     }
     return (
-      <Paper
+      <button
         key={`${row}:${col}`}
-        component='button'
         type='button'
         className='shelf-grid-cell'
         data-empty
@@ -157,7 +142,7 @@ function ShelfDetailPage() {
         onClick={() => setAddCell({ row, col })}
       >
         <Plus size={20} opacity={0.4} />
-      </Paper>
+      </button>
     );
   };
 
@@ -177,26 +162,20 @@ function ShelfDetailPage() {
         actions={[
           {
             key: 'edit',
+            label: t('shelves.edit'),
+            icon: <Pencil size={18} />,
             primary: true,
-            node: (
-              <Button variant='light' leftSection={<Pencil size={16} />} onClick={() => setEditOpened(true)}>
-                {t('shelves.edit')}
-              </Button>
-            ),
+            variant: 'light',
+            onClick: () => setEditOpened(true),
           },
           {
             key: 'delete',
-            node: (
-              <Button
-                color='red'
-                variant='light'
-                leftSection={<Trash2 size={16} />}
-                onClick={confirmDelete}
-                loading={removeShelf.isPending}
-              >
-                {t('shelves.delete')}
-              </Button>
-            ),
+            label: t('shelves.delete'),
+            icon: <Trash2 size={18} />,
+            color: 'red',
+            variant: 'light',
+            loading: removeShelf.isPending,
+            onClick: confirmDelete,
           },
         ]}
       />
@@ -265,11 +244,10 @@ function ShelfDetailPage() {
           </Stack>
           <Stack gap='xs'>
             {unplaced.map((bottle) => (
-              <Paper
+              <Card
                 key={bottle.id}
                 withBorder
                 p='sm'
-                radius='md'
                 component='button'
                 type='button'
                 className='shelf-unplaced-item'
@@ -288,7 +266,7 @@ function ShelfDetailPage() {
                     {bottleStatusLabel(bottle.status, locale)}
                   </Badge>
                 </Group>
-              </Paper>
+              </Card>
             ))}
           </Stack>
         </Stack>
@@ -410,6 +388,7 @@ function AddBottleToCellModal({ opened, shelfId, cell, onClose, onDone }: AddBot
         (result) => result.items,
       ),
     enabled: opened,
+    staleTime: 0,
   });
   const availableBottles = unplaced.data ?? [];
 
@@ -436,11 +415,7 @@ function AddBottleToCellModal({ opened, shelfId, cell, onClose, onDone }: AddBot
   return (
     <Modal opened={opened} onClose={onClose} title={t('shelves.addBottleTitle')} size='sm'>
       <Stack>
-        {unplaced.isLoading && (
-          <Group justify='center' py='md'>
-            <Loader size='sm' />
-          </Group>
-        )}
+        {unplaced.isLoading && <UnplacedBottlesSkeleton />}
         {unplaced.isError && <Alert color='red'>{t('errors.generic')}</Alert>}
         {unplaced.isSuccess && availableBottles.length === 0 && (
           <div className='flex flex-col items-center gap-3 py-4 text-center'>

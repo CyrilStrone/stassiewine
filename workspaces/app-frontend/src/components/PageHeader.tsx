@@ -21,8 +21,8 @@ export function PageHeader({ title, description, badge, back, actions }: PageHea
   return (
     <Stack gap='xs' w='100%'>
       {back && <BackButton to={back.to} label={back.label} params={back.params} search={back.search} />}
-      <Group justify='space-between' align='flex-start' gap='md' wrap='wrap' w='100%'>
-        <Stack gap={4} style={{ flex: '1 1 240px', minWidth: 0 }}>
+      <div className='flex w-full flex-wrap items-start justify-between gap-x-4 gap-y-3'>
+        <Stack gap={4} className='min-w-0 flex-1 basis-0 lg:basis-[220px]'>
           <Group gap='xs' wrap='wrap' align='center'>
             <Title order={2} fz={{ base: 26, sm: 32 }} lh={1.15} style={{ overflowWrap: 'anywhere' }}>
               {title}
@@ -35,8 +35,12 @@ export function PageHeader({ title, description, badge, back, actions }: PageHea
             </Text>
           )}
         </Stack>
-        {actions && actions.length > 0 && <ActionBar items={actions} />}
-      </Group>
+        {actions && actions.length > 0 && (
+          <div className='ml-auto flex max-w-full shrink-0 sm:order-last sm:ml-0 sm:w-full sm:justify-start lg:ml-auto lg:w-auto'>
+            <ActionBar items={actions} />
+          </div>
+        )}
+      </div>
     </Stack>
   );
 }

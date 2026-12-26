@@ -1,11 +1,12 @@
 import { HISTORY_EVENT_TYPES } from '@stassiewine/contracts';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
-import { Alert, Group, Loader, Paper, Stack, Text } from '@ui/core';
+import { Alert, Card, Group, Loader, Stack, Text } from '@ui/core';
 import { useState } from 'react';
 import { AdaptiveSelect } from '../components/AdaptiveSelect';
 import { HistoryFeed } from '../components/HistoryFeed';
 import { PageHeader } from '../components/PageHeader';
+import { HistoryPageSkeleton } from '../components/PageSkeletons';
 import { StateView } from '../components/StateView';
 import { History } from '../components/ui/icon';
 import { get, withQuery } from '../lib/api';
@@ -28,7 +29,7 @@ function HistoryPage() {
   });
 
   return (
-    <Stack gap='lg' maw={880} w='100%'>
+    <Stack gap='lg' w='100%'>
       <PageHeader title={t('history.title')} />
 
       <Group justify='space-between' align='center' gap='sm'>
@@ -56,15 +57,15 @@ function HistoryPage() {
         )}
       </Group>
 
-      {history.isLoading && <StateView loading icon={<History size={26} />} title={t('common.loading')} />}
+      {history.isLoading && <HistoryPageSkeleton />}
       {history.isError && <Alert color='red'>{t('errors.generic')}</Alert>}
       {history.data &&
         (history.data.items.length === 0 ? (
           <StateView icon={<History size={26} />} title={t('history.empty')} />
         ) : (
-          <Paper withBorder p={{ base: 'md', sm: 'lg' }} radius='md'>
+          <Card withBorder p={{ base: 'md', sm: 'lg' }} radius='md'>
             <HistoryFeed events={history.data.items} />
-          </Paper>
+          </Card>
         ))}
     </Stack>
   );

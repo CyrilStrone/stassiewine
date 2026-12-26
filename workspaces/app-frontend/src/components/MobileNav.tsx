@@ -29,8 +29,8 @@ interface MobileNavProps {
 type PrimaryKey = 'home' | 'wines' | 'shelves' | 'more';
 
 function resolveSection(pathname: string): PrimaryKey {
-  if (pathname === '/' || pathname.startsWith('/scan')) return 'home';
-  if (pathname === '/wines' || pathname.startsWith('/wines/') || pathname.startsWith('/import')) return 'wines';
+  if (pathname === '/') return 'home';
+  if (pathname === '/wines' || pathname.startsWith('/wines/')) return 'wines';
   if (pathname === '/shelves' || pathname.startsWith('/shelves/')) return 'shelves';
   return 'more';
 }
@@ -53,11 +53,16 @@ export function MobileNav({ isAdmin, email, themeIcon, themeLabel, onToggleTheme
     { to: '/map', label: 'nav.map', icon: MapIcon },
     { to: '/history', label: 'nav.history', icon: History },
     { to: '/dictionaries', label: 'nav.dictionaries', icon: BookOpen },
-    { to: '/settings', label: 'nav.settings', icon: Settings },
-    ...(isAdmin ? [{ to: '/admin/users', label: 'nav.admin' as MessageKey, icon: Users }] : []),
+    { to: '/settings/appearance', label: 'nav.settings', icon: Settings },
+    ...(isAdmin ? [{ to: '/settings/users', label: 'nav.admin' as MessageKey, icon: Users }] : []),
   ];
 
-  const isMoreItemActive = (to: string) => pathname === to || pathname.startsWith(`${to}/`);
+  const isMoreItemActive = (to: string) => {
+    if (to === '/settings/appearance') {
+      return pathname !== '/settings/users' && (pathname === '/settings' || pathname.startsWith('/settings/'));
+    }
+    return pathname === to || pathname.startsWith(`${to}/`);
+  };
 
   return (
     <>

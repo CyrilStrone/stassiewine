@@ -1,7 +1,7 @@
 import type { AiRecognizeDraft, VintageInput, WineInput } from '@stassiewine/contracts';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
-import { Alert, Anchor, Badge, Group, Paper, Stack, Text } from '@ui/core';
+import { Alert, Anchor, Badge, Card, Group, Stack, Text } from '@ui/core';
 import { useMemo, useState } from 'react';
 import { PageHeader } from '../components/PageHeader';
 import { WineForm, type WineFormExtras } from '../components/WineForm';
@@ -95,6 +95,7 @@ function NewWinePage() {
       showSuccess(t('wineForm.created'));
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['wines'] }),
+        queryClient.invalidateQueries({ queryKey: ['bottles'] }),
         queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
         queryClient.invalidateQueries({ queryKey: ['history'] }),
         queryClient.invalidateQueries({ queryKey: ['shelves'] }),
@@ -105,7 +106,7 @@ function NewWinePage() {
   });
 
   return (
-    <Stack gap='lg' maw={860} w='100%'>
+    <Stack gap='lg' w='100%'>
       <PageHeader title={t('wineForm.newTitle')} back={{ to: '/wines', label: t('common.back') }} />
 
       {draft && (
@@ -150,7 +151,7 @@ function NewWinePage() {
         </Alert>
       )}
 
-      <Paper withBorder p={{ base: 'md', sm: 'lg' }} radius='md'>
+      <Card withBorder p={{ base: 'md', sm: 'lg' }} radius='md'>
         <WineForm
           key={draft ? 'ai-draft' : 'manual'}
           mode='create'
@@ -166,7 +167,7 @@ function NewWinePage() {
             void navigate({ to: '/wines', search: { country: undefined } });
           }}
         />
-      </Paper>
+      </Card>
     </Stack>
   );
 }

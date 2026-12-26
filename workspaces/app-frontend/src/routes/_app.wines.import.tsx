@@ -14,7 +14,6 @@ import {
   Image,
   List,
   Loader,
-  Paper,
   SimpleGrid,
   Stack,
   Text,
@@ -36,7 +35,7 @@ import { useMe } from '../lib/queries';
 import type { AiSettings, WineDetail } from '../lib/types';
 import { showError, showSuccess } from '../lib/ui';
 
-export const Route = createFileRoute('/_app/import')({
+export const Route = createFileRoute('/_app/wines/import')({
   component: ImportPage,
 });
 
@@ -142,6 +141,7 @@ function ImportPage() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['wine', id] }),
         queryClient.invalidateQueries({ queryKey: ['wines'] }),
+        queryClient.invalidateQueries({ queryKey: ['bottles'] }),
         queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
         queryClient.invalidateQueries({ queryKey: ['history'] }),
         queryClient.invalidateQueries({ queryKey: ['shelves'] }),
@@ -183,29 +183,24 @@ function ImportPage() {
   }, [draft, queryText]);
 
   return (
-    <Stack gap='lg' maw={860} w='100%'>
-      <PageHeader title={t('import.title')} description={t('import.description')} />
+    <Stack gap='lg' w='100%'>
+      <PageHeader title={t('import.title')} back={{ to: '/wines', label: t('common.back') }} />
 
       {aiSettings.data && !configured && (
         <Alert color='orange' title={t('settings.aiNotConfigured')}>
           <Stack gap='sm' align='flex-start'>
             <Text size='sm'>{t('import.needAi')}</Text>
-            <Button component={Link as any} to='/settings' variant='light'>
+            <Button component={Link as any} to='/settings/ai' variant='light'>
               {t('import.goSettings')}
             </Button>
           </Stack>
         </Alert>
       )}
 
-      <Paper withBorder p={{ base: 'md', sm: 'lg' }} radius='md'>
+      <Card withBorder p={{ base: 'md', sm: 'lg' }} radius='md'>
         <Stack gap='md'>
-          <Stack gap={4}>
-            <Title order={4}>{t('import.queryLabel')}</Title>
-            <Text size='sm' c='dimmed'>
-              {t('import.queryHint')}
-            </Text>
-          </Stack>
           <TextInput
+            label={t('import.queryLabel')}
             placeholder={t('import.queryPlaceholder')}
             aria-label={t('import.queryLabel')}
             value={queryText}
@@ -213,51 +208,41 @@ function ImportPage() {
             size='md'
             leftSection={<Search size={18} />}
           />
-          <Stack gap='xs'>
-            <Stack gap={2}>
-              <Title order={5}>{t('import.upload')}</Title>
-              <Text size='xs' c='dimmed'>
-                {t('import.hint')}
-              </Text>
-              <Text size='xs' c='dimmed'>
-                {t('import.aiNote')}
-              </Text>
-            </Stack>
-            <FileButton
-              multiple
-              accept='image/*'
-              disabled={files.length >= maxPhotos}
-              resetRef={fileInputResetRef}
-              onChange={(selected) => {
-                fileInputResetRef.current?.();
-                if (selected.length === 0) return;
-                setDraft(null);
-                setErrorText(null);
-                setFiles((current) => [...current, ...selected].slice(0, maxPhotos));
-              }}
-            >
-              {(props) => (
-                <Button
-                  {...props}
-                  variant='light'
-                  leftSection={<ImageUp size={16} />}
-                  disabled={files.length >= maxPhotos}
-                  w={{ base: '100%', xs: 'fit-content' }}
-                >
-                  {files.length === 0
-                    ? t('import.upload')
-                    : files.length >= maxPhotos
-                      ? t('import.photosLimitReached', { max: maxPhotos })
-                      : t('import.addMorePhotos', { count: files.length, max: maxPhotos })}
-                </Button>
-              )}
-            </FileButton>
-          </Stack>
+          <FileButton
+            multiple
+            accept='image/*'
+            disabled={files.length >= maxPhotos}
+            resetRef={fileInputResetRef}
+            onChange={(selected) => {
+              fileInputResetRef.current?.();
+              if (selected.length === 0) return;
+              setDraft(null);
+              setErrorText(null);
+              setFiles((current) => [...current, ...selected].slice(0, maxPhotos));
+            }}
+          >
+            {(props) => (
+              <Button
+                {...props}
+                variant='light'
+                size='md'
+                leftSection={<ImageUp size={16} />}
+                disabled={files.length >= maxPhotos}
+                w={{ base: '100%', xs: 260 }}
+              >
+                {files.length === 0
+                  ? t('import.upload')
+                  : files.length >= maxPhotos
+                    ? t('import.photosLimitReached', { max: maxPhotos })
+                    : t('import.addMorePhotos', { count: files.length, max: maxPhotos })}
+              </Button>
+            )}
+          </FileButton>
 
           {previews.length > 0 && (
             <SimpleGrid cols={{ base: previews.length === 1 ? 1 : 2, sm: previews.length === 1 ? 1 : 4 }} spacing='sm'>
               {previews.map((url, index) => (
-                <Card key={url} withBorder padding={4} radius='sm' pos='relative'>
+                <div key={url} className='relative rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1'>
                   <AspectRatio ratio={previews.length === 1 ? 16 / 10 : 1}>
                     <Image src={url} alt={`photo ${index + 1}`} className='wine-photo' />
                   </AspectRatio>
@@ -274,7 +259,7 @@ function ImportPage() {
                   >
                     <Trash2 size={16} />
                   </ActionIcon>
-                </Card>
+                </div>
               ))}
             </SimpleGrid>
           )}
@@ -296,18 +281,13 @@ function ImportPage() {
               {t('import.analyzeButton')}
             </Button>
             {(files.length > 0 || draft) && (
-              <Button variant='subtle' onClick={startOver} w={{ base: '100%', xs: 'auto' }}>
+              <Button variant='subtle' size='md' onClick={startOver} w={{ base: '100%', xs: 260 }}>
                 {t('import.startOver')}
               </Button>
             )}
           </Group>
-          {files.length === 0 && !draft && queryText.trim().length === 0 && (
-            <Text size='xs' c='dimmed'>
-              {t('import.needInput')}
-            </Text>
-          )}
         </Stack>
-      </Paper>
+      </Card>
 
       {recognize.isPending &&
         typeof document !== 'undefined' &&

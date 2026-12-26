@@ -1,5 +1,5 @@
 import { cn } from '@ui/core';
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode, useEffect, useRef } from 'react';
 
 export interface PageTabItem {
   key: string;
@@ -14,33 +14,52 @@ interface PageTabsProps {
   className?: string;
 }
 
-/** Горизонтальные табы подразделов страницы: на мобилке скроллятся свайпом. */
+/** Горизонтальные табы подразделов страницы в виде единой группы-пилюли. */
 export function PageTabs({ tabs, value, onChange, className }: PageTabsProps) {
+  const listRef = useRef<HTMLDivElement>(null);
+  const activeRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const list = listRef.current;
+    const button = activeRef.current;
+    if (!list || !button) return;
+    const listRect = list.getBoundingClientRect();
+    const buttonRect = button.getBoundingClientRect();
+    const target = list.scrollLeft + (buttonRect.left - listRect.left) - (listRect.width - buttonRect.width) / 2;
+    list.scrollTo({ left: Math.max(0, target), behavior: 'smooth' });
+  }, [value]);
+
   return (
     <div
+      ref={listRef}
       role='tablist'
       className={cn(
-        'hide-scrollbar inline-flex h-9 w-fit max-w-full items-center justify-start gap-0.5 overflow-x-auto rounded-lg bg-[var(--default)] p-[3px] text-[var(--muted)]',
+        'hide-scrollbar relative inline-flex h-10 w-fit max-w-full items-center overflow-x-auto rounded-full bg-[var(--default)] p-1 text-[var(--muted)]',
         className,
       )}
     >
-      {tabs.map((tab) => {
+      {tabs.map((tab, index) => {
         const active = tab.key === value;
         return (
-          <button
-            key={tab.key}
-            type='button'
-            role='tab'
-            aria-selected={active}
-            onClick={() => onChange(tab.key)}
-            className={cn(
-              'inline-flex h-[calc(100%-1px)] shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-transparent px-2.5 py-1 text-sm font-medium transition-[color,box-shadow]',
-              active ? 'bg-[var(--surface)] text-[var(--foreground)] shadow-sm' : 'hover:text-[var(--foreground)]',
-            )}
-          >
-            {tab.icon}
-            {tab.label}
-          </button>
+          <Fragment key={tab.key}>
+            {index > 0 && <span aria-hidden='true' className='mx-0.5 h-4 w-px shrink-0 bg-[var(--border)]' />}
+            <button
+              ref={active ? activeRef : undefined}
+              type='button'
+              role='tab'
+              aria-selected={active}
+              onClick={() => onChange(tab.key)}
+              className={cn(
+                'inline-flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-sm font-medium transition-colors',
+                active
+                  ? 'bg-[var(--accent)] text-[var(--accent-foreground)] shadow-sm'
+                  : 'hover:bg-[var(--surface)]/60 hover:text-[var(--foreground)]',
+              )}
+            >
+              {tab.icon}
+              {tab.label}
+            </button>
+          </Fragment>
         );
       })}
     </div>

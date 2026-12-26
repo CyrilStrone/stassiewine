@@ -73,6 +73,7 @@ export function ShelfFormModal({ opened, shelf, onClose, onSaved }: ShelfFormMod
       showSuccess(shelf ? t('shelves.updated') : t('shelves.created'));
       await queryClient.invalidateQueries({ queryKey: ['shelves'] });
       await queryClient.invalidateQueries({ queryKey: ['shelf', result.shelf.id] });
+      await queryClient.invalidateQueries({ queryKey: ['bottles'] });
       onSaved(result.shelf);
       onClose();
     },

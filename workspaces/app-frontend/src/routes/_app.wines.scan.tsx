@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { Alert, Badge, Button, Card, Group, Paper, SimpleGrid, Stack, Text, TextInput, Title } from '@ui/core';
+import { Alert, Badge, Button, Card, Group, SimpleGrid, Stack, Text, TextInput, Title } from '@ui/core';
 import { BrowserMultiFormatReader } from '@zxing/browser';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { PageHeader } from '../components/PageHeader';
+import { ScanMatchesSkeleton } from '../components/PageSkeletons';
 import { StateView } from '../components/StateView';
 import { Camera, CameraOff, Plus, ScanLine, Search } from '../components/ui/icon';
 import { get, post } from '../lib/api';
@@ -13,7 +14,7 @@ import { useI18n } from '../lib/i18n';
 import type { BarcodeMatch } from '../lib/types';
 import { showError, showSuccess } from '../lib/ui';
 
-export const Route = createFileRoute('/_app/scan')({
+export const Route = createFileRoute('/_app/wines/scan')({
   component: ScanPage,
 });
 
@@ -53,6 +54,7 @@ function ScanPage() {
         queryClient.invalidateQueries({ queryKey: ['barcode', queryCode] }),
         queryClient.invalidateQueries({ queryKey: ['wines'] }),
         queryClient.invalidateQueries({ queryKey: ['wine'] }),
+        queryClient.invalidateQueries({ queryKey: ['bottles'] }),
         queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
         queryClient.invalidateQueries({ queryKey: ['shelves'] }),
       ]);
@@ -107,10 +109,10 @@ function ScanPage() {
   const list = matches.data ?? [];
 
   return (
-    <Stack gap='lg' maw={760} w='100%'>
-      <PageHeader title={t('scan.title')} />
+    <Stack gap='lg' w='100%'>
+      <PageHeader title={t('scan.title')} back={{ to: '/wines', label: t('common.back') }} />
 
-      <Paper withBorder p={{ base: 'md', sm: 'lg' }} radius='md'>
+      <Card withBorder p={{ base: 'md', sm: 'lg' }} radius='md'>
         <Stack gap='md'>
           <form onSubmit={submit}>
             <Stack gap='sm'>
@@ -168,11 +170,9 @@ function ScanPage() {
           )}
           {cameraError && <Alert color='red'>{t('scan.cameraError')}</Alert>}
         </Stack>
-      </Paper>
+      </Card>
 
-      {queryCode && matches.isLoading && (
-        <StateView loading compact icon={<ScanLine size={24} />} title={t('common.loading')} />
-      )}
+      {queryCode && matches.isLoading && <ScanMatchesSkeleton />}
       {queryCode && matches.isError && <Alert color='red'>{t('errors.generic')}</Alert>}
       {queryCode && matches.data && list.length === 0 && (
         <StateView

@@ -1,6 +1,5 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, notFound, useNavigate } from '@tanstack/react-router';
 import { Stack } from '@ui/core';
-import { useState } from 'react';
 import { PageHeader } from '../components/PageHeader';
 import { PageTabs } from '../components/PageTabs';
 import { AiSettings } from '../components/settings/AiSettings';
@@ -10,15 +9,21 @@ import { SecuritySettings } from '../components/settings/SecuritySettings';
 import { Bell, Bot, Palette, Shield } from '../components/ui/icon';
 import { useI18n } from '../lib/i18n';
 
-export const Route = createFileRoute('/_app/settings')({
+const SETTINGS_TABS = ['appearance', 'notifications', 'ai', 'security'] as const;
+type SettingsTab = (typeof SETTINGS_TABS)[number];
+
+export const Route = createFileRoute('/_app/settings/$tab')({
+  beforeLoad: ({ params }) => {
+    if (!SETTINGS_TABS.includes(params.tab as SettingsTab)) throw notFound();
+  },
   component: SettingsPage,
 });
 
-type SettingsTab = 'appearance' | 'notifications' | 'ai' | 'security';
-
 function SettingsPage() {
   const { t } = useI18n();
-  const [tab, setTab] = useState<SettingsTab>('appearance');
+  const navigate = useNavigate();
+  const { tab: tabParam } = Route.useParams();
+  const tab = tabParam as SettingsTab;
 
   const tabs = [
     { key: 'appearance', label: t('settings.preferences'), icon: <Palette size={15} /> },
@@ -28,9 +33,13 @@ function SettingsPage() {
   ];
 
   return (
-    <Stack gap='lg' maw={920} w='100%'>
+    <Stack gap='lg' w='100%'>
       <PageHeader title={t('settings.title')} />
-      <PageTabs tabs={tabs} value={tab} onChange={(value) => setTab(value as SettingsTab)} />
+      <PageTabs
+        tabs={tabs}
+        value={tab}
+        onChange={(value) => void navigate({ to: '/settings/$tab', params: { tab: value as SettingsTab } })}
+      />
       {tab === 'appearance' && <AppearanceSettings />}
       {tab === 'notifications' && <NotificationSettings />}
       {tab === 'ai' && <AiSettings />}

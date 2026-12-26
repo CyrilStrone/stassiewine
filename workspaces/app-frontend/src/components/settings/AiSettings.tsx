@@ -8,7 +8,7 @@ import type { MessageKey } from '../../lib/messages';
 import type { AiSettings as AiSettingsData } from '../../lib/types';
 import { showError, showSuccess } from '../../lib/ui';
 import { AdaptiveSelect } from '../AdaptiveSelect';
-import { StateView } from '../StateView';
+import { AiSettingsSkeleton } from '../PageSkeletons';
 import { Bot } from '../ui/icon';
 import { SearchSelect } from './SearchSelect';
 import { SettingsSection } from './SettingsSection';
@@ -145,9 +145,7 @@ export function AiSettings() {
         )
       }
     >
-      {aiSettings.isLoading && (
-        <StateView contained={false} compact loading icon={<Bot size={22} />} title={t('common.loading')} />
-      )}
+      {aiSettings.isLoading && <AiSettingsSkeleton />}
 
       {aiSettings.data && (
         <>

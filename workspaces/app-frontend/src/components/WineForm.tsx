@@ -15,7 +15,6 @@ import {
   AspectRatio,
   Autocomplete,
   Button,
-  Card,
   Group,
   Image,
   Progress,
@@ -483,12 +482,9 @@ export function WineForm({
                 spacing='xs'
               >
                 {photoFiles.map((item, index) => (
-                  <Card
+                  <div
                     key={`${item.file.name}-${item.file.size}-${index}`}
-                    withBorder
-                    padding='xs'
-                    radius='sm'
-                    pos='relative'
+                    className='relative rounded-xl border border-[var(--border)] bg-[var(--surface)] p-2'
                   >
                     <AspectRatio ratio={photoFiles.length === 1 ? 16 / 10 : 1}>
                       <Image src={photoPreviews[index]} alt={item.file.name} className='wine-photo' />
@@ -521,7 +517,7 @@ export function WineForm({
                         ariaLabel={t('wineDetail.photoKind')}
                       />
                     </Stack>
-                  </Card>
+                  </div>
                 ))}
               </SimpleGrid>
             )}

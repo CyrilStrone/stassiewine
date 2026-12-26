@@ -1,29 +1,15 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
-import {
-  ActionIcon,
-  Alert,
-  Badge,
-  Button,
-  Card,
-  Group,
-  Paper,
-  Progress,
-  SimpleGrid,
-  Stack,
-  Text,
-  Title,
-} from '@ui/core';
-import { modals } from '@ui/modals';
+import { Alert, Badge, Button, Card, Group, Progress, SimpleGrid, Stack, Text, Title } from '@ui/core';
 import { useState } from 'react';
 import { PageHeader } from '../components/PageHeader';
+import { ShelvesPageSkeleton } from '../components/PageSkeletons';
 import { ShelfFormModal } from '../components/ShelfFormModal';
 import { StateView } from '../components/StateView';
-import { Archive, MapPin, Pencil, Plus, Trash2 } from '../components/ui/icon';
-import { ApiError, del, get } from '../lib/api';
+import { Archive, MapPin, Plus } from '../components/ui/icon';
+import { get } from '../lib/api';
 import { useI18n } from '../lib/i18n';
 import type { ShelfListItem } from '../lib/types';
-import { showError, showSuccess } from '../lib/ui';
 
 export const Route = createFileRoute('/_app/shelves/')({
   component: ShelvesPage,
@@ -31,37 +17,12 @@ export const Route = createFileRoute('/_app/shelves/')({
 
 function ShelvesPage() {
   const { t } = useI18n();
-  const queryClient = useQueryClient();
-  const [modal, setModal] = useState<{ opened: boolean; shelf: ShelfListItem | null }>({ opened: false, shelf: null });
+  const [createOpened, setCreateOpened] = useState(false);
 
   const shelves = useQuery({
     queryKey: ['shelves'],
     queryFn: () => get<{ items: ShelfListItem[] }>('/api/shelves').then((result) => result.items),
   });
-
-  const remove = useMutation({
-    mutationFn: (shelfId: string) => del(`/api/shelves/${shelfId}`),
-    onSuccess: async () => {
-      showSuccess(t('shelves.deleted'));
-      await queryClient.invalidateQueries({ queryKey: ['shelves'] });
-      await queryClient.invalidateQueries({ queryKey: ['wines'] });
-      await queryClient.invalidateQueries({ queryKey: ['dashboard'] });
-    },
-    onError: (error) => {
-      if (error instanceof ApiError && error.code === 'LAST_SHELF') showError(error, t('shelves.lastShelf'));
-      else showError(error, t('errors.generic'));
-    },
-  });
-
-  const confirmDelete = (shelf: ShelfListItem) => {
-    modals.openConfirmModal({
-      title: t('shelves.delete'),
-      children: <Text size='sm'>{t('shelves.confirmDelete', { name: shelf.name })}</Text>,
-      labels: { confirm: t('common.delete'), cancel: t('common.cancel') },
-      confirmProps: { color: 'red', variant: 'light' },
-      onConfirm: () => remove.mutate(shelf.id),
-    });
-  };
 
   const items = shelves.data ?? [];
 
@@ -72,24 +33,23 @@ function ShelvesPage() {
         actions={[
           {
             key: 'add',
+            label: t('shelves.add'),
+            icon: <Plus size={18} />,
             primary: true,
-            node: (
-              <Button leftSection={<Plus size={16} />} onClick={() => setModal({ opened: true, shelf: null })}>
-                {t('shelves.add')}
-              </Button>
-            ),
+            variant: 'filled',
+            onClick: () => setCreateOpened(true),
           },
         ]}
       />
 
-      {shelves.isLoading && <StateView loading icon={<Archive size={26} />} title={t('common.loading')} />}
+      {shelves.isLoading && <ShelvesPageSkeleton />}
       {shelves.isError && <Alert color='red'>{t('errors.generic')}</Alert>}
       {!shelves.isLoading && !shelves.isError && items.length === 0 && (
         <StateView
           icon={<Archive size={26} />}
           title={t('shelves.noShelves')}
           actions={
-            <Button leftSection={<Plus size={16} />} onClick={() => setModal({ opened: true, shelf: null })}>
+            <Button leftSection={<Plus size={16} />} onClick={() => setCreateOpened(true)}>
               {t('shelves.add')}
             </Button>
           }
@@ -102,38 +62,29 @@ function ShelvesPage() {
           const percent =
             shelf.capacity > 0 ? Math.min(100, Math.round((shelf.activeCount / shelf.capacity) * 100)) : 0;
           return (
-            <Card key={shelf.id} withBorder padding='lg' radius='md'>
+            <Card
+              key={shelf.id}
+              component={Link as any}
+              to='/shelves/$shelfId'
+              params={{ shelfId: shelf.id }}
+              withBorder
+              padding='lg'
+              radius='md'
+              className='block text-inherit no-underline transition hover:border-[var(--accent)]'
+              style={{ textDecoration: 'none', color: 'inherit' }}
+            >
               <Stack gap='sm'>
-                <Group justify='space-between' align='flex-start' wrap='nowrap'>
-                  <Stack gap={2}>
-                    <Title order={4}>{shelf.name}</Title>
-                    {shelf.location && (
-                      <Group gap={4}>
-                        <MapPin size={14} />
-                        <Text size='sm' c='dimmed'>
-                          {shelf.location}
-                        </Text>
-                      </Group>
-                    )}
-                  </Stack>
-                  <Group gap={4} wrap='nowrap'>
-                    <ActionIcon
-                      variant='subtle'
-                      onClick={() => setModal({ opened: true, shelf })}
-                      aria-label={t('common.edit')}
-                    >
-                      <Pencil size={16} />
-                    </ActionIcon>
-                    <ActionIcon
-                      variant='light'
-                      color='red'
-                      onClick={() => confirmDelete(shelf)}
-                      aria-label={t('common.delete')}
-                    >
-                      <Trash2 size={16} />
-                    </ActionIcon>
-                  </Group>
-                </Group>
+                <Stack gap={2}>
+                  <Title order={4}>{shelf.name}</Title>
+                  {shelf.location && (
+                    <Group gap={4}>
+                      <MapPin size={14} />
+                      <Text size='sm' c='dimmed'>
+                        {shelf.location}
+                      </Text>
+                    </Group>
+                  )}
+                </Stack>
                 {shelf.description && (
                   <Text size='sm' c='dimmed'>
                     {shelf.description}
@@ -157,15 +108,6 @@ function ShelvesPage() {
                   )}
                 </Group>
                 {hasGrid && <Progress value={percent} color={percent >= 100 ? 'red' : undefined} />}
-                <Button
-                  component={Link as any}
-                  to='/shelves/$shelfId'
-                  params={{ shelfId: shelf.id }}
-                  variant='light'
-                  fullWidth
-                >
-                  {t('shelves.open')}
-                </Button>
               </Stack>
             </Card>
           );
@@ -173,9 +115,9 @@ function ShelvesPage() {
       </SimpleGrid>
 
       <ShelfFormModal
-        opened={modal.opened}
-        shelf={modal.shelf}
-        onClose={() => setModal({ opened: false, shelf: null })}
+        opened={createOpened}
+        shelf={null}
+        onClose={() => setCreateOpened(false)}
         onSaved={() => undefined}
       />
     </Stack>

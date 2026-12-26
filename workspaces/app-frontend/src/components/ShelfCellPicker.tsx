@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Group, Loader, Paper, Text } from '@ui/core';
+import { Alert, Button, Text } from '@ui/core';
 import { Fragment } from 'react';
 import { get } from '../lib/api';
 import { useI18n } from '../lib/i18n';
 import type { ShelfDetail, ShelfListItem } from '../lib/types';
+import { ShelfCellPickerSkeleton } from './PageSkeletons';
 import { Check, Plus, Wine } from './ui/icon';
 
 export interface ShelfCell {
@@ -26,11 +27,7 @@ export function ShelfCellPicker({ shelf, bottleId, value, onChange }: ShelfCellP
   });
 
   if (detail.isLoading) {
-    return (
-      <Group justify='center' p='sm'>
-        <Loader size='sm' />
-      </Group>
-    );
+    return <ShelfCellPickerSkeleton shelf={shelf} />;
   }
   if (detail.isError) {
     return <Alert color='red'>{t('errors.generic')}</Alert>;
@@ -83,11 +80,10 @@ export function ShelfCellPicker({ shelf, bottleId, value, onChange }: ShelfCellP
                 const occupiedLabel = occupied.get(key);
                 const selected = value?.row === row && value?.col === col;
                 return (
-                  <Paper
+                  <button
                     key={key}
-                    component='button'
                     type='button'
-                    className='shelf-picker-cell'
+                    className='shelf-picker-cell rounded-xl'
                     data-selected={selected || undefined}
                     data-occupied={Boolean(occupiedLabel) || undefined}
                     disabled={Boolean(occupiedLabel)}
@@ -102,7 +98,7 @@ export function ShelfCellPicker({ shelf, bottleId, value, onChange }: ShelfCellP
                     ) : (
                       <Plus size={14} opacity={0.35} />
                     )}
-                  </Paper>
+                  </button>
                 );
               })}
             </Fragment>

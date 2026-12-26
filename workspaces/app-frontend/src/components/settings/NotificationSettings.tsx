@@ -140,7 +140,7 @@ export function NotificationSettings() {
         label={t('settings.remindersEnabled')}
         checked={pushSubscribed}
         disabled={!pushSupport.supported || pushClient === null || pushStatus.isPending || pushBusy}
-        onChange={(event) => void togglePush(event.currentTarget.checked)}
+        onChange={(checked) => void togglePush(Boolean(checked))}
       />
 
       {!pushSupport.supported && (

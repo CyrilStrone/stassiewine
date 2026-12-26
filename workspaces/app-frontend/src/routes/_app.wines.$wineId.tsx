@@ -1,3 +1,4 @@
+import { Dropdown, Label, Separator } from '@heroui/react';
 import { type Currency, type PhotoKind, WINE_PHOTO_KINDS } from '@stassiewine/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
@@ -8,19 +9,18 @@ import {
   AspectRatio,
   Badge,
   Button,
+  Card,
   Collapse,
   Divider,
   Group,
   Image,
   Loader,
-  Menu,
   Modal,
-  Paper,
   Stack,
   Text,
   Title,
 } from '@ui/core';
-import { useDisclosure, useMediaQuery } from '@ui/hooks';
+import { useDisclosure } from '@ui/hooks';
 import { modals } from '@ui/modals';
 import { Fragment, useState } from 'react';
 import { ActionBar } from '../components/ActionBar';
@@ -35,6 +35,7 @@ import {
 } from '../components/BottleDialogs';
 import { InfoTile } from '../components/InfoTile';
 import { PageHeader } from '../components/PageHeader';
+import { WineDetailPageSkeleton } from '../components/PageSkeletons';
 import { PhotoKindSelect } from '../components/PhotoKindSelect';
 import { PhotoLightbox } from '../components/PhotoLightbox';
 import { PhotoSectionHeader } from '../components/PhotoSectionHeader';
@@ -88,7 +89,6 @@ function WineDetailPage() {
 
   const [editOpened, setEditOpened] = useState(false);
   const [photoViewer, setPhotoViewer] = useState<{ photos: Photo[]; index: number } | null>(null);
-  const isMobile = useMediaQuery('(max-width: 48em)');
   const [vintageModal, setVintageModal] = useState<{ opened: boolean; vintage: Vintage | null }>({
     opened: false,
     vintage: null,
@@ -110,6 +110,7 @@ function WineDetailPage() {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ['wine', wineId] }),
       queryClient.invalidateQueries({ queryKey: ['wines'] }),
+      queryClient.invalidateQueries({ queryKey: ['bottles'] }),
       queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
       queryClient.invalidateQueries({ queryKey: ['shelves'] }),
       queryClient.invalidateQueries({ queryKey: ['shelf'] }),
@@ -201,7 +202,7 @@ function WineDetailPage() {
   };
 
   if (wineQuery.isLoading) {
-    return <StateView loading icon={<Wine size={26} />} title={t('common.loading')} minHeight={320} />;
+    return <WineDetailPageSkeleton />;
   }
   if (wineQuery.isError || !wine) {
     return (
@@ -296,27 +297,21 @@ function WineDetailPage() {
             : [
                 {
                   key: 'edit',
+                  label: t('common.edit'),
+                  icon: <Pencil size={18} />,
                   primary: true,
-                  node: (
-                    <Button variant='light' leftSection={<Pencil size={16} />} onClick={() => setEditOpened(true)}>
-                      {t('common.edit')}
-                    </Button>
-                  ),
+                  variant: 'light' as const,
+                  onClick: () => setEditOpened(true),
                 },
               ]),
           {
             key: 'delete',
-            node: (
-              <Button
-                color='red'
-                variant='light'
-                leftSection={<Trash2 size={16} />}
-                onClick={confirmDeleteWine}
-                loading={deleteWine.isPending}
-              >
-                {t('wineDetail.deleteWine')}
-              </Button>
-            ),
+            label: t('wineDetail.deleteWine'),
+            icon: <Trash2 size={18} />,
+            color: 'red',
+            variant: 'light' as const,
+            loading: deleteWine.isPending,
+            onClick: confirmDeleteWine,
           },
         ]}
       />
@@ -459,7 +454,10 @@ function WineDetailPage() {
           {wine.photos.length > 0 ? (
             <Group gap='xs' wrap='wrap'>
               {wine.photos.map((photo, index) => (
-                <Paper key={photo.id} withBorder p='xs' radius='sm' pos='relative' w={148}>
+                <div
+                  key={photo.id}
+                  className='relative w-[148px] rounded-xl border border-[var(--border)] bg-[var(--surface)] p-2'
+                >
                   <div className='relative'>
                     <AspectRatio ratio={4 / 3}>
                       <Image
@@ -494,18 +492,18 @@ function WineDetailPage() {
                       disabled={updatePhotoKind.isPending}
                     />
                   </div>
-                </Paper>
+                </div>
               ))}
             </Group>
           ) : (
-            <Paper withBorder p='sm' radius='sm' style={{ borderStyle: 'dashed' }}>
+            <div className='rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-3'>
               <Group gap='sm' wrap='wrap'>
                 <ImagePlus size={20} opacity={0.45} />
                 <Text size='xs' c='dimmed'>
                   {t('wineForm.photosHint')}
                 </Text>
               </Group>
-            </Paper>
+            </div>
           )}
         </Stack>
       </Stack>
@@ -525,16 +523,18 @@ function WineDetailPage() {
             <Text size='sm' c='dimmed'>
               {t('import.needAi')}
             </Text>
-            <Button component={Link as any} to='/settings' variant='light' size='xs'>
+            <Button component={Link as any} to='/settings/ai' variant='light' size='xs'>
               {t('import.goSettings')}
             </Button>
           </Group>
         ) : wine.foodSuggestions.length > 0 ? (
-          <Stack gap='xs'>
-            {wine.foodSuggestions.map((suggestion) => (
-              <FoodSuggestionRow key={suggestion.id} suggestion={suggestion} refresh={refresh} />
-            ))}
-          </Stack>
+          <Card withBorder p='xs'>
+            <div className='divide-y divide-[var(--border)]'>
+              {wine.foodSuggestions.map((suggestion) => (
+                <FoodSuggestionRow key={suggestion.id} suggestion={suggestion} refresh={refresh} />
+              ))}
+            </div>
+          </Card>
         ) : null}
       </Stack>
 
@@ -549,14 +549,11 @@ function WineDetailPage() {
           items={[
             {
               key: 'add-vintage',
-              node: (
-                <Button
-                  leftSection={<Plus size={16} />}
-                  onClick={() => setVintageModal({ opened: true, vintage: null })}
-                >
-                  {t('wineDetail.addVintage')}
-                </Button>
-              ),
+              label: t('wineDetail.addVintage'),
+              icon: <Plus size={18} />,
+              primary: true,
+              variant: 'filled',
+              onClick: () => setVintageModal({ opened: true, vintage: null }),
             },
           ]}
         />
@@ -597,8 +594,7 @@ function WineDetailPage() {
         opened={editOpened}
         onClose={() => setEditOpened(false)}
         title={t('wineForm.editTitle')}
-        size='xl'
-        fullScreen={Boolean(isMobile)}
+        size='lg'
         closeOnClickOutside={false}
       >
         <WineForm
@@ -710,7 +706,7 @@ function FoodSuggestionRow({
     onError: (error) => showError(error, t('errors.generic')),
   });
   return (
-    <Paper withBorder p='xs' radius='sm'>
+    <div className='px-2 py-2'>
       <Group justify='space-between' align='center' wrap='wrap' gap='xs'>
         <Text size='sm' fw={600} style={{ flex: '1 1 140px' }}>
           {suggestion.name}
@@ -738,7 +734,7 @@ function FoodSuggestionRow({
           </Button>
         </Group>
       </Group>
-    </Paper>
+    </div>
   );
 }
 
@@ -894,7 +890,10 @@ function VintageCard(props: VintageCardProps) {
             {vintage.photos.length > 0 && (
               <Group gap='xs' wrap='wrap'>
                 {vintage.photos.map((photo, index) => (
-                  <Paper key={photo.id} withBorder p={3} radius='sm' w={96} pos='relative'>
+                  <div
+                    key={photo.id}
+                    className='relative w-24 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-[3px]'
+                  >
                     <AspectRatio ratio={1}>
                       <Image
                         src={photo.thumbUrl}
@@ -918,7 +917,7 @@ function VintageCard(props: VintageCardProps) {
                     >
                       <Trash2 size={12} />
                     </ActionIcon>
-                  </Paper>
+                  </div>
                 ))}
               </Group>
             )}
@@ -1009,39 +1008,46 @@ function VintageCard(props: VintageCardProps) {
                             {t('wineDetail.consumeBottle')}
                           </Button>
                         )}
-                        <Menu position='bottom-end' withinPortal>
-                          <Menu.Target>
-                            <ActionIcon
-                              size='xs'
-                              variant='light'
-                              aria-label={t('common.actions')}
-                              title={t('common.actions')}
+                        <Dropdown>
+                          <ActionIcon
+                            size='xs'
+                            variant='light'
+                            aria-label={t('common.actions')}
+                            title={t('common.actions')}
+                          >
+                            <Ellipsis size={16} />
+                          </ActionIcon>
+                          <Dropdown.Popover placement='bottom end'>
+                            <Dropdown.Menu
+                              onAction={(key) => {
+                                if (key === 'cancel-open') onCancelOpen(bottle);
+                                else if (key === 'edit') onEditBottle(bottle);
+                                else if (key === 'move') onMoveBottle(bottle);
+                                else if (key === 'delete') onDeleteBottle(bottle);
+                              }}
                             >
-                              <Ellipsis size={16} />
-                            </ActionIcon>
-                          </Menu.Target>
-                          <Menu.Dropdown>
-                            {bottle.status === 'opened' && (
-                              <Menu.Item leftSection={<RotateCcw size={14} />} onClick={() => onCancelOpen(bottle)}>
-                                {t('wineDetail.cancelOpen')}
-                              </Menu.Item>
-                            )}
-                            <Menu.Item leftSection={<Pencil size={14} />} onClick={() => onEditBottle(bottle)}>
-                              {t('common.edit')}
-                            </Menu.Item>
-                            <Menu.Item leftSection={<Move size={14} />} onClick={() => onMoveBottle(bottle)}>
-                              {t('wineDetail.moveBottle')}
-                            </Menu.Item>
-                            <Menu.Divider />
-                            <Menu.Item
-                              color='red'
-                              leftSection={<Trash2 size={14} />}
-                              onClick={() => onDeleteBottle(bottle)}
-                            >
-                              {t('wineDetail.deleteBottle')}
-                            </Menu.Item>
-                          </Menu.Dropdown>
-                        </Menu>
+                              {bottle.status === 'opened' && (
+                                <Dropdown.Item id='cancel-open' textValue={t('wineDetail.cancelOpen')}>
+                                  <RotateCcw size={14} />
+                                  <Label>{t('wineDetail.cancelOpen')}</Label>
+                                </Dropdown.Item>
+                              )}
+                              <Dropdown.Item id='edit' textValue={t('common.edit')}>
+                                <Pencil size={14} />
+                                <Label>{t('common.edit')}</Label>
+                              </Dropdown.Item>
+                              <Dropdown.Item id='move' textValue={t('wineDetail.moveBottle')}>
+                                <Move size={14} />
+                                <Label>{t('wineDetail.moveBottle')}</Label>
+                              </Dropdown.Item>
+                              <Separator />
+                              <Dropdown.Item id='delete' textValue={t('wineDetail.deleteBottle')} variant='danger'>
+                                <Trash2 size={14} />
+                                <Label>{t('wineDetail.deleteBottle')}</Label>
+                              </Dropdown.Item>
+                            </Dropdown.Menu>
+                          </Dropdown.Popover>
+                        </Dropdown>
                       </Group>
                     </div>
                   </Fragment>
