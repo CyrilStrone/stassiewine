@@ -53,6 +53,7 @@ import {
   Trash2,
 } from '../components/ui/icon';
 import { VintageModal } from '../components/VintageModal';
+import { WineBackdrop } from '../components/WineBackdrop';
 import { WineForm } from '../components/WineForm';
 import { ApiError, api, del, get, patch, post, put } from '../lib/api';
 import { countryName } from '../lib/countries';
@@ -298,7 +299,8 @@ function WineDetailPage() {
   };
 
   return (
-    <Stack gap='lg'>
+    <Stack gap='lg' className='relative isolate'>
+      <WineBackdrop countryCode={wine.countryCode} />
       <PageHeader
         title={wine.name}
         back={{ to: '/wines', label: t('common.back') }}
