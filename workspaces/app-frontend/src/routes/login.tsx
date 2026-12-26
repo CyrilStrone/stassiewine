@@ -51,7 +51,7 @@ function LoginPage() {
             <Title order={1}>StassieWine</Title>
             <Text c='dimmed'>{t('auth.subtitle')}</Text>
           </Stack>
-          <Card withBorder shadow='md' p='xl' radius='md'>
+          <Card withBorder p='xl' radius='md'>
             <form onSubmit={submit}>
               <Stack>
                 <Title order={3}>{t('auth.title')}</Title>

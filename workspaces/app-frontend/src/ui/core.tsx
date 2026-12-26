@@ -333,7 +333,7 @@ function componentRender(component: any) {
 }
 
 export function Card(props: AnyProps) {
-  const { className, children, withBorder = false, shadow, component, padding, ...raw } = props;
+  const { className, children, component, padding, ...raw } = props;
   const [rest, style] = splitProps(raw);
   if (padding !== undefined) (style as AnyProps).padding = sp(padding);
   const render = componentRender(component);
@@ -342,13 +342,8 @@ export function Card(props: AnyProps) {
       {...(rest as any)}
       render={render}
       variant='default'
-      className={cx(
-        withBorder && 'border border-[var(--border)]',
-        shadow && 'shadow-[var(--surface-shadow)]',
-        visibilityClass(props),
-        className,
-      )}
-      style={style}
+      className={cx('shadow-none', visibilityClass(props), className)}
+      style={{ ...style, boxShadow: 'none' }}
     >
       {children}
     </HeroCard>

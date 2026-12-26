@@ -16,13 +16,14 @@ import {
   Image,
   Loader,
   Modal,
+  SimpleGrid,
   Stack,
   Text,
   Title,
 } from '@ui/core';
 import { useDisclosure } from '@ui/hooks';
 import { modals } from '@ui/modals';
-import { Fragment, useState } from 'react';
+import { useState } from 'react';
 import { ActionBar } from '../components/ActionBar';
 import { AddPhotosModal, type SelectedPhoto } from '../components/AddPhotosModal';
 import { BackButton } from '../components/BackButton';
@@ -39,8 +40,18 @@ import { WineDetailPageSkeleton } from '../components/PageSkeletons';
 import { PhotoKindSelect } from '../components/PhotoKindSelect';
 import { PhotoLightbox } from '../components/PhotoLightbox';
 import { PhotoSectionHeader } from '../components/PhotoSectionHeader';
-import { StateView } from '../components/StateView';
-import { Bot, Ellipsis, ImagePlus, Move, Pencil, Plus, RotateCcw, Sparkles, Trash2, Wine } from '../components/ui/icon';
+import {
+  Bot,
+  ChevronDown,
+  Ellipsis,
+  ImagePlus,
+  Move,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Sparkles,
+  Trash2,
+} from '../components/ui/icon';
 import { VintageModal } from '../components/VintageModal';
 import { WineForm } from '../components/WineForm';
 import { ApiError, api, del, get, patch, post, put } from '../lib/api';
@@ -802,6 +813,25 @@ function VintageCard(props: VintageCardProps) {
   const historyBottles = vintage.bottles.filter(
     (bottle) => bottle.status === 'consumed' || bottle.status === 'deleted',
   );
+  const metrics = [
+    {
+      label: t('wineForm.abv'),
+      value: vintage.abv != null ? `${formatNumber(vintage.abv, locale)}%` : '—',
+    },
+    { label: t('wineDetail.barcode'), value: vintage.barcode ?? '—' },
+    {
+      label: t('wines.avgPrice'),
+      value: vintage.avgPrice != null ? formatMoney(vintage.avgPrice, currency, locale) : '—',
+    },
+    {
+      label: t('wineDetail.drinkUntil'),
+      value: vintage.drinkUntil ? formatDate(vintage.drinkUntil, locale) : '—',
+    },
+    {
+      label: t('wineDetail.rating'),
+      value: vintage.rating != null ? `${formatNumber(vintage.rating, locale)}/10` : '—',
+    },
+  ];
 
   return (
     <Accordion.Item value={vintage.id}>
@@ -823,105 +853,113 @@ function VintageCard(props: VintageCardProps) {
       <Accordion.Panel>
         <Stack gap='md'>
           <Group justify='flex-end' gap='xs' wrap='wrap'>
-            <Button size='xs' leftSection={<Plus size={14} />} onClick={onAddBottle}>
+            <Button size='sm' leftSection={<Plus size={14} />} onClick={onAddBottle}>
               {t('wineDetail.addBottle')}
             </Button>
-            <ActionIcon variant='light' onClick={onEdit} aria-label={t('common.edit')} title={t('common.edit')}>
-              <Pencil size={16} />
-            </ActionIcon>
-            <ActionIcon
-              variant='light'
-              color='red'
-              onClick={onDelete}
-              aria-label={t('common.delete')}
-              title={t('common.delete')}
-            >
-              <Trash2 size={16} />
-            </ActionIcon>
+            <Dropdown>
+              <ActionIcon size='sm' variant='light' aria-label={t('common.actions')} title={t('common.actions')}>
+                <Ellipsis size={16} />
+              </ActionIcon>
+              <Dropdown.Popover placement='bottom end'>
+                <Dropdown.Menu
+                  onAction={(key) => {
+                    if (key === 'edit') onEdit();
+                    else if (key === 'delete') onDelete();
+                  }}
+                >
+                  <Dropdown.Item id='edit' textValue={t('common.edit')}>
+                    <Pencil size={14} />
+                    <Label>{t('common.edit')}</Label>
+                  </Dropdown.Item>
+                  <Separator />
+                  <Dropdown.Item id='delete' textValue={t('common.delete')} variant='danger'>
+                    <Trash2 size={14} />
+                    <Label>{t('common.delete')}</Label>
+                  </Dropdown.Item>
+                </Dropdown.Menu>
+              </Dropdown.Popover>
+            </Dropdown>
           </Group>
 
-          <Group gap='xl' wrap='wrap'>
-            <InfoTile
-              label={t('wineForm.abv')}
-              value={vintage.abv != null ? `${formatNumber(vintage.abv, locale)}%` : '—'}
-            />
-            <InfoTile label={t('wineDetail.barcode')} value={vintage.barcode ?? '—'} />
-            <InfoTile
-              label={t('wines.avgPrice')}
-              value={vintage.avgPrice != null ? formatMoney(vintage.avgPrice, currency, locale) : '—'}
-            />
-            <InfoTile
-              label={t('wineDetail.drinkUntil')}
-              value={vintage.drinkUntil ? formatDate(vintage.drinkUntil, locale) : '—'}
-            />
-            <InfoTile
-              label={t('wineDetail.rating')}
-              value={vintage.rating != null ? `${formatNumber(vintage.rating, locale)}/10` : '—'}
-            />
-          </Group>
+          <SimpleGrid cols={{ base: 2, sm: 3, lg: 5 }} spacing='xs'>
+            {metrics.map((metric, index) => (
+              <div
+                key={metric.label}
+                className={`min-w-0 rounded-xl bg-[var(--background-secondary)] px-3 py-2.5${
+                  index === metrics.length - 1 ? ' col-span-2 sm:col-span-1' : ''
+                }`}
+              >
+                <InfoTile label={metric.label} value={metric.value} />
+              </div>
+            ))}
+          </SimpleGrid>
 
           {(vintage.comment || vintage.tastingNotes) && (
-            <Stack gap='md'>
+            <Stack gap='sm'>
               {vintage.comment && (
-                <Group gap='sm' align='flex-start' wrap='wrap'>
-                  <Text size='xs' c='dimmed' fw={600} miw={130}>
+                <div className='grid gap-1 sm:grid-cols-[130px_minmax(0,1fr)] sm:gap-3'>
+                  <Text size='xs' c='dimmed' fw={600}>
                     {t('wineDetail.comment')}
                   </Text>
-                  <Text size='sm' lh={1.55} style={{ whiteSpace: 'pre-wrap', flex: 1, minWidth: 200 }}>
+                  <Text size='sm' lh={1.55} style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
                     {vintage.comment}
                   </Text>
-                </Group>
+                </div>
               )}
               {vintage.tastingNotes && (
-                <Group gap='sm' align='flex-start' wrap='wrap'>
-                  <Text size='xs' c='dimmed' fw={600} miw={130}>
+                <div className='grid gap-1 sm:grid-cols-[130px_minmax(0,1fr)] sm:gap-3'>
+                  <Text size='xs' c='dimmed' fw={600}>
                     {t('wineDetail.tastingNotes')}
                   </Text>
-                  <Text size='sm' lh={1.55} style={{ whiteSpace: 'pre-wrap', flex: 1, minWidth: 200 }}>
+                  <Text size='sm' lh={1.55} style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
                     {vintage.tastingNotes}
                   </Text>
-                </Group>
+                </div>
               )}
             </Stack>
           )}
 
-          <Stack gap='sm'>
-            <PhotoSectionHeader count={vintage.photos.length} onAdd={onAddPhotos} />
-            {vintage.photos.length > 0 && (
-              <Group gap='xs' wrap='wrap'>
-                {vintage.photos.map((photo, index) => (
-                  <div
-                    key={photo.id}
-                    className='relative w-24 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-[3px]'
-                  >
-                    <AspectRatio ratio={1}>
-                      <Image
-                        src={photo.thumbUrl}
-                        alt={photoKindLabel(photo.kind, locale)}
-                        className='wine-photo'
-                        style={{ cursor: 'zoom-in' }}
-                        onClick={() => onViewPhoto(vintage.photos, index)}
-                      />
-                    </AspectRatio>
-                    <ActionIcon
-                      size='xs'
-                      color='red'
-                      variant='light'
-                      className='!h-7 !w-7'
-                      pos='absolute'
-                      top={6}
-                      right={6}
-                      onClick={() => onDeletePhoto(photo)}
-                      aria-label={t('common.delete')}
-                      title={t('common.delete')}
-                    >
-                      <Trash2 size={12} />
-                    </ActionIcon>
-                  </div>
-                ))}
-              </Group>
-            )}
-          </Stack>
+          <Group gap='xs' wrap='wrap' align='flex-start'>
+            {vintage.photos.map((photo, index) => (
+              <div
+                key={photo.id}
+                className='relative w-20 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1'
+              >
+                <AspectRatio ratio={1}>
+                  <Image
+                    src={photo.thumbUrl}
+                    alt={photoKindLabel(photo.kind, locale)}
+                    className='wine-photo'
+                    style={{ cursor: 'zoom-in' }}
+                    onClick={() => onViewPhoto(vintage.photos, index)}
+                  />
+                </AspectRatio>
+                <ActionIcon
+                  size='xs'
+                  color='red'
+                  variant='light'
+                  className='!h-6 !w-6'
+                  pos='absolute'
+                  top={4}
+                  right={4}
+                  onClick={() => onDeletePhoto(photo)}
+                  aria-label={t('common.delete')}
+                  title={t('common.delete')}
+                >
+                  <Trash2 size={12} />
+                </ActionIcon>
+              </div>
+            ))}
+            <button
+              type='button'
+              onClick={onAddPhotos}
+              aria-label={t('wineDetail.addPhotos')}
+              title={t('wineDetail.addPhotos')}
+              className='flex h-20 w-20 cursor-pointer items-center justify-center rounded-xl border border-dashed border-[var(--border)] bg-[var(--background-secondary)] text-[var(--muted)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]'
+            >
+              <ImagePlus size={20} />
+            </button>
+          </Group>
 
           <Stack gap='sm'>
             <Group gap='xs' align='center'>
@@ -936,140 +974,144 @@ function VintageCard(props: VintageCardProps) {
                 {t('wineDetail.noBottles')}
               </Text>
             ) : (
-              <Stack gap='sm'>
-                {activeBottles.map((bottle, index) => (
-                  <Fragment key={bottle.id}>
-                    {index > 0 && <Divider />}
-                    <div className='wine-bottle-row'>
-                      <Stack gap={6} style={{ flex: '1 1 260px', minWidth: 0 }}>
-                        <Group gap='xs' wrap='wrap' align='center'>
-                          <Badge color={bottle.status === 'opened' ? 'orange' : 'teal'} variant='light' tt='none'>
-                            {bottleStatusLabel(bottle.status, locale)}
-                          </Badge>
-                          <Text size='sm' fw={600} style={{ overflowWrap: 'anywhere' }}>
-                            {bottle.shelfName
-                              ? `${bottle.shelfName}${bottle.cellLabel ? ` · ${bottle.cellLabel}` : ''}`
-                              : t('wineDetail.notPlaced')}
-                          </Text>
-                        </Group>
-                        <Group gap='lg' wrap='wrap'>
-                          <InfoTile
-                            label={t('wineDetail.effectivePrice')}
-                            value={
-                              bottle.effectivePrice != null ? formatMoney(bottle.effectivePrice, currency, locale) : '—'
-                            }
-                          />
-                          <InfoTile
-                            label={t('wineDetail.effectiveDrinkUntil')}
-                            value={formatDate(
-                              bottle.status === 'opened' && bottle.openedDrinkBy
-                                ? bottle.openedDrinkBy
-                                : bottle.effectiveDrinkUntil,
-                              locale,
-                            )}
-                          />
-                        </Group>
-                        {bottle.openReason && (
-                          <Text size='xs' c='dimmed'>
-                            {t('wineDetail.openReason')}: {bottle.openReason}
-                          </Text>
-                        )}
-                        {bottle.sources.length > 0 && (
-                          <Group gap={4} wrap='wrap' align='center'>
-                            <Text size='xs' c='dimmed'>
-                              {t('bottleDialog.source')}:
-                            </Text>
-                            {bottle.sources.map((source) => (
-                              <Badge key={source} variant='outline' color='grape' size='xs' tt='none'>
-                                {source}
-                              </Badge>
-                            ))}
-                          </Group>
-                        )}
-                        {bottle.sourceNote && (
-                          <Text size='xs' c='dimmed' style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
-                            {bottle.sourceNote}
-                          </Text>
-                        )}
-                      </Stack>
-
-                      <Group gap='xs' wrap='wrap' align='flex-start' style={{ flexShrink: 0 }}>
-                        {bottle.status === 'closed' ? (
-                          <>
-                            <Button size='xs' onClick={() => onOpenBottle(bottle)}>
-                              {t('wineDetail.openBottle')}
-                            </Button>
-                            <Button size='xs' variant='light' color='grape' onClick={() => onConsume(bottle)}>
-                              {t('wineDetail.consumeClosed')}
-                            </Button>
-                          </>
-                        ) : (
-                          <Button size='xs' onClick={() => onConsume(bottle)}>
-                            {t('wineDetail.consumeBottle')}
-                          </Button>
-                        )}
-                        <Dropdown>
-                          <ActionIcon
-                            size='xs'
-                            variant='light'
-                            aria-label={t('common.actions')}
-                            title={t('common.actions')}
-                          >
-                            <Ellipsis size={16} />
-                          </ActionIcon>
-                          <Dropdown.Popover placement='bottom end'>
-                            <Dropdown.Menu
-                              onAction={(key) => {
-                                if (key === 'cancel-open') onCancelOpen(bottle);
-                                else if (key === 'edit') onEditBottle(bottle);
-                                else if (key === 'move') onMoveBottle(bottle);
-                                else if (key === 'delete') onDeleteBottle(bottle);
-                              }}
-                            >
-                              {bottle.status === 'opened' && (
-                                <Dropdown.Item id='cancel-open' textValue={t('wineDetail.cancelOpen')}>
-                                  <RotateCcw size={14} />
-                                  <Label>{t('wineDetail.cancelOpen')}</Label>
-                                </Dropdown.Item>
-                              )}
-                              <Dropdown.Item id='edit' textValue={t('common.edit')}>
-                                <Pencil size={14} />
-                                <Label>{t('common.edit')}</Label>
-                              </Dropdown.Item>
-                              <Dropdown.Item id='move' textValue={t('wineDetail.moveBottle')}>
-                                <Move size={14} />
-                                <Label>{t('wineDetail.moveBottle')}</Label>
-                              </Dropdown.Item>
-                              <Separator />
-                              <Dropdown.Item id='delete' textValue={t('wineDetail.deleteBottle')} variant='danger'>
-                                <Trash2 size={14} />
-                                <Label>{t('wineDetail.deleteBottle')}</Label>
-                              </Dropdown.Item>
-                            </Dropdown.Menu>
-                          </Dropdown.Popover>
-                        </Dropdown>
+              <div className='divide-y divide-[var(--border)]'>
+                {activeBottles.map((bottle) => (
+                  <div
+                    key={bottle.id}
+                    className='flex flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-start sm:justify-between'
+                  >
+                    <Stack gap={6} className='min-w-0 flex-1'>
+                      <Group gap='xs' wrap='wrap' align='center'>
+                        <Badge color={bottle.status === 'opened' ? 'orange' : 'teal'} variant='light' tt='none'>
+                          {bottleStatusLabel(bottle.status, locale)}
+                        </Badge>
+                        <Text size='sm' fw={600} style={{ overflowWrap: 'anywhere' }}>
+                          {bottle.shelfName
+                            ? `${bottle.shelfName}${bottle.cellLabel ? ` · ${bottle.cellLabel}` : ''}`
+                            : t('wineDetail.notPlaced')}
+                        </Text>
                       </Group>
-                    </div>
-                  </Fragment>
+                      <Group gap='lg' wrap='wrap'>
+                        <InfoTile
+                          label={t('wineDetail.effectivePrice')}
+                          value={
+                            bottle.effectivePrice != null ? formatMoney(bottle.effectivePrice, currency, locale) : '—'
+                          }
+                        />
+                        <InfoTile
+                          label={t('wineDetail.effectiveDrinkUntil')}
+                          value={formatDate(
+                            bottle.status === 'opened' && bottle.openedDrinkBy
+                              ? bottle.openedDrinkBy
+                              : bottle.effectiveDrinkUntil,
+                            locale,
+                          )}
+                        />
+                      </Group>
+                      {bottle.openReason && (
+                        <Text size='xs' c='dimmed'>
+                          {t('wineDetail.openReason')}: {bottle.openReason}
+                        </Text>
+                      )}
+                      {bottle.sources.length > 0 && (
+                        <Group gap={4} wrap='wrap' align='center'>
+                          <Text size='xs' c='dimmed'>
+                            {t('bottleDialog.source')}:
+                          </Text>
+                          {bottle.sources.map((source) => (
+                            <Badge key={source} variant='outline' color='grape' size='xs' tt='none'>
+                              {source}
+                            </Badge>
+                          ))}
+                        </Group>
+                      )}
+                      {bottle.sourceNote && (
+                        <Text size='xs' c='dimmed' style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+                          {bottle.sourceNote}
+                        </Text>
+                      )}
+                    </Stack>
+
+                    <Group gap='xs' wrap='wrap' align='center' style={{ flexShrink: 0 }}>
+                      {bottle.status === 'closed' ? (
+                        <>
+                          <Button size='xs' onClick={() => onOpenBottle(bottle)}>
+                            {t('wineDetail.openBottle')}
+                          </Button>
+                          <Button size='xs' variant='light' color='grape' onClick={() => onConsume(bottle)}>
+                            {t('wineDetail.consumeClosed')}
+                          </Button>
+                        </>
+                      ) : (
+                        <Button size='xs' onClick={() => onConsume(bottle)}>
+                          {t('wineDetail.consumeBottle')}
+                        </Button>
+                      )}
+                      <Dropdown>
+                        <ActionIcon
+                          size='xs'
+                          variant='light'
+                          aria-label={t('common.actions')}
+                          title={t('common.actions')}
+                        >
+                          <Ellipsis size={16} />
+                        </ActionIcon>
+                        <Dropdown.Popover placement='bottom end'>
+                          <Dropdown.Menu
+                            onAction={(key) => {
+                              if (key === 'cancel-open') onCancelOpen(bottle);
+                              else if (key === 'edit') onEditBottle(bottle);
+                              else if (key === 'move') onMoveBottle(bottle);
+                              else if (key === 'delete') onDeleteBottle(bottle);
+                            }}
+                          >
+                            {bottle.status === 'opened' && (
+                              <Dropdown.Item id='cancel-open' textValue={t('wineDetail.cancelOpen')}>
+                                <RotateCcw size={14} />
+                                <Label>{t('wineDetail.cancelOpen')}</Label>
+                              </Dropdown.Item>
+                            )}
+                            <Dropdown.Item id='edit' textValue={t('common.edit')}>
+                              <Pencil size={14} />
+                              <Label>{t('common.edit')}</Label>
+                            </Dropdown.Item>
+                            <Dropdown.Item id='move' textValue={t('wineDetail.moveBottle')}>
+                              <Move size={14} />
+                              <Label>{t('wineDetail.moveBottle')}</Label>
+                            </Dropdown.Item>
+                            <Separator />
+                            <Dropdown.Item id='delete' textValue={t('wineDetail.deleteBottle')} variant='danger'>
+                              <Trash2 size={14} />
+                              <Label>{t('wineDetail.deleteBottle')}</Label>
+                            </Dropdown.Item>
+                          </Dropdown.Menu>
+                        </Dropdown.Popover>
+                      </Dropdown>
+                    </Group>
+                  </div>
                 ))}
-              </Stack>
+              </div>
             )}
           </Stack>
 
           {historyBottles.length > 0 && (
-            <Stack gap='xs'>
-              <Button
-                variant='subtle'
-                size='xs'
-                px={0}
-                w='fit-content'
+            <div className='border-t border-[var(--border)] pt-3'>
+              <button
+                type='button'
                 onClick={toggleHistory}
                 aria-expanded={historyOpened}
+                className='flex w-full cursor-pointer items-center justify-between gap-2 text-left text-xs font-semibold text-[var(--muted)] transition hover:text-[var(--foreground)]'
               >
-                {t('wineDetail.bottleHistory')} ({historyBottles.length})
-              </Button>
+                <span>
+                  {t('wineDetail.bottleHistory')} ({historyBottles.length})
+                </span>
+                <ChevronDown
+                  size={16}
+                  className={historyOpened ? 'rotate-180 transition-transform' : 'transition-transform'}
+                />
+              </button>
               <Collapse expanded={historyOpened}>
-                <Stack gap={6}>
+                <Stack gap={6} mt='sm'>
                   {historyBottles.map((bottle) => (
                     <Group key={bottle.id} gap='xs' wrap='wrap' align='center'>
                       <Badge size='xs' variant='light' color={bottle.status === 'deleted' ? 'gray' : 'teal'} tt='none'>
@@ -1084,7 +1126,7 @@ function VintageCard(props: VintageCardProps) {
                   ))}
                 </Stack>
               </Collapse>
-            </Stack>
+            </div>
           )}
         </Stack>
       </Accordion.Panel>

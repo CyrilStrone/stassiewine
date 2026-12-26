@@ -199,7 +199,6 @@ html.dark .wine-map-land,
 .shelf-grid-cell[data-occupied]:hover {
   border-color: var(--accent);
   background-color: var(--surface);
-  box-shadow: var(--surface-shadow);
   transform: translateY(-1px);
 }
 

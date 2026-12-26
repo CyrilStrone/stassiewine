@@ -628,28 +628,76 @@ export function WineDetailPageSkeleton() {
 
       <Card withBorder p={{ base: 'md', sm: 'lg' }}>
         <Stack gap='md'>
-          <Group justify='space-between' align='center'>
-            <Group gap='xs' align='center'>
-              <Skeleton className='h-6 w-16 rounded-md' />
+          <Group justify='space-between' align='center' wrap='wrap' gap='sm'>
+            <Group gap='sm' wrap='wrap' align='center'>
+              <Skeleton className='h-7 w-20 rounded-md' />
               <Skeleton className='h-6 w-24 rounded-full' />
+              <Skeleton className='h-6 w-20 rounded-full' />
             </Group>
-            <Group gap='xs'>
-              <Skeleton className='h-8 w-36 rounded-full' />
-              <Skeleton className='h-8 w-8 rounded-full' />
-              <Skeleton className='h-8 w-8 rounded-full' />
-            </Group>
+            <Skeleton className='h-5 w-5 rounded-md' />
           </Group>
-          <Group gap='xl' wrap='wrap'>
+
+          <Group justify='flex-end' gap='xs' wrap='wrap'>
+            <Skeleton className='h-9 w-36 rounded-full' />
+            <Skeleton className='h-9 w-9 rounded-full' />
+          </Group>
+
+          <SimpleGrid cols={{ base: 2, sm: 3, lg: 5 }} spacing='xs'>
             {Array.from({ length: 5 }, (_, index) => (
-              <Stack key={index} gap={2} miw={0}>
-                <Skeleton className='h-4 w-20 rounded-md' />
-                <Skeleton className='h-5 w-12 rounded-md' />
-              </Stack>
+              <div
+                key={index}
+                className={`min-w-0 rounded-xl bg-[var(--background-secondary)] px-3 py-2.5${
+                  index === 4 ? ' col-span-2 sm:col-span-1' : ''
+                }`}
+              >
+                <Stack gap={2} miw={0}>
+                  <Skeleton className='h-4 w-16 rounded-md' />
+                  <Skeleton className='h-5 w-12 rounded-md' />
+                </Stack>
+              </div>
             ))}
-          </Group>
+          </SimpleGrid>
+
           <div className='flex flex-wrap gap-2'>
-            <Skeleton className='h-14 w-14 rounded-xl' />
-            <Skeleton className='h-14 w-14 rounded-xl' />
+            <Skeleton className='h-20 w-20 rounded-xl' />
+            <Skeleton className='h-20 w-20 rounded-xl' />
+            <Skeleton className='h-20 w-20 rounded-xl' />
+          </div>
+
+          <Stack gap='sm'>
+            <Group gap='xs' align='center'>
+              <Skeleton className='h-6 w-24 rounded-md' />
+              <Skeleton className='h-5 w-6 rounded-full' />
+            </Group>
+            <div className='divide-y divide-[var(--border)]'>
+              <div className='flex flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-start sm:justify-between'>
+                <Stack gap={6} className='min-w-0 flex-1'>
+                  <Group gap='xs' wrap='wrap' align='center'>
+                    <Skeleton className='h-6 w-16 rounded-full' />
+                    <Skeleton className='h-5 w-48 rounded-md' />
+                  </Group>
+                  <Group gap='lg' wrap='wrap'>
+                    <Stack gap={2} miw={0}>
+                      <Skeleton className='h-4 w-14 rounded-md' />
+                      <Skeleton className='h-5 w-16 rounded-md' />
+                    </Stack>
+                    <Stack gap={2} miw={0}>
+                      <Skeleton className='h-4 w-20 rounded-md' />
+                      <Skeleton className='h-5 w-24 rounded-md' />
+                    </Stack>
+                  </Group>
+                </Stack>
+                <Group gap='xs' wrap='wrap' align='center' style={{ flexShrink: 0 }}>
+                  <Skeleton className='h-8 w-20 rounded-full' />
+                  <Skeleton className='h-8 w-20 rounded-full' />
+                  <Skeleton className='h-8 w-8 rounded-full' />
+                </Group>
+              </div>
+            </div>
+          </Stack>
+
+          <div className='border-t border-[var(--border)] pt-3'>
+            <Skeleton className='h-4 w-36 rounded-md' />
           </div>
         </Stack>
       </Card>
