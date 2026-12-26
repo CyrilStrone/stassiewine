@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { Alert, Badge, Button, Card, Group, Loader, Paper, SimpleGrid, Stack, Text, TextInput, Title } from '@ui/core';
+import { Alert, Badge, Button, Card, Group, Paper, SimpleGrid, Stack, Text, TextInput, Title } from '@ui/core';
 import { BrowserMultiFormatReader } from '@zxing/browser';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { PageHeader } from '../components/PageHeader';
-import { Camera, CameraOff, Plus, Search } from '../components/ui/icon';
+import { StateView } from '../components/StateView';
+import { Camera, CameraOff, Plus, ScanLine, Search } from '../components/ui/icon';
 import { get, post } from '../lib/api';
 import { countryName } from '../lib/countries';
 import { sweetnessLabel, wineTypeLabel } from '../lib/format';
@@ -170,15 +171,16 @@ function ScanPage() {
       </Paper>
 
       {queryCode && matches.isLoading && (
-        <Group justify='center' p='md'>
-          <Loader />
-        </Group>
+        <StateView loading compact icon={<ScanLine size={24} />} title={t('common.loading')} />
       )}
       {queryCode && matches.isError && <Alert color='red'>{t('errors.generic')}</Alert>}
       {queryCode && matches.data && list.length === 0 && (
-        <Alert color='orange' title={t('scan.notFound')}>
-          <Stack gap='sm' align='flex-start'>
-            <Text size='sm'>{t('scan.notFoundHint')}</Text>
+        <StateView
+          compact
+          icon={<ScanLine size={24} />}
+          title={t('scan.notFound')}
+          description={t('scan.notFoundHint')}
+          actions={
             <Button
               component={Link as any}
               to='/wines/new'
@@ -187,8 +189,8 @@ function ScanPage() {
             >
               {t('scan.createWithBarcode')}
             </Button>
-          </Stack>
-        </Alert>
+          }
+        />
       )}
       {list.length > 0 && (
         <Stack gap='sm'>

@@ -1,10 +1,10 @@
 import type { HistoryEventType } from '@stassiewine/contracts';
-import { Text } from '@ui/core';
 import { formatDateTime } from '../lib/format';
 import { useI18n } from '../lib/i18n';
 import type { MessageKey } from '../lib/messages';
 import type { HistoryEvent } from '../lib/types';
-import { CircleDot, GlassWater, Grape, Move, RotateCcw, Trash2, Undo2, Wine } from './ui/icon';
+import { StateView } from './StateView';
+import { CircleDot, GlassWater, Grape, History, Move, RotateCcw, Trash2, Undo2, Wine } from './ui/icon';
 
 type Tone = 'success' | 'danger' | 'warning' | 'accent' | 'default';
 
@@ -120,11 +120,7 @@ function EventRow({ event, compact, showTimeOnly }: EventRowProps) {
 export function HistoryFeed({ events, compact = false }: HistoryFeedProps) {
   const { t, locale } = useI18n();
   if (events.length === 0) {
-    return (
-      <Text c='dimmed' size='sm'>
-        {t('history.empty')}
-      </Text>
-    );
+    return <StateView contained={false} compact icon={<History size={22} />} title={t('history.empty')} />;
   }
 
   if (compact) {

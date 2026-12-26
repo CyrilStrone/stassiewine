@@ -63,7 +63,7 @@ export function MobileNav({ isAdmin, email, themeIcon, themeLabel, onToggleTheme
     <>
       <nav
         aria-label='StassieWine'
-        className='fixed inset-x-0 bottom-0 z-50 px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] sm:hidden'
+        className='fixed inset-x-0 bottom-0 z-50 px-4 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] sm:hidden'
       >
         <div
           className='relative mx-auto flex w-fit max-w-[calc(100vw-2rem)] items-stretch gap-1 rounded-full border border-[var(--border)] p-1.5 shadow-[0_8px_30px_rgb(0_0_0/0.14)] backdrop-blur-2xl'
@@ -83,7 +83,7 @@ export function MobileNav({ isAdmin, email, themeIcon, themeLabel, onToggleTheme
                 preload='render'
                 aria-current={active ? 'page' : undefined}
                 aria-label={item.label}
-                className={`relative flex min-w-14 items-center justify-center rounded-full px-2 py-2.5 transition-colors ${
+                className={`relative flex min-w-[62px] items-center justify-center rounded-full px-2.5 py-3 transition-colors ${
                   active ? 'text-[var(--accent)]' : 'text-[var(--muted)] hover:text-[var(--foreground)]'
                 }`}
               >
@@ -93,7 +93,7 @@ export function MobileNav({ isAdmin, email, themeIcon, themeLabel, onToggleTheme
                     className='absolute inset-0 rounded-full bg-[var(--accent-soft)] ring-1 ring-[var(--accent)]/15'
                   />
                 )}
-                <Icon className='relative' size={24} strokeWidth={active ? 2.4 : 2} />
+                <Icon className='relative' size={26} strokeWidth={active ? 2.4 : 2} />
               </LinkComponent>
             );
           })}
@@ -103,7 +103,7 @@ export function MobileNav({ isAdmin, email, themeIcon, themeLabel, onToggleTheme
             aria-expanded={moreOpen}
             aria-label={t('nav.more')}
             onClick={() => setMoreOpen(true)}
-            className={`relative flex cursor-pointer min-w-14 items-center justify-center rounded-full px-2 py-2.5 transition-colors ${
+            className={`relative flex cursor-pointer min-w-[62px] items-center justify-center rounded-full px-2.5 py-3 transition-colors ${
               section === 'more' || moreOpen
                 ? 'text-[var(--accent)]'
                 : 'text-[var(--muted)] hover:text-[var(--foreground)]'
@@ -115,7 +115,7 @@ export function MobileNav({ isAdmin, email, themeIcon, themeLabel, onToggleTheme
                 className='absolute inset-0 rounded-full bg-[var(--accent-soft)] ring-1 ring-[var(--accent)]/15'
               />
             )}
-            <Ellipsis className='relative' size={24} strokeWidth={section === 'more' || moreOpen ? 2.4 : 2} />
+            <Ellipsis className='relative' size={26} strokeWidth={section === 'more' || moreOpen ? 2.4 : 2} />
           </button>
         </div>
       </nav>

@@ -1,9 +1,9 @@
 import {
-  PHOTO_KINDS,
   type PhotoKind,
   SWEETNESS_LEVELS,
   type Sweetness,
   type VintageInput,
+  WINE_PHOTO_KINDS,
   WINE_TYPES,
   type WineInput,
   type WineType,
@@ -31,13 +31,14 @@ import { DateInput } from '@ui/dates';
 import { useForm } from '@ui/form';
 import { useEffect, useState } from 'react';
 import { get } from '../lib/api';
-import { photoKindLabel, sweetnessLabel, wineTypeLabel } from '../lib/format';
+import { sweetnessLabel, wineTypeLabel } from '../lib/format';
 import { useI18n } from '../lib/i18n';
 import type { DictionaryItem } from '../lib/types';
 import { AdaptiveSelect } from './AdaptiveSelect';
 import { AddPhotosModal } from './AddPhotosModal';
 import { CountrySelect } from './CountrySelect';
 import { NumberField } from './NumberField';
+import { PhotoKindSelect } from './PhotoKindSelect';
 import { ImagePlus, Trash2 } from './ui/icon';
 
 export const EMPTY_WINE_FORM: WineInput = {
@@ -118,8 +119,6 @@ interface WineFormProps {
   onSubmit: (wine: WineInput, vintage: VintageInput | null, extras: WineFormExtras) => Promise<void> | void;
   onCancel?: () => void;
 }
-
-const WINE_PHOTO_KINDS = PHOTO_KINDS.filter((kind) => kind !== 'vintage');
 
 export function WineForm({
   initial,
@@ -487,7 +486,7 @@ export function WineForm({
                   <Card
                     key={`${item.file.name}-${item.file.size}-${index}`}
                     withBorder
-                    padding={4}
+                    padding='xs'
                     radius='sm'
                     pos='relative'
                   >
@@ -499,17 +498,29 @@ export function WineForm({
                       color='red'
                       variant='light'
                       pos='absolute'
-                      top={8}
-                      right={8}
+                      top={10}
+                      right={10}
                       style={{ zIndex: 2 }}
                       onClick={() => setPhotoFiles((current) => current.filter((_, i) => i !== index))}
                       aria-label={t('common.delete')}
                     >
                       <Trash2 size={12} />
                     </ActionIcon>
-                    <Text size='xs' c='dimmed' lineClamp={1} mt={4}>
-                      {photoKindLabel(item.kind, locale)} · {item.file.name}
-                    </Text>
+                    <Stack gap='xs' mt='xs'>
+                      <Text size='xs' c='dimmed' lineClamp={1}>
+                        {item.file.name}
+                      </Text>
+                      <PhotoKindSelect
+                        kinds={WINE_PHOTO_KINDS}
+                        value={item.kind}
+                        onChange={(nextKind) =>
+                          setPhotoFiles((current) =>
+                            current.map((photo, i) => (i === index ? { ...photo, kind: nextKind } : photo)),
+                          )
+                        }
+                        ariaLabel={t('wineDetail.photoKind')}
+                      />
+                    </Stack>
                   </Card>
                 ))}
               </SimpleGrid>

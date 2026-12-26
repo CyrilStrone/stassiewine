@@ -1,9 +1,8 @@
 import type { PhotoKind } from '@stassiewine/contracts';
 import { ActionIcon, AspectRatio, Button, FileButton, Group, Image, Modal, SimpleGrid, Stack, Text } from '@ui/core';
 import { useEffect, useState } from 'react';
-import { photoKindLabel } from '../lib/format';
 import { useI18n } from '../lib/i18n';
-import { AdaptiveSelect } from './AdaptiveSelect';
+import { PhotoKindSelect } from './PhotoKindSelect';
 import { ImagePlus, Trash2 } from './ui/icon';
 
 export interface SelectedPhoto {
@@ -19,36 +18,39 @@ interface AddPhotosModalProps {
 }
 
 export function AddPhotosModal({ opened, kinds, onClose, onAdd }: AddPhotosModalProps) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const [kind, setKind] = useState<PhotoKind>(kinds[0] ?? 'face');
-  const [files, setFiles] = useState<File[]>([]);
+  const [photos, setPhotos] = useState<SelectedPhoto[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const kindsKey = kinds.join(',');
+  const singleKind = kinds.length <= 1;
 
   useEffect(() => {
     if (!opened) return;
-    setKind(kinds[0] ?? 'face');
-    setFiles([]);
+    const initialKind = (kindsKey.split(',')[0] as PhotoKind) || 'face';
+    setKind(initialKind);
+    setPhotos([]);
     setBusy(false);
-  }, [opened, kinds]);
+  }, [opened, kindsKey]);
 
   useEffect(() => {
-    const urls = files.map((file) => URL.createObjectURL(file));
+    const urls = photos.map((item) => URL.createObjectURL(item.file));
     setPreviews(urls);
     return () => {
       for (const url of urls) URL.revokeObjectURL(url);
     };
-  }, [files]);
+  }, [photos]);
 
   const close = () => {
     if (!busy) onClose();
   };
 
   const submit = async () => {
-    if (files.length === 0 || busy) return;
+    if (photos.length === 0 || busy) return;
     setBusy(true);
     try {
-      await onAdd(files.map((file) => ({ file, kind })));
+      await onAdd(photos);
       onClose();
     } catch {
       // Ошибку показывает вызывающий компонент; модалка остаётся открытой.
@@ -57,57 +59,72 @@ export function AddPhotosModal({ opened, kinds, onClose, onAdd }: AddPhotosModal
     }
   };
 
-  const kindOptions = kinds.map((item) => ({ value: item, label: photoKindLabel(item, locale) }));
+  const updateKind = (index: number, nextKind: PhotoKind) => {
+    setPhotos((current) => current.map((item, i) => (i === index ? { ...item, kind: nextKind } : item)));
+  };
 
   return (
     <Modal opened={opened} onClose={close} title={t('wineDetail.addPhotos')} size='md' closeOnClickOutside={!busy}>
       <Stack>
-        <AdaptiveSelect
-          label={t('wineDetail.photoKind')}
-          data={kindOptions}
+        <PhotoKindSelect
+          kinds={kinds}
           value={kind}
-          onChange={(value) => value && setKind(value as PhotoKind)}
-          allowDeselect={false}
-          disabled={kindOptions.length <= 1}
+          onChange={setKind}
+          label={t('wineDetail.photoKind')}
+          disabled={busy}
         />
         <FileButton
           multiple
           accept='image/*'
           onChange={(selected) => {
-            if (selected.length > 0) setFiles((current) => [...current, ...selected].slice(0, 20));
+            if (selected.length === 0) return;
+            setPhotos((current) => [...current, ...selected.map((file) => ({ file, kind }))].slice(0, 20));
           }}
         >
           {(props) => (
-            <Button {...props} variant='light' leftSection={<ImagePlus size={16} />} fullWidth>
+            <Button {...props} variant='light' leftSection={<ImagePlus size={16} />} fullWidth disabled={busy}>
               {t('wineDetail.choosePhotos')}
             </Button>
           )}
         </FileButton>
-        {files.length > 0 && (
+        {photos.length > 0 && (
           <Text size='xs' c='dimmed'>
-            {t('wineDetail.photosSelected', { count: files.length })}
+            {t('wineDetail.photosSelected', { count: photos.length })}
           </Text>
         )}
 
-        {files.length > 0 && (
-          <SimpleGrid cols={4} spacing='xs'>
-            {files.map((file, index) => (
-              <div key={`${file.name}-${file.size}-${index}`} style={{ position: 'relative' }}>
-                <AspectRatio ratio={1}>
-                  <Image src={previews[index]} alt={file.name} radius='sm' fit='cover' />
-                </AspectRatio>
-                <ActionIcon
-                  size='sm'
-                  color='red'
-                  variant='light'
-                  pos='absolute'
-                  top={6}
-                  right={6}
-                  onClick={() => setFiles((current) => current.filter((_, i) => i !== index))}
-                  aria-label={t('common.delete')}
-                >
-                  <Trash2 size={14} />
-                </ActionIcon>
+        {photos.length > 0 && (
+          <SimpleGrid cols={{ base: 2, sm: 4 }} spacing='xs'>
+            {photos.map((item, index) => (
+              <div key={`${item.file.name}-${item.file.size}-${index}`} className='flex min-w-0 flex-col gap-1.5'>
+                <div className='relative'>
+                  <AspectRatio ratio={1}>
+                    <Image src={previews[index]} alt={item.file.name} radius='sm' fit='cover' />
+                  </AspectRatio>
+                  <ActionIcon
+                    size='sm'
+                    color='red'
+                    variant='light'
+                    className='!h-7 !w-7'
+                    pos='absolute'
+                    top={6}
+                    right={6}
+                    disabled={busy}
+                    onClick={() => setPhotos((current) => current.filter((_, i) => i !== index))}
+                    aria-label={t('common.delete')}
+                  >
+                    <Trash2 size={14} />
+                  </ActionIcon>
+                </div>
+                {!singleKind && (
+                  <PhotoKindSelect
+                    kinds={kinds}
+                    value={item.kind}
+                    onChange={(nextKind) => updateKind(index, nextKind)}
+                    ariaLabel={t('wineDetail.photoKind')}
+                    disabled={busy}
+                  />
+                )}
               </div>
             ))}
           </SimpleGrid>
@@ -117,7 +134,7 @@ export function AddPhotosModal({ opened, kinds, onClose, onAdd }: AddPhotosModal
           <Button variant='default' onClick={close} disabled={busy}>
             {t('common.cancel')}
           </Button>
-          <Button loading={busy} disabled={files.length === 0} onClick={() => void submit()}>
+          <Button loading={busy} disabled={photos.length === 0} onClick={() => void submit()}>
             {t('common.add')}
           </Button>
         </Group>

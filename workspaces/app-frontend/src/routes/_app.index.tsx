@@ -1,26 +1,13 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
-import {
-  Alert,
-  Badge,
-  Button,
-  Card,
-  Grid,
-  Group,
-  Loader,
-  Paper,
-  SimpleGrid,
-  Stack,
-  Text,
-  ThemeIcon,
-  Title,
-} from '@ui/core';
+import { Alert, Badge, Button, Card, Grid, Group, Paper, SimpleGrid, Stack, Text, ThemeIcon, Title } from '@ui/core';
 import { useState } from 'react';
 import { AddWineChoiceModal } from '../components/AddWineChoiceModal';
 import { QuickAddBottleModal } from '../components/BottleDialogs';
 import { HistoryFeed } from '../components/HistoryFeed';
 import { PageHeader } from '../components/PageHeader';
-import { Archive, CalendarClock, GlassWater, Globe2, ScanLine, Wine } from '../components/ui/icon';
+import { StateView } from '../components/StateView';
+import { Archive, CalendarClock, GlassWater, Globe2, LayoutDashboard, ScanLine, Wine } from '../components/ui/icon';
 import { get } from '../lib/api';
 import { formatDate, formatMoney } from '../lib/format';
 import { useI18n } from '../lib/i18n';
@@ -45,9 +32,10 @@ function DashboardPage() {
 
   if (dashboard.isLoading) {
     return (
-      <Group justify='center' p='xl'>
-        <Loader />
-      </Group>
+      <Stack gap='lg'>
+        <PageHeader title={t('dashboard.title')} />
+        <StateView loading icon={<LayoutDashboard size={26} />} title={t('common.loading')} minHeight={320} />
+      </Stack>
     );
   }
   if (dashboard.isError || !dashboard.data) {

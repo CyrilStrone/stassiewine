@@ -5,7 +5,6 @@ import {
   Badge,
   Button,
   Group,
-  Loader,
   Modal,
   Paper,
   PasswordInput,
@@ -19,7 +18,8 @@ import { type FormEvent, useState } from 'react';
 import { AdaptiveSelect } from '../components/AdaptiveSelect';
 import { InfoTile } from '../components/InfoTile';
 import { PageHeader } from '../components/PageHeader';
-import { KeyRound, Plus, UserCheck, UserX } from '../components/ui/icon';
+import { StateView } from '../components/StateView';
+import { KeyRound, Plus, UserCheck, Users, UserX } from '../components/ui/icon';
 import { get, patch, post } from '../lib/api';
 import { formatDate } from '../lib/format';
 import { useI18n } from '../lib/i18n';
@@ -111,14 +111,7 @@ function AdminUsersPage() {
         ]}
       />
 
-      {users.isLoading && (
-        <Paper withBorder p='xl' radius='md'>
-          <Group justify='center' gap='sm'>
-            <Loader size='sm' />
-            <Text c='dimmed'>{t('common.loading')}</Text>
-          </Group>
-        </Paper>
-      )}
+      {users.isLoading && <StateView loading icon={<Users size={26} />} title={t('common.loading')} />}
       {users.isError && <Alert color='red'>{t('errors.generic')}</Alert>}
 
       {list.length > 0 && (

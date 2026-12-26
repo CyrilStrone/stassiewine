@@ -1,26 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
-import {
-  Alert,
-  Badge,
-  Button,
-  Card,
-  Grid,
-  Group,
-  Loader,
-  NavLink,
-  Paper,
-  SimpleGrid,
-  Stack,
-  Text,
-  Title,
-} from '@ui/core';
+import { Alert, Badge, Button, Card, Grid, Group, NavLink, Paper, SimpleGrid, Stack, Text, Title } from '@ui/core';
 import { geoNaturalEarth1, geoPath } from 'd3-geo';
 import { useMemo, useState } from 'react';
 import { feature } from 'topojson-client';
 import worldData from 'world-atlas/countries-110m.json';
 import { InfoTile } from '../components/InfoTile';
 import { PageHeader } from '../components/PageHeader';
+import { StateView } from '../components/StateView';
+import { MapPin } from '../components/ui/icon';
 import { get } from '../lib/api';
 import { countryInfo, countryName } from '../lib/countries';
 import { formatNumber } from '../lib/format';
@@ -67,22 +55,19 @@ function MapPage() {
     <Stack gap='lg'>
       <PageHeader title={t('map.title')} />
 
-      {stats.isLoading && (
-        <Group justify='center' p='xl'>
-          <Loader />
-        </Group>
-      )}
+      {stats.isLoading && <StateView loading icon={<MapPin size={26} />} title={t('common.loading')} />}
       {stats.isError && <Alert color='red'>{t('errors.generic')}</Alert>}
 
       {stats.data && countries.length === 0 && (
-        <Paper withBorder p='xl' radius='md'>
-          <Stack align='center' gap='sm'>
-            <Text c='dimmed'>{t('map.empty')}</Text>
+        <StateView
+          icon={<MapPin size={26} />}
+          title={t('map.empty')}
+          actions={
             <Button component={Link as any} to='/wines/new'>
               {t('dashboard.addWine')}
             </Button>
-          </Stack>
-        </Paper>
+          }
+        />
       )}
 
       {countries.length > 0 && (

@@ -424,7 +424,7 @@ export function Badge(props: AnyProps) {
     <span
       {...rest}
       className={cx(
-        'inline-flex items-center gap-1 whitespace-nowrap rounded-full font-semibold leading-none',
+        'inline-flex max-w-full items-center gap-1 whitespace-normal break-words rounded-full font-semibold leading-tight',
         size === 'xs' ? 'px-1.5 py-0.5 text-[10px]' : 'px-2 py-1 text-xs',
         tt === 'none' && 'normal-case',
         className,
@@ -1373,6 +1373,7 @@ export function Select(props: AnyProps) {
     className,
     style,
     id,
+    'aria-label': ariaLabel,
     ...raw
   } = props;
   const options = normalizeOptions(data);
@@ -1465,6 +1466,7 @@ export function Select(props: AnyProps) {
             type='button'
             id={inputId}
             disabled={disabled}
+            aria-label={ariaLabel}
             onClick={() => {
               if (!opened) updatePosition();
               setOpened((v) => !v);

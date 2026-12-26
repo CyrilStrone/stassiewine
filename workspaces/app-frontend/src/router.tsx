@@ -1,6 +1,8 @@
 import { createRouter } from '@tanstack/react-router';
-import { Button, Center, Loader, Stack, Text, Title } from '@ui/core';
+import { Button, Center, Stack, Text, Title } from '@ui/core';
 import { useEffect } from 'react';
+import { StateView } from './components/StateView';
+import { Wine } from './components/ui/icon';
 import { isStaleChunkError, reloadForStaleChunk, reloadPage } from './lib/chunkReload';
 import { useI18n } from './lib/i18n';
 import { routeTree } from './routeTree.gen';
@@ -8,14 +10,9 @@ import { routeTree } from './routeTree.gen';
 function RoutePending() {
   const { t } = useI18n();
   return (
-    <Center mih='50vh' p='xl'>
-      <Stack align='center' gap='sm'>
-        <Loader />
-        <Text c='dimmed' size='sm'>
-          {t('common.loading')}
-        </Text>
-      </Stack>
-    </Center>
+    <div className='flex min-h-[50vh] items-center justify-center p-4'>
+      <StateView loading icon={<Wine size={26} />} title={t('common.loading')} className='max-w-md' />
+    </div>
   );
 }
 

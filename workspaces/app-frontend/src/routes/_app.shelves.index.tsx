@@ -7,7 +7,6 @@ import {
   Button,
   Card,
   Group,
-  Loader,
   Paper,
   Progress,
   SimpleGrid,
@@ -19,6 +18,7 @@ import { modals } from '@ui/modals';
 import { useState } from 'react';
 import { PageHeader } from '../components/PageHeader';
 import { ShelfFormModal } from '../components/ShelfFormModal';
+import { StateView } from '../components/StateView';
 import { Archive, MapPin, Pencil, Plus, Trash2 } from '../components/ui/icon';
 import { ApiError, del, get } from '../lib/api';
 import { useI18n } from '../lib/i18n';
@@ -82,25 +82,18 @@ function ShelvesPage() {
         ]}
       />
 
-      {shelves.isLoading && (
-        <Paper withBorder p='xl' radius='md'>
-          <Group justify='center' gap='sm'>
-            <Loader size='sm' />
-            <Text c='dimmed'>{t('common.loading')}</Text>
-          </Group>
-        </Paper>
-      )}
+      {shelves.isLoading && <StateView loading icon={<Archive size={26} />} title={t('common.loading')} />}
       {shelves.isError && <Alert color='red'>{t('errors.generic')}</Alert>}
       {!shelves.isLoading && !shelves.isError && items.length === 0 && (
-        <Paper withBorder p='xl' radius='md'>
-          <Stack align='center' gap='sm'>
-            <Archive size={40} />
-            <Text c='dimmed'>{t('shelves.noShelves')}</Text>
+        <StateView
+          icon={<Archive size={26} />}
+          title={t('shelves.noShelves')}
+          actions={
             <Button leftSection={<Plus size={16} />} onClick={() => setModal({ opened: true, shelf: null })}>
               {t('shelves.add')}
             </Button>
-          </Stack>
-        </Paper>
+          }
+        />
       )}
 
       <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }}>

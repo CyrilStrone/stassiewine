@@ -268,7 +268,7 @@ html.dark .wine-map-land,
   .ui-shell-main {
     padding-left: 0;
     padding-top: env(safe-area-inset-top);
-    padding-bottom: calc(104px + env(safe-area-inset-bottom));
+    padding-bottom: calc(122px + env(safe-area-inset-bottom));
   }
 
   @media (min-width: 640px) {

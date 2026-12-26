@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, Badge, Button, Group, Loader, PasswordInput, SimpleGrid, Text, TextInput } from '@ui/core';
+import { Alert, Badge, Button, Group, PasswordInput, SimpleGrid, Text, TextInput } from '@ui/core';
 import { modals } from '@ui/modals';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { get, post, put } from '../../lib/api';
@@ -8,6 +8,7 @@ import type { MessageKey } from '../../lib/messages';
 import type { AiSettings as AiSettingsData } from '../../lib/types';
 import { showError, showSuccess } from '../../lib/ui';
 import { AdaptiveSelect } from '../AdaptiveSelect';
+import { StateView } from '../StateView';
 import { Bot } from '../ui/icon';
 import { SearchSelect } from './SearchSelect';
 import { SettingsSection } from './SettingsSection';
@@ -144,7 +145,9 @@ export function AiSettings() {
         )
       }
     >
-      {aiSettings.isLoading && <Loader size='sm' />}
+      {aiSettings.isLoading && (
+        <StateView contained={false} compact loading icon={<Bot size={22} />} title={t('common.loading')} />
+      )}
 
       {aiSettings.data && (
         <>

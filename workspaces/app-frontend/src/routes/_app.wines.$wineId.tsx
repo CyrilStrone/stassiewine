@@ -1,4 +1,4 @@
-import { type Currency, PHOTO_KINDS } from '@stassiewine/contracts';
+import { type Currency, type PhotoKind, WINE_PHOTO_KINDS } from '@stassiewine/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import {
@@ -35,12 +35,14 @@ import {
 } from '../components/BottleDialogs';
 import { InfoTile } from '../components/InfoTile';
 import { PageHeader } from '../components/PageHeader';
+import { PhotoKindSelect } from '../components/PhotoKindSelect';
 import { PhotoLightbox } from '../components/PhotoLightbox';
 import { PhotoSectionHeader } from '../components/PhotoSectionHeader';
-import { Bot, Ellipsis, ImagePlus, Move, Pencil, Plus, RotateCcw, Sparkles, Trash2 } from '../components/ui/icon';
+import { StateView } from '../components/StateView';
+import { Bot, Ellipsis, ImagePlus, Move, Pencil, Plus, RotateCcw, Sparkles, Trash2, Wine } from '../components/ui/icon';
 import { VintageModal } from '../components/VintageModal';
 import { WineForm } from '../components/WineForm';
-import { ApiError, api, del, get, post, put } from '../lib/api';
+import { ApiError, api, del, get, patch, post, put } from '../lib/api';
 import { countryName } from '../lib/countries';
 import {
   bottleStatusLabel,
@@ -171,6 +173,15 @@ function WineDetailPage() {
     onError: (error) => showError(error, t('errors.generic')),
   });
 
+  const updatePhotoKind = useMutation({
+    mutationFn: ({ photoId, kind }: { photoId: string; kind: PhotoKind }) =>
+      patch<{ photo: Photo }>(`/api/photos/${photoId}`, { kind }),
+    onSuccess: async () => {
+      await refresh();
+    },
+    onError: (error) => showError(error, t('errors.generic')),
+  });
+
   const uploadPhotos = async (items: SelectedPhoto[], target: { wine?: boolean; vintageId?: string }) => {
     if (items.length === 0) return;
     try {
@@ -190,11 +201,7 @@ function WineDetailPage() {
   };
 
   if (wineQuery.isLoading) {
-    return (
-      <Group justify='center' p='xl'>
-        <Loader />
-      </Group>
-    );
+    return <StateView loading icon={<Wine size={26} />} title={t('common.loading')} minHeight={320} />;
   }
   if (wineQuery.isError || !wine) {
     return (
@@ -277,8 +284,6 @@ function WineDetailPage() {
       onConfirm: () => deletePhoto.mutate(photo.id),
     });
   };
-
-  const winePhotoKinds = PHOTO_KINDS.filter((kind) => kind !== 'vintage');
 
   return (
     <Stack gap='lg'>
@@ -454,30 +459,41 @@ function WineDetailPage() {
           {wine.photos.length > 0 ? (
             <Group gap='xs' wrap='wrap'>
               {wine.photos.map((photo, index) => (
-                <Paper key={photo.id} withBorder p={3} radius='sm' pos='relative' w={120}>
-                  <AspectRatio ratio={4 / 3}>
-                    <Image
-                      src={photo.thumbUrl}
-                      alt={photoKindLabel(photo.kind, locale)}
-                      className='wine-photo'
-                      style={{ cursor: 'zoom-in' }}
-                      onClick={() => setPhotoViewer({ photos: wine.photos, index })}
+                <Paper key={photo.id} withBorder p='xs' radius='sm' pos='relative' w={148}>
+                  <div className='relative'>
+                    <AspectRatio ratio={4 / 3}>
+                      <Image
+                        src={photo.thumbUrl}
+                        alt={photoKindLabel(photo.kind, locale)}
+                        className='wine-photo'
+                        style={{ cursor: 'zoom-in' }}
+                        onClick={() => setPhotoViewer({ photos: wine.photos, index })}
+                      />
+                    </AspectRatio>
+                    <ActionIcon
+                      size='xs'
+                      color='red'
+                      variant='light'
+                      className='!h-7 !w-7'
+                      pos='absolute'
+                      top={6}
+                      right={6}
+                      onClick={() => confirmDeletePhoto(photo)}
+                      aria-label={t('common.delete')}
+                      title={t('common.delete')}
+                    >
+                      <Trash2 size={12} />
+                    </ActionIcon>
+                  </div>
+                  <div className='mt-1.5'>
+                    <PhotoKindSelect
+                      kinds={WINE_PHOTO_KINDS}
+                      value={photo.kind}
+                      onChange={(kind) => updatePhotoKind.mutate({ photoId: photo.id, kind })}
+                      ariaLabel={t('wineDetail.photoKind')}
+                      disabled={updatePhotoKind.isPending}
                     />
-                  </AspectRatio>
-                  <ActionIcon
-                    size='xs'
-                    color='red'
-                    variant='light'
-                    className='!h-7 !w-7'
-                    pos='absolute'
-                    top={6}
-                    right={6}
-                    onClick={() => confirmDeletePhoto(photo)}
-                    aria-label={t('common.delete')}
-                    title={t('common.delete')}
-                  >
-                    <Trash2 size={12} />
-                  </ActionIcon>
+                  </div>
                 </Paper>
               ))}
             </Group>
@@ -657,7 +673,7 @@ function WineDetailPage() {
       />
       <AddPhotosModal
         opened={photoTarget !== null}
-        kinds={photoTarget?.type === 'vintage' ? ['vintage'] : winePhotoKinds}
+        kinds={photoTarget?.type === 'vintage' ? ['vintage'] : WINE_PHOTO_KINDS}
         onClose={() => setPhotoTarget(null)}
         onAdd={async (photos) => {
           const target = photoTarget;

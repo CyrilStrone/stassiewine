@@ -1,5 +1,5 @@
 import { type DictionaryKind, WINE_TYPES } from '@stassiewine/contracts';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import {
   ActionIcon,
@@ -26,10 +26,10 @@ import { useDisclosure } from '@ui/hooks';
 import { useMemo, useState } from 'react';
 import { AdaptiveSelect } from '../components/AdaptiveSelect';
 import { CountrySelect } from '../components/CountrySelect';
-import { EmptyState } from '../components/EmptyState';
 import { NumberField } from '../components/NumberField';
 import { PageHeader } from '../components/PageHeader';
 import { PageTabs } from '../components/PageTabs';
+import { StateView } from '../components/StateView';
 import { Filter, LayoutGrid, List, Search, Wine, X } from '../components/ui/icon';
 import { get, withQuery } from '../lib/api';
 import { countryName } from '../lib/countries';
@@ -113,6 +113,7 @@ function WinesPage() {
   const wines = useQuery({
     queryKey: ['wines', queryParams],
     queryFn: () => get<{ items: WineListItem[] }>(withQuery('/api/wines', queryParams)).then((result) => result.items),
+    placeholderData: keepPreviousData,
   });
   const dictionaries = useQuery({
     queryKey: ['dictionaries'],
@@ -311,22 +312,18 @@ function WinesPage() {
         </Stack>
       </Paper>
 
-      {wines.isLoading && (
-        <Paper withBorder p='xl' radius='md'>
-          <Group justify='center' gap='sm'>
-            <Loader size='sm' />
-            <Text c='dimmed'>{t('common.loading')}</Text>
-          </Group>
-        </Paper>
-      )}
+      {wines.isLoading && <StateView loading icon={<Wine size={26} />} title={t('common.loading')} />}
       {wines.isError && <Alert color='red'>{t('errors.generic')}</Alert>}
 
       {!wines.isLoading && !wines.isError && (
         <>
           <Group justify='space-between' align='center' wrap='wrap' gap='xs'>
-            <Text size='sm' c='dimmed'>
-              {t('wines.total', { count: items.length })}
-            </Text>
+            <Group gap='xs' align='center'>
+              <Text size='sm' c='dimmed'>
+                {t('wines.total', { count: items.length })}
+              </Text>
+              {wines.isFetching && <Loader size='xs' />}
+            </Group>
             <Group gap={4}>
               <ActionIcon
                 variant={view === 'grid' ? 'filled' : 'light'}
@@ -346,7 +343,15 @@ function WinesPage() {
           </Group>
 
           {items.length === 0 ? (
-            <EmptyState icon={<Wine size={26} />} title={t('wines.empty')} description={t('wines.emptyHint')} />
+            filters.search.trim() || filters.availability || hasActiveFilters ? (
+              <StateView
+                icon={<Wine size={26} />}
+                title={t('wines.noMatches')}
+                description={t('wines.noMatchesHint')}
+              />
+            ) : (
+              <StateView icon={<Wine size={26} />} title={t('wines.empty')} description={t('wines.emptyHint')} />
+            )
           ) : view === 'grid' ? (
             <SimpleGrid cols={columns} spacing='md'>
               {items.map((wine) => (

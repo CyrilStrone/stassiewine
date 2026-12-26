@@ -14,6 +14,7 @@ export const WINE_TYPES = [
 export const SWEETNESS_LEVELS = ['dry', 'semi_dry', 'semi_sweet', 'sweet', 'feinherb'] as const;
 export const BOTTLE_STATUSES = ['closed', 'opened', 'consumed', 'deleted'] as const;
 export const PHOTO_KINDS = ['face', 'back', 'front_label', 'back_label', 'vintage'] as const;
+export const WINE_PHOTO_KINDS = PHOTO_KINDS.filter((kind) => kind !== 'vintage');
 export const DICTIONARY_KINDS = ['grape', 'region', 'appellation', 'vineyard', 'food', 'attribute', 'source'] as const;
 export const HISTORY_EVENT_TYPES = [
   'bottle_added',
@@ -50,6 +51,7 @@ export const wineTypeSchema = z.enum(WINE_TYPES);
 export const sweetnessSchema = z.enum(SWEETNESS_LEVELS);
 export const bottleStatusSchema = z.enum(BOTTLE_STATUSES);
 export const photoKindSchema = z.enum(PHOTO_KINDS);
+export const photoKindUpdateSchema = z.object({ kind: photoKindSchema });
 export const dictionaryKindSchema = z.enum(DICTIONARY_KINDS);
 export const localeSchema = z.enum(LOCALES);
 export const currencySchema = z.enum(CURRENCIES);

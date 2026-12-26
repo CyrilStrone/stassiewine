@@ -113,6 +113,8 @@
   "wines.year": "Год",
   "wines.empty": "Вин пока нет",
   "wines.emptyHint": "Добавьте вино на главной странице.",
+  "wines.noMatches": "Ничего не найдено",
+  "wines.noMatchesHint": "Попробуйте изменить фильтры или сбросить поиск.",
   "wines.stock": "В наличии: {count}",
   "wines.sealed": "закрытых: {count}",
   "wines.opened": "открытых: {count}",

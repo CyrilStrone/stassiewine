@@ -113,6 +113,8 @@
   "wines.year": "Year",
   "wines.empty": "No wines yet",
   "wines.emptyHint": "Add a wine from the dashboard.",
+  "wines.noMatches": "Nothing found",
+  "wines.noMatchesHint": "Try changing filters or clearing the search.",
   "wines.stock": "In stock: {count}",
   "wines.sealed": "sealed: {count}",
   "wines.opened": "opened: {count}",

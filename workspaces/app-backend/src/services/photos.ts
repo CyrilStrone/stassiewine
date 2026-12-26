@@ -108,6 +108,18 @@ export function getPhotoRow(db: Db, userId: string, photoId: string): PhotoRow {
   return row;
 }
 
+export function updatePhotoKind(db: Db, userId: string, photoId: string, kind: PhotoKind) {
+  const row = getPhotoRow(db, userId, photoId);
+  if (row.vintage_id) {
+    // У фото винтажа тип всегда «vintage» и не выбирается пользователем.
+    if (kind !== 'vintage') throw badRequest('Invalid photo kind');
+    return publicPhoto(row);
+  }
+  if (!row.wine_id || !WINE_KINDS.includes(kind)) throw badRequest('Invalid photo kind');
+  db.prepare('UPDATE wine_photos SET kind = ? WHERE id = ? AND user_id = ?').run(kind, photoId, userId);
+  return publicPhoto(getPhotoRow(db, userId, photoId));
+}
+
 export function photoFilePath(env: AppEnv, userId: string, row: PhotoRow, thumb: boolean): string {
   return path.join(env.uploadDir, 'photos', userId, thumb ? row.thumb_name : row.file_name);
 }

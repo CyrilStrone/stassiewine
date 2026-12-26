@@ -24,6 +24,7 @@ import { addDays, dateInTimeZone } from '../src/services/common';
 import { getDashboard } from '../src/services/dashboard';
 import { createDictionary, listDictionaries } from '../src/services/dictionaries';
 import { listHistory } from '../src/services/history';
+import { updatePhotoKind } from '../src/services/photos';
 import { createPushService } from '../src/services/push';
 import { runReminders } from '../src/services/reminders';
 import { createShelf, deleteShelf, getShelfDetail } from '../src/services/shelves';
@@ -1185,5 +1186,30 @@ describe('AI provider calls (mocked fetch)', () => {
     } finally {
       globalThis.fetch = originalFetch;
     }
+  });
+});
+
+describe('photo kinds', () => {
+  const insertPhoto = (id: string, wineId: string, vintageId: string | null, kind: string) => {
+    ctx.db
+      .prepare(
+        `INSERT INTO wine_photos (id, user_id, wine_id, vintage_id, kind, file_name, thumb_name, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run(id, ctx.userId, wineId, vintageId, kind, `${id}.webp`, `${id}.thumb.webp`, '2026-01-01T00:00:00.000Z');
+  };
+
+  it('updates wine photo kind and keeps vintage photos fixed', () => {
+    const wine = createWine(ctx.db, ctx.userId, baseWine({ name: 'Photo Test' }));
+    insertPhoto('photo-wine', wine.id, null, 'face');
+    const updated = updatePhotoKind(ctx.db, ctx.userId, 'photo-wine', 'back_label');
+    expect(updated.kind).toBe('back_label');
+    expect(() => updatePhotoKind(ctx.db, ctx.userId, 'photo-wine', 'vintage')).toThrow();
+
+    const vintageId = createVintage(ctx.db, ctx.userId, wine.id, baseVintage({ year: 2020 })).vintages[0].id;
+    insertPhoto('photo-vintage', wine.id, vintageId, 'vintage');
+    expect(() => updatePhotoKind(ctx.db, ctx.userId, 'photo-vintage', 'face')).toThrow();
+    expect(updatePhotoKind(ctx.db, ctx.userId, 'photo-vintage', 'vintage').kind).toBe('vintage');
+    expect(() => updatePhotoKind(ctx.db, ctx.adminId, 'photo-wine', 'back')).toThrow();
   });
 });

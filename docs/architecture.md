@@ -164,6 +164,7 @@ stassiewine/
 - Стиль темы — `themePreset` (`classic`, `warm`, `cool`, `tinted`): набор скруглений и акцентов на CSS-переменных HeroUI/Tailwind. Основной цвет выбирается отдельно; хранится в профиле и кэше `sw_appearance`.
 - Формы используют локальный controlled-хук `useForm` (`src/ui/form.ts`).
 - Все элементы интерфейса — компоненты внутреннего UI-кита на HeroUI/Tailwind (`AppShell`, `Card`, `Paper`, `Table`, `Select`, `TagsInput`, `DateInput`, `Modal`, `Stepper`, `Timeline`, `ColorSwatch`, …); глобальный CSS минимален (фон/цвет из CSS-переменных HeroUI).
+- Загрузка и пустые состояния страниц/секций используют один компонент `StateView` (одинаковая геометрия, иконка/спиннер, заголовок, описание, действия); списки с фильтрами (вина, история) держат предыдущие данные через `placeholderData: keepPreviousData`, чтобы не прыгать при переключении.
 - i18n: собственный контекст `I18nProvider` (`ru`/`en`); выбор языка сохраняется в профиле и `localStorage` (`sw_locale`), применяется мгновенно. Валюта — `Intl.NumberFormat` по выбранному коду, без конвертации.
 
 ### Иконки, favicon, тексты и переводы (правила из forever-wedding)

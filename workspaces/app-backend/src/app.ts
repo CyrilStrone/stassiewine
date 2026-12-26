@@ -21,6 +21,7 @@ import {
   noteSchema,
   openBottleSchema,
   photoKindSchema,
+  photoKindUpdateSchema,
   pushSubscriptionSchema,
   pushUnsubscribeSchema,
   settingsSchema,
@@ -58,7 +59,7 @@ import {
 import { getDashboard, getMapData } from './services/dashboard';
 import { createDictionary, deleteDictionary, listDictionaries, updateDictionary } from './services/dictionaries';
 import { listHistory } from './services/history';
-import { deletePhoto, getPhotoRow, photoFilePath, savePhoto } from './services/photos';
+import { deletePhoto, getPhotoRow, photoFilePath, savePhoto, updatePhotoKind } from './services/photos';
 import { buildTestPushPayload, createPushService, type PushService } from './services/push';
 import { runReminders } from './services/reminders';
 import { createShelf, deleteShelf, getShelfDetail, listShelves, updateShelf } from './services/shelves';
@@ -401,6 +402,13 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     reply.header('cache-control', 'private, max-age=3600');
     reply.type('image/webp');
     return reply.send(fs.createReadStream(filePath));
+  });
+
+  app.patch('/api/photos/:id', async (request) => {
+    const user = requireAuth(request);
+    const { id } = request.params as { id: string };
+    const input = parseBody(photoKindUpdateSchema, request.body);
+    return { photo: updatePhotoKind(db, user.id, id, input.kind) };
   });
 
   app.delete('/api/photos/:id', async (request) => {

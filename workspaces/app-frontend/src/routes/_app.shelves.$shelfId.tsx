@@ -22,7 +22,8 @@ import { BackButton } from '../components/BackButton';
 import { MoveBottleModal } from '../components/BottleDialogs';
 import { PageHeader } from '../components/PageHeader';
 import { ShelfFormModal } from '../components/ShelfFormModal';
-import { ChevronRight, Move, Pencil, Plus, Trash2, Wine } from '../components/ui/icon';
+import { StateView } from '../components/StateView';
+import { Archive, ChevronRight, Move, Pencil, Plus, Trash2, Wine } from '../components/ui/icon';
 import { ApiError, del, get, patch } from '../lib/api';
 import { bottleStatusLabel, formatDate, sweetnessLabel, wineTypeLabel } from '../lib/format';
 import { useI18n } from '../lib/i18n';
@@ -82,11 +83,7 @@ function ShelfDetailPage() {
   });
 
   if (shelfQuery.isLoading) {
-    return (
-      <Group justify='center' p='xl'>
-        <Loader />
-      </Group>
-    );
+    return <StateView loading icon={<Archive size={26} />} title={t('common.loading')} minHeight={320} />;
   }
   if (shelfQuery.isError || !shelf) {
     return (

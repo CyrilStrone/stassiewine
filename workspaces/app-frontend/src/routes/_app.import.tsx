@@ -9,13 +9,11 @@ import {
   Badge,
   Button,
   Card,
-  Center,
   FileButton,
   Group,
   Image,
   List,
   Loader,
-  Overlay,
   Paper,
   SimpleGrid,
   Stack,
@@ -24,6 +22,7 @@ import {
   Title,
 } from '@ui/core';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { NumberField } from '../components/NumberField';
 import { PageHeader } from '../components/PageHeader';
 import { ImageUp, Search, Sparkles, Trash2 } from '../components/ui/icon';
@@ -310,20 +309,30 @@ function ImportPage() {
         </Stack>
       </Paper>
 
-      {recognize.isPending && (
-        <>
-          <Overlay fixed zIndex={399} backgroundOpacity={0.82} blur={3} color='var(--background)' />
-          <Center style={{ position: 'fixed', inset: 0, zIndex: 400, pointerEvents: 'none' }}>
-            <Stack align='center' gap='md' p='md'>
-              <Loader size='xl' type='dots' />
-              <Title order={4}>{t('import.analyzing')}</Title>
-              <Text c='dimmed' ta='center' maw={420}>
-                {t('import.analyzingHint')}
-              </Text>
-            </Stack>
-          </Center>
-        </>
-      )}
+      {recognize.isPending &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            role='status'
+            aria-live='polite'
+            className='ui-overlay-in fixed inset-0 z-[200] flex items-center justify-center bg-black/45 p-4 backdrop-blur-sm'
+          >
+            <div className='w-full max-w-sm rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-[var(--overlay-shadow)]'>
+              <Stack align='center' gap='sm'>
+                <span className='flex h-14 w-14 items-center justify-center rounded-full bg-[var(--accent-soft)]'>
+                  <Loader size='xl' />
+                </span>
+                <Title order={4} ta='center'>
+                  {t('import.analyzing')}
+                </Title>
+                <Text c='dimmed' ta='center' size='sm' lh={1.45}>
+                  {t('import.analyzingHint')}
+                </Text>
+              </Stack>
+            </div>
+          </div>,
+          document.body,
+        )}
 
       {draft && (
         <Card withBorder p={{ base: 'md', sm: 'lg' }} radius='md'>

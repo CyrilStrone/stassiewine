@@ -7,7 +7,6 @@ import {
   Badge,
   Button,
   Group,
-  Loader,
   Modal,
   NavLink,
   Paper,
@@ -22,8 +21,10 @@ import { modals } from '@ui/modals';
 import { useEffect, useState } from 'react';
 import { CountrySelect } from '../components/CountrySelect';
 import { PageHeader } from '../components/PageHeader';
+import { StateView } from '../components/StateView';
 import {
   Archive,
+  BookOpen,
   ChevronRight,
   GlassWater,
   Globe2,
@@ -113,54 +114,49 @@ function DictionariesPage() {
     return (
       <Stack gap='lg' maw={760} w='100%'>
         <PageHeader title={t('dict.title')} />
-        <Stack gap='xs'>
-          {DICTIONARY_KINDS.map((item) => {
-            const Icon = KIND_ICONS[item];
-            const count = dictionaries.data?.filter((entry) => entry.kind === item).length;
-            return (
-              <NavLink
-                key={item}
-                component={Link as any}
-                to='/dictionaries'
-                search={{ kind: item }}
-                label={
-                  <Text fw={600} size='sm'>
-                    {t(KIND_DEFAULTS[item] as MessageKey)}
-                  </Text>
-                }
-                leftSection={
-                  <ThemeIcon variant='light' size={36} radius='md'>
-                    <Icon size={18} />
-                  </ThemeIcon>
-                }
-                rightSection={
-                  <Group gap={6} wrap='nowrap'>
-                    {count != null && (
-                      <Badge variant='light' tt='none'>
-                        {count}
-                      </Badge>
-                    )}
-                    <ChevronRight size={16} color='var(--muted)' />
-                  </Group>
-                }
-                style={{
-                  border: '1px solid var(--border)',
-                  borderRadius: 'var(--radius)',
-                  paddingTop: 10,
-                  paddingBottom: 10,
-                }}
-              />
-            );
-          })}
-        </Stack>
-        {dictionaries.isLoading && (
-          <Group justify='center' gap='sm' p='sm'>
-            <Loader size='sm' />
-            <Text c='dimmed' size='sm'>
-              {t('common.loading')}
-            </Text>
-          </Group>
+        {!dictionaries.isLoading && (
+          <Stack gap='xs'>
+            {DICTIONARY_KINDS.map((item) => {
+              const Icon = KIND_ICONS[item];
+              const count = dictionaries.data?.filter((entry) => entry.kind === item).length;
+              return (
+                <NavLink
+                  key={item}
+                  component={Link as any}
+                  to='/dictionaries'
+                  search={{ kind: item }}
+                  label={
+                    <Text fw={600} size='sm'>
+                      {t(KIND_DEFAULTS[item] as MessageKey)}
+                    </Text>
+                  }
+                  leftSection={
+                    <ThemeIcon variant='light' size={36} radius='md'>
+                      <Icon size={18} />
+                    </ThemeIcon>
+                  }
+                  rightSection={
+                    <Group gap={6} wrap='nowrap'>
+                      {count != null && (
+                        <Badge variant='light' tt='none'>
+                          {count}
+                        </Badge>
+                      )}
+                      <ChevronRight size={16} color='var(--muted)' />
+                    </Group>
+                  }
+                  style={{
+                    border: '1px solid var(--border)',
+                    borderRadius: 'var(--radius)',
+                    paddingTop: 10,
+                    paddingBottom: 10,
+                  }}
+                />
+              );
+            })}
+          </Stack>
         )}
+        {dictionaries.isLoading && <StateView loading icon={<BookOpen size={26} />} title={t('common.loading')} />}
         {dictionaries.isError && <Alert color='red'>{t('errors.generic')}</Alert>}
       </Stack>
     );
@@ -168,6 +164,7 @@ function DictionariesPage() {
 
   const items = (dictionaries.data ?? []).filter((item) => item.kind === kind);
   const kindLabel = t(KIND_DEFAULTS[kind] as MessageKey);
+  const KindIcon = KIND_ICONS[kind];
 
   return (
     <Stack gap='lg' maw={860} w='100%'>
@@ -187,20 +184,14 @@ function DictionariesPage() {
         ]}
       />
 
-      {dictionaries.isLoading && (
-        <Paper withBorder p='xl' radius='md'>
-          <Group justify='center' gap='sm'>
-            <Loader size='sm' />
-            <Text c='dimmed'>{t('common.loading')}</Text>
-          </Group>
-        </Paper>
-      )}
+      {dictionaries.isLoading && <StateView loading icon={<KindIcon size={26} />} title={t('common.loading')} />}
       {dictionaries.isError && <Alert color='red'>{t('errors.generic')}</Alert>}
 
       {dictionaries.data && items.length === 0 && (
-        <Paper withBorder p='xl' radius='md'>
-          <Stack align='center' gap='sm'>
-            <Text c='dimmed'>{t('dict.empty')}</Text>
+        <StateView
+          icon={<KindIcon size={26} />}
+          title={t('dict.empty')}
+          actions={
             <Button
               variant='light'
               leftSection={<Plus size={16} />}
@@ -208,8 +199,8 @@ function DictionariesPage() {
             >
               {t('dict.add')}
             </Button>
-          </Stack>
-        </Paper>
+          }
+        />
       )}
 
       {items.length > 0 && (
