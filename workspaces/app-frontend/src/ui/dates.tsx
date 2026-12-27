@@ -1,7 +1,7 @@
 import { Calendar, DateField, DatePicker, Description, Label } from '@heroui/react';
 import { parseDate } from '@internationalized/date';
 import { I18nProvider as AriaI18nProvider } from 'react-aria-components';
-import { X } from '../components/ui/icon';
+import { CalendarDays, X } from '../components/ui/icon';
 import { useI18n } from '../lib/i18n';
 import { type AnyProps, cn, splitProps } from './core';
 
@@ -61,20 +61,24 @@ export function DateInput(props: AnyProps) {
           <DateField.Group fullWidth>
             <DateField.Input>{(segment) => <DateField.Segment segment={segment} />}</DateField.Input>
             <DateField.Suffix>
-              {clearable && calValue && (
-                <button
-                  type='button'
-                  aria-label={t('common.clear')}
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => onChange?.(null)}
-                  className='flex h-6 w-6 items-center justify-center rounded-md text-[var(--muted)] hover:bg-[var(--default)]'
-                >
-                  <X size={14} />
-                </button>
-              )}
-              <DatePicker.Trigger>
-                <DatePicker.TriggerIndicator />
-              </DatePicker.Trigger>
+              <div className='date-input-actions'>
+                {clearable && calValue && (
+                  <button
+                    type='button'
+                    aria-label={t('common.clear')}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => onChange?.(null)}
+                    className='date-input-icon-button'
+                  >
+                    <X size={16} />
+                  </button>
+                )}
+                <DatePicker.Trigger>
+                  <DatePicker.TriggerIndicator>
+                    <CalendarDays size={16} />
+                  </DatePicker.TriggerIndicator>
+                </DatePicker.Trigger>
+              </div>
             </DateField.Suffix>
           </DateField.Group>
           {description && <Description>{description}</Description>}

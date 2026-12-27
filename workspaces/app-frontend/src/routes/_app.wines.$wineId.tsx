@@ -859,7 +859,13 @@ function VintageCard(props: VintageCardProps) {
               {t('wineDetail.addBottle')}
             </Button>
             <Dropdown>
-              <ActionIcon size='sm' variant='light' aria-label={t('common.actions')} title={t('common.actions')}>
+              <ActionIcon
+                size='sm'
+                variant='light'
+                aria-label={t('common.actions')}
+                title={t('common.actions')}
+                className='row-actions-trigger'
+              >
                 <Ellipsis size={16} />
               </ActionIcon>
               <Dropdown.Popover placement='bottom end'>
@@ -1055,6 +1061,7 @@ function VintageCard(props: VintageCardProps) {
                           variant='light'
                           aria-label={t('common.actions')}
                           title={t('common.actions')}
+                          className='row-actions-trigger'
                         >
                           <Ellipsis size={16} />
                         </ActionIcon>

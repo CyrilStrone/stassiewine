@@ -10,6 +10,7 @@ export {
   BookOpen,
   Bot,
   CalendarClock,
+  CalendarDays,
   Camera,
   CameraOff,
   Check,

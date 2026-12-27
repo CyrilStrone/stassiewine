@@ -1,7 +1,8 @@
 import { useRouterState } from '@tanstack/react-router';
-import { type ReactNode, useRef } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 type PageTransitionDirection = 'up' | 'forward' | 'back';
+type PageTransitionPhase = 'idle' | 'pending' | PageTransitionDirection;
 
 function pathSegments(pathname: string): string[] {
   return pathname.split('/').filter(Boolean);
@@ -16,10 +17,47 @@ export function getPageTransitionDirection(
   const to = pathSegments(toPathname);
   const goingDeeper =
     from.length > 0 && from.length < to.length && from.every((segment, index) => to[index] === segment);
-  const goingBack = to.length > 0 && to.length < from.length && to.every((segment, index) => from[index] === segment);
+  const goingBack = to.length > 0 && to.length < from.length && to.every((segment, index) => from[index] === to[index]);
   if (goingDeeper) return 'forward';
   if (goingBack) return 'back';
   return 'up';
+}
+
+function TransitionFrame({ direction, children }: { direction: PageTransitionDirection | null; children: ReactNode }) {
+  // On iOS Safari the first paint of a freshly mounted route can be delayed by layout,
+  // so the CSS animation would start late and only its tail would be visible.
+  // Keep the new page hidden for one painted frame, then start the animation on the next frame.
+  const [phase, setPhase] = useState<PageTransitionPhase>(direction ? 'pending' : 'idle');
+
+  useEffect(() => {
+    if (phase !== 'pending' || !direction) return;
+    let secondFrame = 0;
+    const firstFrame = requestAnimationFrame(() => {
+      secondFrame = requestAnimationFrame(() => setPhase(direction));
+    });
+    return () => {
+      cancelAnimationFrame(firstFrame);
+      cancelAnimationFrame(secondFrame);
+    };
+  }, [direction, phase]);
+
+  const className =
+    phase === 'pending'
+      ? 'page-transition page-transition--pending'
+      : phase === 'idle'
+        ? 'page-transition'
+        : `page-transition page-transition--${phase}`;
+
+  return (
+    <div
+      className={className}
+      onAnimationEnd={() => {
+        if (phase !== 'pending' && phase !== 'idle') setPhase('idle');
+      }}
+    >
+      {children}
+    </div>
+  );
 }
 
 export function PageTransition({ children }: { children: ReactNode }) {
@@ -37,8 +75,8 @@ export function PageTransition({ children }: { children: ReactNode }) {
 
   const direction = state.current.direction;
   return (
-    <div key={pathname} className={direction ? `page-transition page-transition--${direction}` : undefined}>
+    <TransitionFrame key={pathname} direction={direction}>
       {children}
-    </div>
+    </TransitionFrame>
   );
 }
