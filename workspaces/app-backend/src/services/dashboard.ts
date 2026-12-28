@@ -26,11 +26,11 @@ export function getDashboard(db: Db, userId: string, timezone = 'UTC') {
       )
       .get(userId) as { count: number }
   ).count;
-  const valueRow = db
+  const spentRow = db
     .prepare(
       `SELECT COALESCE(SUM(COALESCE(b.purchase_price, v.price)), 0) AS total
        FROM bottles b JOIN vintages v ON v.id = b.vintage_id JOIN wines w ON w.id = v.wine_id
-       WHERE b.user_id = ? AND b.status IN ('closed','opened') AND v.deleted_at IS NULL AND w.deleted_at IS NULL`,
+       WHERE b.user_id = ? AND b.status IN ('closed','opened','consumed') AND v.deleted_at IS NULL AND w.deleted_at IS NULL`,
     )
     .get(userId) as { total: number };
   const extreme = (order: 'ASC' | 'DESC') =>
@@ -74,7 +74,7 @@ export function getDashboard(db: Db, userId: string, timezone = 'UTC') {
     wineCount,
     bottleCount,
     countries,
-    totalStockValue: Number(valueRow.total ?? 0),
+    totalSpent: Number(spentRow.total ?? 0),
     oldest: oldest ? { year: oldest.year, wineId: oldest.wine_id, wineName: oldest.wine_name } : null,
     youngest: youngest ? { year: youngest.year, wineId: youngest.wine_id, wineName: youngest.wine_name } : null,
     soon: soon.map((row) => ({

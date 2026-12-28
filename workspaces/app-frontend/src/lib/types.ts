@@ -206,7 +206,7 @@ export interface Dashboard {
   wineCount: number;
   bottleCount: number;
   countries: number;
-  totalStockValue: number;
+  totalSpent: number;
   oldest: { year: number; wineId: string; wineName: string } | null;
   youngest: { year: number; wineId: string; wineName: string } | null;
   soon: Array<{

@@ -76,8 +76,8 @@ function DashboardPage() {
     { label: t('dashboard.bottles'), value: String(data.bottleCount), icon: Archive, color: 'teal' },
     { label: t('dashboard.countries'), value: String(data.countries), icon: Globe2, color: 'blue' },
     {
-      label: t('dashboard.stockValue'),
-      value: formatMoney(data.totalStockValue, user.currency, locale),
+      label: t('dashboard.totalSpent'),
+      value: formatMoney(data.totalSpent, user.currency, locale),
       icon: CalendarClock,
       color: 'orange',
     },

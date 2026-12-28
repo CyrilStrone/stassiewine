@@ -712,6 +712,29 @@ describe('dashboard', () => {
     });
   });
 
+  it('sums total spent across in-stock and consumed bottles, excluding deleted ones', () => {
+    const wine = createWine(ctx.db, ctx.userId, baseWine({ name: 'Spent Total' }));
+    const detail = createVintage(ctx.db, ctx.userId, wine.id, baseVintage({ year: 2020, price: 1000 }));
+    const vintageId = detail.vintages[0].id;
+    const add = (purchasePrice: number | null) =>
+      addBottle(ctx.db, ctx.userId, {
+        vintageId,
+        shelfId: null,
+        rowIndex: null,
+        colIndex: null,
+        purchasePrice,
+        drinkUntil: null,
+      });
+    const consumed = add(null);
+    add(1200);
+    const deleted = add(900);
+    consumeBottle(ctx.db, ctx.userId, consumed.id);
+    deleteBottle(ctx.db, ctx.userId, deleted.id);
+
+    const dashboard = getDashboard(ctx.db, ctx.userId, 'UTC');
+    expect(dashboard.totalSpent).toBe(2200);
+  });
+
   it('finds the oldest and youngest wines by vintage even without bottles', () => {
     const older = createWine(ctx.db, ctx.userId, baseWine({ name: 'Older' }));
     createVintage(ctx.db, ctx.userId, older.id, baseVintage({ year: 1998 }));

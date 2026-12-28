@@ -56,7 +56,7 @@
   "dashboard.wines": "Wines in collection",
   "dashboard.bottles": "Bottles in stock",
   "dashboard.countries": "Countries",
-  "dashboard.stockValue": "Stock value",
+  "dashboard.totalSpent": "Total spent",
   "dashboard.oldest": "Oldest wine",
   "dashboard.youngest": "Youngest wine",
   "dashboard.soon": "Drink soon",
