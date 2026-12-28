@@ -41,6 +41,8 @@
   "bottleDialog.sourceNote": "Purchase note",
   "common.more": "Details",
   "common.none": "None",
+  "common.nothingFound": "Nothing found",
+  "common.allSelected": "All options are already selected",
   "common.open": "Open",
   "common.reset": "Reset",
   "common.apply": "Apply",

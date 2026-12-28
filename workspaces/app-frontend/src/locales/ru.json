@@ -41,6 +41,8 @@
   "bottleDialog.sourceNote": "Заметка о покупке",
   "common.more": "Подробнее",
   "common.none": "Нет",
+  "common.nothingFound": "Ничего не найдено",
+  "common.allSelected": "Все варианты уже выбраны",
   "common.open": "Открыть",
   "common.reset": "Сбросить",
   "common.apply": "Применить",

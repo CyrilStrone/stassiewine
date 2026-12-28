@@ -212,6 +212,8 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
                   label={t('bottleDialog.source')}
                   description={t('wineForm.tagsHint')}
                   data={sourceOptions}
+                  nothingFoundMessage={t('common.nothingFound')}
+                  allSelectedMessage={t('common.allSelected')}
                   {...singleForm.getInputProps('sources')}
                 />
                 <Textarea
@@ -262,6 +264,8 @@ export function AddBottleModal({ opened: modalOpened, wine, shelves, initialVint
                   label={t('bottleDialog.source')}
                   description={t('wineForm.tagsHint')}
                   data={sourceOptions}
+                  nothingFoundMessage={t('common.nothingFound')}
+                  allSelectedMessage={t('common.allSelected')}
                   {...bulkForm.getInputProps('sources')}
                 />
                 <Textarea
@@ -496,6 +500,8 @@ export function EditBottleModal({ opened: modalOpened, bottle, onClose, onDone }
           label={t('bottleDialog.source')}
           description={t('wineForm.tagsHint')}
           data={sourceOptions}
+          nothingFoundMessage={t('common.nothingFound')}
+          allSelectedMessage={t('common.allSelected')}
           {...form.getInputProps('sources')}
         />
         <Textarea label={t('bottleDialog.sourceNote')} autosize minRows={2} {...form.getInputProps('sourceNote')} />

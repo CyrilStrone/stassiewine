@@ -325,6 +325,8 @@ export function WineForm({
             label={t('wineForm.attributes')}
             description={t('wineForm.tagsHint')}
             data={namesFor('attribute')}
+            nothingFoundMessage={t('common.nothingFound')}
+            allSelectedMessage={t('common.allSelected')}
             {...form.getInputProps('attributes')}
           />
         </Stack>
@@ -341,12 +343,14 @@ export function WineForm({
           <Autocomplete
             label={t('wineForm.region')}
             data={namesFor('region')}
+            nothingFoundMessage={t('common.nothingFound')}
             {...form.getInputProps('region', { type: 'input' })}
             value={form.values.region ?? ''}
           />
           <Autocomplete
             label={t('wineForm.appellation')}
             data={namesFor('appellation')}
+            nothingFoundMessage={t('common.nothingFound')}
             value={form.values.appellation ?? ''}
             onChange={(value) => form.setFieldValue('appellation', value || null)}
           />
@@ -354,18 +358,24 @@ export function WineForm({
             label={t('wineForm.grapes')}
             description={t('wineForm.tagsHint')}
             data={namesFor('grape')}
+            nothingFoundMessage={t('common.nothingFound')}
+            allSelectedMessage={t('common.allSelected')}
             {...form.getInputProps('grapes')}
           />
           <TagsInput
             label={t('wineForm.vineyards')}
             description={t('wineForm.tagsHint')}
             data={namesFor('vineyard')}
+            nothingFoundMessage={t('common.nothingFound')}
+            allSelectedMessage={t('common.allSelected')}
             {...form.getInputProps('vineyards')}
           />
           <TagsInput
             label={t('wineForm.foods')}
             description={t('wineForm.tagsHint')}
             data={namesFor('food')}
+            nothingFoundMessage={t('common.nothingFound')}
+            allSelectedMessage={t('common.allSelected')}
             {...form.getInputProps('foods')}
           />
         </Stack>
@@ -427,6 +437,8 @@ export function WineForm({
             label={t('bottleDialog.source')}
             description={t('wineForm.tagsHint')}
             data={namesFor('source')}
+            nothingFoundMessage={t('common.nothingFound')}
+            allSelectedMessage={t('common.allSelected')}
             {...vintageForm.getInputProps('purchaseSources')}
           />
           <Textarea

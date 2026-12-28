@@ -23,8 +23,19 @@ import {
 } from '@heroui/react';
 import { buttonVariants } from '@heroui/styles';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { type CSSProperties, createContext, useContext, useEffect, useId, useRef, useState } from 'react';
-import { Check, Eye, EyeOff, X } from '../components/ui/icon';
+import {
+  type CSSProperties,
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
+import { createPortal } from 'react-dom';
+import { Check, ChevronDown, Eye, EyeOff, X } from '../components/ui/icon';
 import { useMediaQuery } from './hooks';
 
 export type AnyProps = Record<string, any>;
@@ -1332,6 +1343,7 @@ export function Autocomplete(props: AnyProps) {
     data = [],
     value,
     onChange,
+    nothingFoundMessage,
     className,
     style,
     id,
@@ -1361,7 +1373,11 @@ export function Autocomplete(props: AnyProps) {
         {description && <HeroDescription>{description}</HeroDescription>}
         {error && <div className='text-xs text-[var(--danger)]'>{error}</div>}
         <HeroComboBox.Popover placement='bottom start'>
-          <HeroListBox>
+          <HeroListBox
+            renderEmptyState={() => (
+              <div className='px-3 py-2 text-sm text-[var(--muted)]'>{nothingFoundMessage ?? '—'}</div>
+            )}
+          >
             {options.map((option) => (
               <HeroListBox.Item
                 key={option.value}
@@ -1392,21 +1408,32 @@ export function TagsInput(props: AnyProps) {
     maxTags,
     placeholder,
     disabled,
+    nothingFoundMessage,
+    allSelectedMessage,
     className,
     style,
     id,
     ...raw
   } = props;
   const [text, setText] = useState('');
+  const [open, setOpen] = useState(false);
+  const [panelStyle, setPanelStyle] = useState<CSSProperties>({});
   const inputRef = useRef<HTMLInputElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const options = normalizeOptions(data);
   const query = text.trim().toLowerCase();
   const full = Boolean(maxTags && value.length >= maxTags);
+  const isDisabled = Boolean(disabled) || full;
+  const hasOptions = options.length > 0;
+  const canOpen = hasOptions && !isDisabled;
   const suggestions = options
     .filter(
       (option) => !value.includes(option.value) && (!query || option.label.toLowerCase().includes(query)) && !full,
     )
     .slice(0, 50);
+  const allSelected = !query && options.length > 0 && options.every((option) => value.includes(option.value));
+  const emptySuggestionsMessage = allSelected ? (allSelectedMessage ?? nothingFoundMessage) : nothingFoundMessage;
 
   const add = (rawValue: string) => {
     const parts = rawValue
@@ -1425,6 +1452,63 @@ export function TagsInput(props: AnyProps) {
     onChange?.(value.filter((item: string) => !keys.has(item)));
   };
   const [rest, styleProps] = splitProps(raw);
+
+  const updatePanelPosition = useCallback(() => {
+    const element = containerRef.current;
+    if (!element) return;
+    const rect = element.getBoundingClientRect();
+    const viewport = window.visualViewport;
+    const viewTop = viewport?.offsetTop ?? 0;
+    const viewBottom = viewTop + (viewport?.height ?? window.innerHeight);
+    const spaceBelow = viewBottom - rect.bottom - 8;
+    const spaceAbove = rect.top - viewTop - 8;
+    const placeAbove = spaceBelow < 150 && spaceAbove > spaceBelow;
+    const maxHeight = Math.max(96, Math.min(280, placeAbove ? spaceAbove : spaceBelow));
+    setPanelStyle({
+      left: rect.left,
+      width: rect.width,
+      maxHeight,
+      ...(placeAbove ? { bottom: window.innerHeight - rect.top + 4 } : { top: rect.bottom + 4 }),
+    });
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!open || !canOpen) return;
+    updatePanelPosition();
+  }, [open, canOpen, updatePanelPosition, suggestions.length]);
+
+  useEffect(() => {
+    if (!open || !canOpen) return;
+    const onViewportChange = () => updatePanelPosition();
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (!target) return;
+      if (containerRef.current?.contains(target) || panelRef.current?.contains(target)) return;
+      setOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('scroll', onViewportChange, true);
+    window.addEventListener('resize', onViewportChange);
+    window.visualViewport?.addEventListener('resize', onViewportChange);
+    window.visualViewport?.addEventListener('scroll', onViewportChange);
+    document.addEventListener('pointerdown', onPointerDown, true);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('scroll', onViewportChange, true);
+      window.removeEventListener('resize', onViewportChange);
+      window.visualViewport?.removeEventListener('resize', onViewportChange);
+      window.visualViewport?.removeEventListener('scroll', onViewportChange);
+      document.removeEventListener('pointerdown', onPointerDown, true);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open, canOpen, updatePanelPosition]);
+
+  useEffect(() => {
+    if (isDisabled && open) setOpen(false);
+  }, [isDisabled, open]);
+
   return (
     <FieldShell
       label={label}
@@ -1456,51 +1540,104 @@ export function TagsInput(props: AnyProps) {
               </HeroTagGroup.List>
             </HeroTagGroup>
           )}
-          <HeroComboBox
-            {...rest}
-            aria-label={typeof label === 'string' ? label : 'tags'}
-            inputValue={text}
-            onInputChange={(next) => setText(next)}
-            onSelectionChange={(key) => {
-              if (key != null) add(String(key));
-            }}
-            allowsCustomValue
-            allowsEmptyCollection
-            isDisabled={Boolean(disabled) || full}
-            isInvalid={Boolean(error)}
-            fullWidth
-            className='w-full'
-          >
-            <HeroComboBox.InputGroup>
-              <HeroInput
-                ref={inputRef}
-                id={inputId}
-                placeholder={full ? undefined : (placeholder ?? '')}
-                className='text-base'
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter' || event.key === ',') {
-                    event.preventDefault();
-                    add(text);
-                  } else if (event.key === 'Backspace' && !text && value.length > 0) {
-                    onChange?.(value.slice(0, -1));
-                  }
+          <div ref={containerRef} className='relative flex w-full min-w-0 items-center'>
+            <HeroInput
+              {...rest}
+              ref={inputRef}
+              id={inputId}
+              fullWidth
+              value={text}
+              onChange={(event) => setText(event.currentTarget.value)}
+              placeholder={full ? undefined : (placeholder ?? '')}
+              className='text-base'
+              style={hasOptions && !full ? { paddingInlineEnd: '2rem' } : undefined}
+              disabled={isDisabled}
+              aria-invalid={error ? true : undefined}
+              onFocus={() => {
+                if (canOpen) setOpen(true);
+              }}
+              onClick={() => {
+                if (canOpen) setOpen(true);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ',') {
+                  event.preventDefault();
+                  add(text);
+                } else if (event.key === 'Backspace' && !text && value.length > 0) {
+                  onChange?.(value.slice(0, -1));
+                } else if (event.key === 'Escape' && open) {
+                  event.stopPropagation();
+                  setOpen(false);
+                } else if (event.key === 'ArrowDown' && canOpen && !open) {
+                  event.preventDefault();
+                  setOpen(true);
+                }
+              }}
+              onBlur={(event) => {
+                const next = event.relatedTarget as Node | null;
+                if (next && panelRef.current?.contains(next)) return;
+                add(text);
+                setOpen(false);
+              }}
+            />
+            {hasOptions && (
+              <button
+                type='button'
+                aria-label={typeof label === 'string' ? label : undefined}
+                aria-haspopup='listbox'
+                aria-expanded={open}
+                disabled={isDisabled}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => {
+                  if (isDisabled) return;
+                  const next = !open;
+                  inputRef.current?.focus();
+                  setOpen(next);
                 }}
-                onBlur={() => add(text)}
-              />
-              <HeroComboBox.Trigger />
-            </HeroComboBox.InputGroup>
-            {!full && suggestions.length > 0 && (
-              <HeroComboBox.Popover placement='bottom start'>
-                <HeroListBox>
-                  {suggestions.map((option) => (
-                    <HeroListBox.Item key={option.value} id={option.value} textValue={option.label}>
-                      {option.label}
-                    </HeroListBox.Item>
-                  ))}
-                </HeroListBox>
-              </HeroComboBox.Popover>
+                className='absolute end-0 top-1/2 flex h-full -translate-y-1/2 items-center justify-center pe-3 ps-2 text-[var(--muted)] transition-colors disabled:cursor-not-allowed disabled:opacity-50'
+              >
+                <ChevronDown size={16} className={cn('transition-transform duration-150', open && 'rotate-180')} />
+              </button>
             )}
-          </HeroComboBox>
+          </div>
+          {open &&
+            canOpen &&
+            typeof document !== 'undefined' &&
+            createPortal(
+              <div
+                ref={panelRef}
+                role='listbox'
+                aria-label={typeof label === 'string' ? label : undefined}
+                className='tags-suggestions'
+                style={panelStyle}
+              >
+                {suggestions.length === 0 ? (
+                  <div className='tags-suggestions-empty'>{emptySuggestionsMessage ?? '—'}</div>
+                ) : (
+                  suggestions.map((option) => (
+                    <button
+                      key={option.value}
+                      type='button'
+                      role='option'
+                      aria-selected={false}
+                      tabIndex={-1}
+                      disabled={option.disabled}
+                      className='tags-suggestion'
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => {
+                        add(option.value);
+                        setOpen(false);
+                      }}
+                    >
+                      {option.label}
+                    </button>
+                  ))
+                )}
+              </div>,
+              containerRef.current?.closest('[role="dialog"]') ??
+                containerRef.current?.closest('[data-slot$="-overlay"]') ??
+                document.body,
+            )}
         </div>
       )}
     </FieldShell>
