@@ -737,7 +737,7 @@ export function QuickAddBottleModal({ opened: modalOpened, onClose, onDone }: Qu
           searchable
           clearable
           placeholder={t('wineDetail.chooseWinePlaceholder')}
-          nothingFoundMessage={t('common.none')}
+          nothingFoundMessage={t('common.nothingFound')}
           disabled={!wines.data || wines.data.length === 0}
         />
         {noVintages ? (

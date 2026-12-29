@@ -4,7 +4,6 @@ import {
   Button as HeroButton,
   Card as HeroCard,
   Chip as HeroChip,
-  ComboBox as HeroComboBox,
   Description as HeroDescription,
   Input as HeroInput,
   Label as HeroLabel,
@@ -23,18 +22,7 @@ import {
 } from '@heroui/react';
 import { buttonVariants } from '@heroui/styles';
 import { Link, useNavigate } from '@tanstack/react-router';
-import {
-  type CSSProperties,
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react';
-import { createPortal } from 'react-dom';
+import { type CSSProperties, createContext, useCallback, useContext, useEffect, useId, useRef, useState } from 'react';
 import { Check, ChevronDown, Eye, EyeOff, X } from '../components/ui/icon';
 import { useMediaQuery } from './hooks';
 
@@ -1150,6 +1138,30 @@ function normalizeOptions(data: any[] = []) {
   );
 }
 
+function useInlineSuggestionsDismiss(
+  open: boolean,
+  onDismiss: () => void,
+  containerRef: { current: HTMLDivElement | null },
+) {
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (target && containerRef.current?.contains(target)) return;
+      onDismiss();
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onDismiss();
+    };
+    document.addEventListener('pointerdown', onPointerDown, true);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open, onDismiss, containerRef]);
+}
+
 export function Select(props: AnyProps) {
   const { searchable, ...rest } = props;
   if (searchable) return <SelectSearchable {...rest} />;
@@ -1258,6 +1270,7 @@ function SelectSearchable(props: AnyProps) {
     allowDeselect,
     disabled,
     leftSection,
+    comboboxProps,
     renderOption,
     className,
     style,
@@ -1265,71 +1278,163 @@ function SelectSearchable(props: AnyProps) {
     'aria-label': ariaLabel,
     ...raw
   } = props;
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState<string | null>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const [rest, styleProps] = splitProps(raw);
   const options = normalizeOptions(data);
   void allowDeselect;
   void leftSection;
-  void id;
+  void comboboxProps;
+  const isDisabled = Boolean(disabled);
+  const hasValue = value != null && value !== '';
+  const selectedOption = hasValue ? options.find((option) => String(option.value) === String(value)) : undefined;
+  const selectedLabel = selectedOption?.label ?? '';
+  const displayValue = open && query !== null ? query : selectedLabel;
+  const filterText = query === null ? '' : query.trim().toLowerCase();
+  const filteredOptions = !filterText
+    ? options
+    : options.filter(
+        (option) =>
+          option.label.toLowerCase().includes(filterText) || String(option.value).toLowerCase().includes(filterText),
+      );
+  const closePanel = useCallback(() => {
+    setOpen(false);
+    setQuery(null);
+  }, []);
+  useInlineSuggestionsDismiss(open, closePanel, containerRef);
+  const openPanel = () => {
+    if (isDisabled) return;
+    setOpen(true);
+    setQuery(null);
+  };
   return (
-    <div className={cx('flex w-full min-w-0 flex-col gap-1.5', className)} style={{ ...style, ...styleProps }}>
-      <HeroComboBox
-        {...rest}
-        selectedKey={value ?? null}
-        onSelectionChange={(key) => onChange?.(key == null ? null : String(key))}
-        isDisabled={Boolean(disabled)}
-        isRequired={Boolean(required || withAsterisk)}
-        isInvalid={Boolean(error)}
-        allowsEmptyCollection
-        fullWidth
-        className='w-full'
-      >
-        {label !== undefined && <HeroLabel isRequired={Boolean(required || withAsterisk)}>{label}</HeroLabel>}
-        <HeroComboBox.InputGroup>
-          <HeroInput
-            aria-label={ariaLabel}
-            placeholder={placeholder ?? ''}
-            className='text-base'
-            style={clearable && value != null && value !== '' ? { paddingInlineEnd: '3.5rem' } : undefined}
-          />
-          {clearable && value != null && value !== '' && (
+    <FieldShell
+      label={label}
+      description={description}
+      error={error}
+      required={required}
+      withAsterisk={withAsterisk}
+      id={id}
+      className={className}
+      style={style}
+    >
+      {({ id: inputId }) => (
+        <div ref={containerRef} className='flex w-full min-w-0 flex-col' style={styleProps}>
+          <div className='relative flex w-full min-w-0 items-center'>
+            <HeroInput
+              {...rest}
+              ref={inputRef}
+              id={inputId}
+              fullWidth
+              value={displayValue}
+              onChange={(event) => {
+                const next = event.currentTarget.value;
+                if (!open) setOpen(true);
+                if (query === null && selectedLabel && next.startsWith(selectedLabel)) {
+                  setQuery(next.slice(selectedLabel.length));
+                } else {
+                  setQuery(next);
+                }
+              }}
+              placeholder={placeholder ?? ''}
+              className='text-base'
+              style={{ paddingInlineEnd: hasValue && clearable ? '3.5rem' : '2rem' }}
+              disabled={isDisabled}
+              aria-label={ariaLabel}
+              aria-invalid={error ? true : undefined}
+              onFocus={() => {
+                if (!open) openPanel();
+              }}
+              onClick={() => {
+                if (!open) openPanel();
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape' && open) {
+                  event.stopPropagation();
+                  closePanel();
+                } else if (event.key === 'ArrowDown' && !isDisabled && !open) {
+                  event.preventDefault();
+                  openPanel();
+                }
+              }}
+              onBlur={closePanel}
+            />
+            {clearable && hasValue && (
+              <button
+                type='button'
+                aria-label='Clear'
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => {
+                  onChange?.(null);
+                  closePanel();
+                }}
+                className='absolute end-8 top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-[var(--muted)] hover:bg-[var(--default)]'
+              >
+                <X size={16} />
+              </button>
+            )}
             <button
               type='button'
-              onClick={() => onChange?.(null)}
-              aria-label='Clear'
-              className='absolute end-7 top-1/2 z-10 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-[var(--muted)] hover:bg-[var(--default)]'
+              aria-label={ariaLabel ?? (typeof label === 'string' ? label : undefined)}
+              aria-haspopup='listbox'
+              aria-expanded={open}
+              disabled={isDisabled}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => {
+                if (isDisabled) return;
+                if (open) {
+                  closePanel();
+                } else {
+                  inputRef.current?.focus();
+                  openPanel();
+                }
+              }}
+              className='absolute end-0 top-1/2 flex h-full -translate-y-1/2 items-center justify-center pe-3 ps-2 text-[var(--muted)] transition-colors disabled:cursor-not-allowed disabled:opacity-50'
             >
-              <X size={14} />
+              <ChevronDown size={16} className={cn('transition-transform duration-150', open && 'rotate-180')} />
             </button>
+          </div>
+          {open && !isDisabled && (
+            <div
+              role='listbox'
+              aria-label={typeof label === 'string' ? label : undefined}
+              className='inline-suggestions'
+            >
+              {filteredOptions.length === 0 ? (
+                <div className='inline-suggestions-empty'>{nothingFoundMessage ?? '—'}</div>
+              ) : (
+                filteredOptions.map((option) => {
+                  const checked = String(option.value) === String(value ?? '');
+                  const content = renderOption ? renderOption({ option, checked }) : option.label;
+                  return (
+                    <button
+                      key={option.value}
+                      type='button'
+                      role='option'
+                      aria-selected={checked}
+                      tabIndex={-1}
+                      disabled={option.disabled}
+                      data-selected={checked ? 'true' : undefined}
+                      className='inline-suggestion'
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => {
+                        onChange?.(String(option.value));
+                        closePanel();
+                      }}
+                    >
+                      <span className='min-w-0 flex-1 truncate'>{content}</span>
+                      {checked && !renderOption && <Check size={16} className='shrink-0 text-[var(--accent)]' />}
+                    </button>
+                  );
+                })
+              )}
+            </div>
           )}
-          <HeroComboBox.Trigger />
-        </HeroComboBox.InputGroup>
-        {description && <HeroDescription>{description}</HeroDescription>}
-        {error && <div className='text-xs text-[var(--danger)]'>{error}</div>}
-        <HeroComboBox.Popover placement='bottom start'>
-          <HeroListBox
-            renderEmptyState={() => (
-              <div className='px-3 py-2 text-sm text-[var(--muted)]'>{nothingFoundMessage ?? '—'}</div>
-            )}
-          >
-            {options.map((option) => {
-              const checked = option.value === value;
-              const content = renderOption ? renderOption({ option, checked }) : option.label;
-              return (
-                <HeroListBox.Item
-                  key={option.value}
-                  id={option.value}
-                  textValue={option.label}
-                  isDisabled={option.disabled}
-                >
-                  {content}
-                  {!renderOption && <HeroListBox.ItemIndicator />}
-                </HeroListBox.Item>
-              );
-            })}
-          </HeroListBox>
-        </HeroComboBox.Popover>
-      </HeroComboBox>
-    </div>
+        </div>
+      )}
+    </FieldShell>
   );
 }
 
@@ -1344,54 +1449,123 @@ export function Autocomplete(props: AnyProps) {
     value,
     onChange,
     nothingFoundMessage,
+    disabled,
+    placeholder,
     className,
     style,
     id,
     ...raw
   } = props;
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const [rest, inputStyle] = splitProps(raw);
   const options = normalizeOptions(data);
-  void id;
+  const isDisabled = Boolean(disabled);
+  const text = value == null ? '' : String(value);
+  const query = text.trim().toLowerCase();
+  const filteredOptions = options.filter((option) => !query || option.label.toLowerCase().includes(query));
+  const closePanel = useCallback(() => setOpen(false), []);
+  useInlineSuggestionsDismiss(open, closePanel, containerRef);
+  const openPanel = () => {
+    if (!isDisabled) setOpen(true);
+  };
   return (
-    <div className={cx('flex w-full min-w-0 flex-col gap-1.5', className)} style={{ ...style, ...inputStyle }}>
-      <HeroComboBox
-        {...rest}
-        inputValue={value == null ? '' : String(value)}
-        onInputChange={(next) => onChange?.(next)}
-        allowsCustomValue
-        allowsEmptyCollection
-        fullWidth
-        isInvalid={Boolean(error)}
-        isRequired={Boolean(required || withAsterisk)}
-        className='w-full'
-      >
-        {label !== undefined && <HeroLabel isRequired={Boolean(required || withAsterisk)}>{label}</HeroLabel>}
-        <HeroComboBox.InputGroup>
-          <HeroInput className='text-base' />
-          <HeroComboBox.Trigger />
-        </HeroComboBox.InputGroup>
-        {description && <HeroDescription>{description}</HeroDescription>}
-        {error && <div className='text-xs text-[var(--danger)]'>{error}</div>}
-        <HeroComboBox.Popover placement='bottom start'>
-          <HeroListBox
-            renderEmptyState={() => (
-              <div className='px-3 py-2 text-sm text-[var(--muted)]'>{nothingFoundMessage ?? '—'}</div>
-            )}
-          >
-            {options.map((option) => (
-              <HeroListBox.Item
-                key={option.value}
-                id={option.value}
-                textValue={option.label}
-                isDisabled={option.disabled}
-              >
-                {option.label}
-              </HeroListBox.Item>
-            ))}
-          </HeroListBox>
-        </HeroComboBox.Popover>
-      </HeroComboBox>
-    </div>
+    <FieldShell
+      label={label}
+      description={description}
+      error={error}
+      required={required}
+      withAsterisk={withAsterisk}
+      id={id}
+      className={className}
+      style={style}
+    >
+      {({ id: inputId }) => (
+        <div ref={containerRef} className='flex w-full min-w-0 flex-col' style={inputStyle}>
+          <div className='relative flex w-full min-w-0 items-center'>
+            <HeroInput
+              {...rest}
+              ref={inputRef}
+              id={inputId}
+              fullWidth
+              value={text}
+              onChange={(event) => {
+                onChange?.(event.currentTarget.value);
+                if (open === false) openPanel();
+              }}
+              placeholder={placeholder ?? ''}
+              className='text-base'
+              style={{ paddingInlineEnd: '2rem' }}
+              disabled={isDisabled}
+              aria-invalid={error ? true : undefined}
+              onFocus={openPanel}
+              onClick={openPanel}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape' && open) {
+                  event.stopPropagation();
+                  closePanel();
+                } else if (event.key === 'ArrowDown' && !isDisabled && !open) {
+                  event.preventDefault();
+                  openPanel();
+                }
+              }}
+              onBlur={closePanel}
+            />
+            <button
+              type='button'
+              aria-label={typeof label === 'string' ? label : undefined}
+              aria-haspopup='listbox'
+              aria-expanded={open}
+              disabled={isDisabled}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => {
+                if (isDisabled) return;
+                if (open) {
+                  closePanel();
+                } else {
+                  inputRef.current?.focus();
+                  openPanel();
+                }
+              }}
+              className='absolute end-0 top-1/2 flex h-full -translate-y-1/2 items-center justify-center pe-3 ps-2 text-[var(--muted)] transition-colors disabled:cursor-not-allowed disabled:opacity-50'
+            >
+              <ChevronDown size={16} className={cn('transition-transform duration-150', open && 'rotate-180')} />
+            </button>
+          </div>
+          {open && !isDisabled && (
+            <div
+              role='listbox'
+              aria-label={typeof label === 'string' ? label : undefined}
+              className='inline-suggestions'
+            >
+              {filteredOptions.length === 0 ? (
+                <div className='inline-suggestions-empty'>{nothingFoundMessage ?? '—'}</div>
+              ) : (
+                filteredOptions.map((option) => (
+                  <button
+                    key={option.value}
+                    type='button'
+                    role='option'
+                    aria-selected={option.label === text}
+                    tabIndex={-1}
+                    disabled={option.disabled}
+                    className='inline-suggestion'
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => {
+                      onChange?.(String(option.value));
+                      closePanel();
+                    }}
+                  >
+                    <span className='min-w-0 flex-1 truncate'>{option.label}</span>
+                  </button>
+                ))
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </FieldShell>
   );
 }
 
@@ -1417,10 +1591,8 @@ export function TagsInput(props: AnyProps) {
   } = props;
   const [text, setText] = useState('');
   const [open, setOpen] = useState(false);
-  const [panelStyle, setPanelStyle] = useState<CSSProperties>({});
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
   const options = normalizeOptions(data);
   const query = text.trim().toLowerCase();
   const full = Boolean(maxTags && value.length >= maxTags);
@@ -1451,63 +1623,12 @@ export function TagsInput(props: AnyProps) {
   const removeKeys = (keys: Set<unknown>) => {
     onChange?.(value.filter((item: string) => !keys.has(item)));
   };
-  const [rest, styleProps] = splitProps(raw);
-
-  const updatePanelPosition = useCallback(() => {
-    const element = containerRef.current;
-    if (!element) return;
-    const rect = element.getBoundingClientRect();
-    const viewport = window.visualViewport;
-    const viewTop = viewport?.offsetTop ?? 0;
-    const viewBottom = viewTop + (viewport?.height ?? window.innerHeight);
-    const spaceBelow = viewBottom - rect.bottom - 8;
-    const spaceAbove = rect.top - viewTop - 8;
-    const placeAbove = spaceBelow < 150 && spaceAbove > spaceBelow;
-    const maxHeight = Math.max(96, Math.min(280, placeAbove ? spaceAbove : spaceBelow));
-    setPanelStyle({
-      left: rect.left,
-      width: rect.width,
-      maxHeight,
-      ...(placeAbove ? { bottom: window.innerHeight - rect.top + 4 } : { top: rect.bottom + 4 }),
-    });
-  }, []);
-
-  useLayoutEffect(() => {
-    if (!open || !canOpen) return;
-    updatePanelPosition();
-  }, [open, canOpen, updatePanelPosition, suggestions.length]);
-
-  useEffect(() => {
-    if (!open || !canOpen) return;
-    const onViewportChange = () => updatePanelPosition();
-    const onPointerDown = (event: PointerEvent) => {
-      const target = event.target as Node | null;
-      if (!target) return;
-      if (containerRef.current?.contains(target) || panelRef.current?.contains(target)) return;
-      setOpen(false);
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
-    };
-    window.addEventListener('scroll', onViewportChange, true);
-    window.addEventListener('resize', onViewportChange);
-    window.visualViewport?.addEventListener('resize', onViewportChange);
-    window.visualViewport?.addEventListener('scroll', onViewportChange);
-    document.addEventListener('pointerdown', onPointerDown, true);
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      window.removeEventListener('scroll', onViewportChange, true);
-      window.removeEventListener('resize', onViewportChange);
-      window.visualViewport?.removeEventListener('resize', onViewportChange);
-      window.visualViewport?.removeEventListener('scroll', onViewportChange);
-      document.removeEventListener('pointerdown', onPointerDown, true);
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [open, canOpen, updatePanelPosition]);
-
+  const closePanel = useCallback(() => setOpen(false), []);
+  useInlineSuggestionsDismiss(open && canOpen, closePanel, containerRef);
   useEffect(() => {
     if (isDisabled && open) setOpen(false);
   }, [isDisabled, open]);
+  const [rest, styleProps] = splitProps(raw);
 
   return (
     <FieldShell
@@ -1540,79 +1661,78 @@ export function TagsInput(props: AnyProps) {
               </HeroTagGroup.List>
             </HeroTagGroup>
           )}
-          <div ref={containerRef} className='relative flex w-full min-w-0 items-center'>
-            <HeroInput
-              {...rest}
-              ref={inputRef}
-              id={inputId}
-              fullWidth
-              value={text}
-              onChange={(event) => setText(event.currentTarget.value)}
-              placeholder={full ? undefined : (placeholder ?? '')}
-              className='text-base'
-              style={hasOptions && !full ? { paddingInlineEnd: '2rem' } : undefined}
-              disabled={isDisabled}
-              aria-invalid={error ? true : undefined}
-              onFocus={() => {
-                if (canOpen) setOpen(true);
-              }}
-              onClick={() => {
-                if (canOpen) setOpen(true);
-              }}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' || event.key === ',') {
-                  event.preventDefault();
-                  add(text);
-                } else if (event.key === 'Backspace' && !text && value.length > 0) {
-                  onChange?.(value.slice(0, -1));
-                } else if (event.key === 'Escape' && open) {
-                  event.stopPropagation();
-                  setOpen(false);
-                } else if (event.key === 'ArrowDown' && canOpen && !open) {
-                  event.preventDefault();
-                  setOpen(true);
-                }
-              }}
-              onBlur={(event) => {
-                const next = event.relatedTarget as Node | null;
-                if (next && panelRef.current?.contains(next)) return;
-                add(text);
-                setOpen(false);
-              }}
-            />
-            {hasOptions && (
-              <button
-                type='button'
-                aria-label={typeof label === 'string' ? label : undefined}
-                aria-haspopup='listbox'
-                aria-expanded={open}
-                disabled={isDisabled}
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => {
-                  if (isDisabled) return;
-                  const next = !open;
-                  inputRef.current?.focus();
-                  setOpen(next);
+          <div ref={containerRef} className='flex w-full min-w-0 flex-col'>
+            <div className='relative flex w-full min-w-0 items-center'>
+              <HeroInput
+                {...rest}
+                ref={inputRef}
+                id={inputId}
+                fullWidth
+                value={text}
+                onChange={(event) => {
+                  setText(event.currentTarget.value);
+                  if (canOpen && !open) setOpen(true);
                 }}
-                className='absolute end-0 top-1/2 flex h-full -translate-y-1/2 items-center justify-center pe-3 ps-2 text-[var(--muted)] transition-colors disabled:cursor-not-allowed disabled:opacity-50'
-              >
-                <ChevronDown size={16} className={cn('transition-transform duration-150', open && 'rotate-180')} />
-              </button>
-            )}
-          </div>
-          {open &&
-            canOpen &&
-            typeof document !== 'undefined' &&
-            createPortal(
+                placeholder={full ? undefined : (placeholder ?? '')}
+                className='text-base'
+                style={hasOptions && !full ? { paddingInlineEnd: '2rem' } : undefined}
+                disabled={isDisabled}
+                aria-invalid={error ? true : undefined}
+                onFocus={() => {
+                  if (canOpen) setOpen(true);
+                }}
+                onClick={() => {
+                  if (canOpen) setOpen(true);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ',') {
+                    event.preventDefault();
+                    add(text);
+                  } else if (event.key === 'Backspace' && !text && value.length > 0) {
+                    onChange?.(value.slice(0, -1));
+                  } else if (event.key === 'Escape' && open) {
+                    event.stopPropagation();
+                    setOpen(false);
+                  } else if (event.key === 'ArrowDown' && canOpen && !open) {
+                    event.preventDefault();
+                    setOpen(true);
+                  }
+                }}
+                onBlur={(event) => {
+                  const next = event.relatedTarget as Node | null;
+                  if (next && containerRef.current?.contains(next)) return;
+                  add(text);
+                  setOpen(false);
+                }}
+              />
+              {hasOptions && (
+                <button
+                  type='button'
+                  aria-label={typeof label === 'string' ? label : undefined}
+                  aria-haspopup='listbox'
+                  aria-expanded={open}
+                  disabled={isDisabled}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => {
+                    if (isDisabled) return;
+                    const next = !open;
+                    inputRef.current?.focus();
+                    setOpen(next);
+                  }}
+                  className='absolute end-0 top-1/2 flex h-full -translate-y-1/2 items-center justify-center pe-3 ps-2 text-[var(--muted)] transition-colors disabled:cursor-not-allowed disabled:opacity-50'
+                >
+                  <ChevronDown size={16} className={cn('transition-transform duration-150', open && 'rotate-180')} />
+                </button>
+              )}
+            </div>
+            {open && canOpen && (
               <div
-                ref={panelRef}
                 role='listbox'
                 aria-label={typeof label === 'string' ? label : undefined}
-                className='tags-suggestions'
-                style={panelStyle}
+                className='inline-suggestions'
               >
                 {suggestions.length === 0 ? (
-                  <div className='tags-suggestions-empty'>{emptySuggestionsMessage ?? '—'}</div>
+                  <div className='inline-suggestions-empty'>{emptySuggestionsMessage ?? '—'}</div>
                 ) : (
                   suggestions.map((option) => (
                     <button
@@ -1622,22 +1742,20 @@ export function TagsInput(props: AnyProps) {
                       aria-selected={false}
                       tabIndex={-1}
                       disabled={option.disabled}
-                      className='tags-suggestion'
+                      className='inline-suggestion'
                       onMouseDown={(event) => event.preventDefault()}
                       onClick={() => {
                         add(option.value);
                         setOpen(false);
                       }}
                     >
-                      {option.label}
+                      <span className='min-w-0 flex-1 truncate'>{option.label}</span>
                     </button>
                   ))
                 )}
-              </div>,
-              containerRef.current?.closest('[role="dialog"]') ??
-                containerRef.current?.closest('[data-slot$="-overlay"]') ??
-                document.body,
+              </div>
             )}
+          </div>
         </div>
       )}
     </FieldShell>

@@ -328,31 +328,37 @@ html.dark .wine-map-land,
   }
 }
 
-/* TagsInput suggestions panel: portaled and fixed so modal scroll / iOS keyboard
-   cannot clip it or close it while the input is being focused. */
-.tags-suggestions {
-  position: fixed;
-  z-index: 100000;
+/* Inline suggestions for searchable fields and TagsInput.
+   Rendered in normal flow under the field, so modal scroll and the iOS keyboard
+   cannot misplace or hide it. */
+.inline-suggestions {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 240px;
+  margin-top: 2px;
+  padding: 4px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 4px;
-  border-radius: min(24px, calc(var(--radius-2xl) + 0.375rem));
+  border: 1px solid var(--border);
+  border-radius: min(20px, var(--radius-2xl));
   background: var(--overlay);
   color: var(--overlay-foreground, var(--foreground));
-  box-shadow: var(--overlay-shadow);
   font-size: 0.875rem;
 }
 
-.tags-suggestions-empty {
+.inline-suggestions-empty {
   padding: 8px 12px;
   color: var(--muted);
   font-size: 0.875rem;
 }
 
-.tags-suggestion {
+.inline-suggestion {
   display: flex;
   width: 100%;
   align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   padding: 8px 12px;
   border-radius: 12px;
   background: transparent;
@@ -362,18 +368,19 @@ html.dark .wine-map-land,
   cursor: pointer;
 }
 
-.tags-suggestion:active,
-.tags-suggestion:disabled {
+.inline-suggestion:active,
+.inline-suggestion:disabled,
+.inline-suggestion[data-selected="true"] {
   background: var(--default);
 }
 
-.tags-suggestion:disabled {
+.inline-suggestion:disabled {
   cursor: not-allowed;
   opacity: 0.5;
 }
 
 @media (hover: hover) {
-  .tags-suggestion:hover:not(:disabled) {
+  .inline-suggestion:hover:not(:disabled) {
     background: var(--default);
   }
 }

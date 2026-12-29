@@ -26,7 +26,7 @@ export function CountrySelect({ value, onChange, ...props }: CountrySelectProps)
       searchable
       clearable
       placeholder={t('wineForm.country')}
-      nothingFoundMessage={t('common.none')}
+      nothingFoundMessage={t('common.nothingFound')}
       {...props}
     />
   );
