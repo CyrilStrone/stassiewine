@@ -1,7 +1,6 @@
 import { createFileRoute, Navigate, Outlet } from '@tanstack/react-router';
+import { Loader } from '@ui/core';
 import { AppLayout } from '../components/AppLayout';
-import { StateView } from '../components/StateView';
-import { Wine } from '../components/ui/icon';
 import { useI18n } from '../lib/i18n';
 import { useMe } from '../lib/queries';
 
@@ -14,8 +13,8 @@ function AuthLayout() {
   const { t } = useI18n();
   if (me.isLoading) {
     return (
-      <div className='flex min-h-screen items-center justify-center p-4'>
-        <StateView loading icon={<Wine size={26} />} title={t('common.loading')} className='max-w-sm' />
+      <div className='flex min-h-dvh items-center justify-center'>
+        <Loader size='lg' aria-label={t('common.loading')} className='text-[var(--accent)]' />
       </div>
     );
   }
